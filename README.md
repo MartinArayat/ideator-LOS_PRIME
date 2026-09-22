@@ -101,6 +101,6 @@ Sprints de una semana que cierran los lunes a las 23:59. La planificación vive 
 
 ## Integrantes
 
-- Martín Araya
-- _por completar_
-- _por completar_
+- Martín Vicente Araya Tejada
+- Felipe Antonio Castro Muñoz
+- Pablo Ignacio Alarcón González
