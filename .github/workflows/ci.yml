@@ -15,7 +15,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # npm install en vez de npm ci: el lockfile se genera en Windows y omite
+      # dependencias opcionales que Linux necesita, lo que hace fallar a npm ci.
+      - run: npm install --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
