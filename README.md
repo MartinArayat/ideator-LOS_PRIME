@@ -52,8 +52,8 @@ La aplicación queda disponible en http://localhost:3000.
 | Variable | Descripción |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto en Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública (anon) de Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | Clave de servicio de Supabase. Solo servidor |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clave publicable de Supabase (va al navegador) |
+| `SUPABASE_SECRET_KEY` | Clave secreta de Supabase. Solo servidor |
 | `ANTHROPIC_API_KEY` | Clave de la API de Claude |
 
 ### Scripts
