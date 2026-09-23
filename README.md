@@ -64,6 +64,19 @@ La aplicación queda disponible en http://localhost:3000.
 | `npm run build` | Build de producción |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Chequeo de tipos de TypeScript |
+| `npm test` | Ejecuta las pruebas con Vitest |
+| `npm run test:watch` | Pruebas en modo interactivo |
+
+## Pruebas
+
+Las pruebas usan [Vitest](https://vitest.dev) y viven junto al código que prueban, con extensión `.test.ts`.
+
+```bash
+npm test          # una pasada
+npm run test:watch  # se re-ejecutan al guardar
+```
+
+El CI las corre en cada Pull Request, así que una prueba rota bloquea el merge.
 
 ## Flujo de trabajo
 
