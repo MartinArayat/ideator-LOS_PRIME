@@ -7,8 +7,10 @@ import { getSupabaseEnv } from "./env";
  * La sesión viaja en cookies, por eso se necesita un cliente distinto al del navegador.
  */
 export async function createClient() {
-  const { url, publishableKey } = getSupabaseEnv();
+  // cookies() va primero: marca la ruta como dinámica antes de leer la
+  // configuración, para que el build no intente pre-generar páginas privadas.
   const cookieStore = await cookies();
+  const { url, publishableKey } = getSupabaseEnv();
 
   return createServerClient(url, publishableKey, {
     cookies: {
