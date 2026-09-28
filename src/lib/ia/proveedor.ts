@@ -1,0 +1,126 @@
+import "server-only";
+import { z } from "zod";
+
+/**
+ * Única puerta de salida hacia el modelo de lenguaje.
+ *
+ * Permite alternar entre la API de Claude y un modelo local (Ollama o LM Studio,
+ * ambos compatibles con el formato de OpenAI) cambiando una variable de entorno,
+ * sin tocar el resto del código.
+ */
+
+export type MensajeIA = { rol: "usuario" | "asistente"; contenido: string };
+
+export type PeticionIA<T> = {
+  instruccionDelSistema: string;
+  mensajes: MensajeIA[];
+  esquema: z.ZodType<T>;
+};
+
+export class ErrorIA extends Error {}
+
+const MODELO_CLAUDE = process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5";
+const MAXIMO_INTENTOS = 2;
+
+function proveedorActivo(): "claude" | "local" {
+  return process.env.LLM_PROVIDER === "local" ? "local" : "claude";
+}
+
+/** Extrae el JSON de una respuesta que puede venir envuelta en ```json ... ``` */
+function extraerJson(texto: string): unknown {
+  const limpio = texto.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "");
+  const inicio = limpio.indexOf("{");
+  const fin = limpio.lastIndexOf("}");
+  if (inicio === -1 || fin === -1) {
+    throw new ErrorIA("La respuesta del modelo no contiene un objeto JSON.");
+  }
+  return JSON.parse(limpio.slice(inicio, fin + 1));
+}
+
+async function llamarClaude(peticion: PeticionIA<unknown>): Promise<string> {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new ErrorIA("Falta ANTHROPIC_API_KEY. Configúrala o usa LLM_PROVIDER=local.");
+  }
+
+  const respuesta = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model: MODELO_CLAUDE,
+      max_tokens: 4096,
+      system: peticion.instruccionDelSistema,
+      messages: peticion.mensajes.map((mensaje) => ({
+        role: mensaje.rol === "usuario" ? "user" : "assistant",
+        content: mensaje.contenido,
+      })),
+    }),
+  });
+
+  if (!respuesta.ok) {
+    throw new ErrorIA(`La API de Claude respondió ${respuesta.status}.`);
+  }
+
+  const cuerpo = await respuesta.json();
+  return cuerpo?.content?.[0]?.text ?? "";
+}
+
+async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
+  const base = process.env.LLM_LOCAL_URL ?? "http://localhost:11434/v1";
+  const modelo = process.env.LLM_LOCAL_MODEL ?? "llama3.1";
+
+  const respuesta = await fetch(`${base}/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      model: modelo,
+      messages: [
+        { role: "system", content: peticion.instruccionDelSistema },
+        ...peticion.mensajes.map((mensaje) => ({
+          role: mensaje.rol === "usuario" ? "user" : "assistant",
+          content: mensaje.contenido,
+        })),
+      ],
+      response_format: { type: "json_object" },
+      stream: false,
+    }),
+  });
+
+  if (!respuesta.ok) {
+    throw new ErrorIA(
+      `El modelo local respondió ${respuesta.status}. ¿Está corriendo en ${base}?`,
+    );
+  }
+
+  const cuerpo = await respuesta.json();
+  return cuerpo?.choices?.[0]?.message?.content ?? "";
+}
+
+/**
+ * Pide una respuesta estructurada y la valida contra un esquema.
+ * Si el modelo devuelve algo que no calza, se reintenta una vez antes de fallar.
+ */
+export async function generarEstructurado<T>(peticion: PeticionIA<T>): Promise<T> {
+  const llamar = proveedorActivo() === "local" ? llamarLocal : llamarClaude;
+  let ultimoError: unknown;
+
+  for (let intento = 1; intento <= MAXIMO_INTENTOS; intento++) {
+    try {
+      const texto = await llamar(peticion as PeticionIA<unknown>);
+      return peticion.esquema.parse(extraerJson(texto));
+    } catch (error) {
+      ultimoError = error;
+      if (error instanceof ErrorIA && /API|respondió|ANTHROPIC/.test(error.message)) {
+        throw error; // Fallo de conexión o configuración: reintentar no ayuda.
+      }
+    }
+  }
+
+  throw new ErrorIA(
+    `El modelo no devolvió una respuesta válida tras ${MAXIMO_INTENTOS} intentos: ${String(ultimoError)}`,
+  );
+}

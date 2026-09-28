@@ -1,0 +1,84 @@
+import { z } from "zod";
+
+/**
+ * Estado estructurado de un proyecto de Ideator.
+ *
+ * Cada etapa escribe su parte y las siguientes la reciben como contexto. Por eso
+ * el avance se guarda como datos validados y no como una conversación suelta:
+ * es lo que permite mantener la consistencia entre etapas y, al final, generar
+ * los documentos a partir de este objeto.
+ */
+
+export const esquemaPreguntaBloqueante = z.object({
+  id: z.string().min(1),
+  pregunta: z.string().min(1),
+  porQueBloquea: z.string().min(1),
+  respuesta: z.string().nullable().default(null),
+  resuelta: z.boolean().default(false),
+});
+
+export const esquemaTipoUsuario = z.object({
+  nombre: z.string().min(1),
+  caracteristicas: z.string().min(1),
+  queEspera: z.string().min(1),
+});
+
+export const esquemaEtapa1 = z.object({
+  problema: z.string().default(""),
+  contexto: z.string().default(""),
+  situacionAMejorar: z.string().default(""),
+  tiposDeUsuario: z.array(esquemaTipoUsuario).default([]),
+  resultadosEsperados: z.array(z.string()).default([]),
+  dentroDelMvp: z.array(z.string()).default([]),
+  fueraDelMvp: z.array(z.string()).default([]),
+  recorridoPrincipal: z.array(z.string()).default([]),
+  requisitosFuncionales: z.array(z.string()).default([]),
+  reglasDeNegocio: z.array(z.string()).default([]),
+  restriccionesTecnicas: z.array(z.string()).default([]),
+  integracionesExternas: z.array(z.string()).default([]),
+  casosBorde: z.array(z.string()).default([]),
+  completa: z.boolean().default(false),
+});
+
+export const esquemaMensaje = z.object({
+  rol: z.enum(["usuario", "asistente"]),
+  contenido: z.string(),
+  fecha: z.string(),
+});
+
+/** Las etapas 2 a 5 se completan en sprints posteriores. */
+export const esquemaEstadoProyecto = z.object({
+  version: z.literal(1).default(1),
+  etapa1: esquemaEtapa1.prefault({}),
+  etapa2: z.record(z.string(), z.unknown()).default({}),
+  etapa3: z.record(z.string(), z.unknown()).default({}),
+  etapa4: z.record(z.string(), z.unknown()).default({}),
+  etapa5: z.record(z.string(), z.unknown()).default({}),
+  bloqueantes: z.array(esquemaPreguntaBloqueante).default([]),
+  conversacion: z.array(esquemaMensaje).default([]),
+});
+
+export type PreguntaBloqueante = z.infer<typeof esquemaPreguntaBloqueante>;
+export type Etapa1 = z.infer<typeof esquemaEtapa1>;
+export type Mensaje = z.infer<typeof esquemaMensaje>;
+export type EstadoProyecto = z.infer<typeof esquemaEstadoProyecto>;
+
+/** Estado inicial de un proyecto recién creado. */
+export function estadoInicial(): EstadoProyecto {
+  return esquemaEstadoProyecto.parse({});
+}
+
+/**
+ * Lee el estado guardado en la base de datos.
+ * Si el JSON está incompleto o corrupto, devuelve el estado inicial en vez de
+ * romper la página: un proyecto siempre debe poder abrirse.
+ */
+export function leerEstado(valor: unknown): EstadoProyecto {
+  const resultado = esquemaEstadoProyecto.safeParse(valor ?? {});
+  return resultado.success ? resultado.data : estadoInicial();
+}
+
+/** Bloqueantes sin responder. Mientras existan, la etapa no puede cerrarse. */
+export function bloqueantesPendientes(estado: EstadoProyecto): PreguntaBloqueante[] {
+  return estado.bloqueantes.filter((pregunta) => !pregunta.resuelta);
+}

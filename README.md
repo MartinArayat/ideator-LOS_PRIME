@@ -47,6 +47,20 @@ npm run dev
 
 La aplicación queda disponible en http://localhost:3000.
 
+### Base de datos
+
+Las migraciones están en `supabase/migrations/`, numeradas y en orden. Para un
+proyecto nuevo de Supabase, abre el **SQL Editor** y ejecuta cada archivo de
+menor a mayor:
+
+| Archivo | Contenido |
+|---|---|
+| `0001_modelo_inicial.sql` | Perfiles, proyectos, membresías con rol e historial de cambios |
+| `0002_politicas_acceso.sql` | Row Level Security: quién puede ver y modificar cada proyecto |
+
+Los proyectos son privados: solo se acceden si existe una fila en
+`proyecto_miembros`, y eso lo verifica la base de datos, no la interfaz.
+
 ### Variables de entorno
 
 | Variable | Descripción |
@@ -54,7 +68,11 @@ La aplicación queda disponible en http://localhost:3000.
 | `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto en Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clave publicable de Supabase (va al navegador) |
 | `SUPABASE_SECRET_KEY` | Clave secreta de Supabase. Solo servidor |
+| `LLM_PROVIDER` | `claude` (por defecto) o `local` para usar Ollama / LM Studio |
 | `ANTHROPIC_API_KEY` | Clave de la API de Claude |
+| `ANTHROPIC_MODEL` | Modelo de Claude a usar |
+| `LLM_LOCAL_URL` | URL del modelo local, si `LLM_PROVIDER=local` |
+| `LLM_LOCAL_MODEL` | Nombre del modelo local |
 
 ### Scripts
 
