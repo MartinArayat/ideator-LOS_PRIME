@@ -51,6 +51,13 @@ export async function crearProyecto(
     .single();
 
   if (error || !data) {
+    console.error("No se pudo crear el proyecto", {
+      usuario: user.id,
+      codigo: error?.code,
+      mensaje: error?.message,
+      detalle: error?.details,
+      pista: error?.hint,
+    });
     return { error: "No se pudo crear el proyecto. Inténtalo de nuevo." };
   }
 
