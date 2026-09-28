@@ -1,0 +1,125 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { estadoInicial } from "./estado";
+import { obtenerMiRol, registrarCambio } from "./consultas";
+import { ACCIONES, type RolProyecto } from "./tipos";
+
+export type EstadoFormulario = { error: string | null; mensaje?: string };
+
+const esquemaProyecto = z.object({
+  nombre: z.string().trim().min(3, "El nombre debe tener al menos 3 caracteres.").max(120),
+  descripcion: z.string().trim().max(2000).optional(),
+});
+
+const esquemaInvitacion = z.object({
+  email: z.email("Ingresa un correo válido."),
+  rol: z.enum(["editor", "lector"]),
+});
+
+export async function crearProyecto(
+  _previo: EstadoFormulario,
+  formData: FormData,
+): Promise<EstadoFormulario> {
+  const datos = esquemaProyecto.safeParse({
+    nombre: formData.get("nombre"),
+    descripcion: formData.get("descripcion") || undefined,
+  });
+
+  if (!datos.success) {
+    return { error: datos.error.issues[0].message };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data, error } = await supabase
+    .from("proyectos")
+    .insert({
+      nombre: datos.data.nombre,
+      descripcion: datos.data.descripcion ?? null,
+      creador_id: user.id,
+      estado: estadoInicial(),
+    })
+    .select("id")
+    .single();
+
+  if (error || !data) {
+    return { error: "No se pudo crear el proyecto. Inténtalo de nuevo." };
+  }
+
+  await registrarCambio(data.id, ACCIONES.proyectoCreado, {
+    nombre: datos.data.nombre,
+  });
+
+  redirect(`/proyectos/${data.id}`);
+}
+
+export async function invitarMiembro(
+  _previo: EstadoFormulario,
+  formData: FormData,
+): Promise<EstadoFormulario> {
+  const proyectoId = String(formData.get("proyectoId") ?? "");
+  const datos = esquemaInvitacion.safeParse({
+    email: formData.get("email"),
+    rol: formData.get("rol"),
+  });
+
+  if (!datos.success) {
+    return { error: datos.error.issues[0].message };
+  }
+
+  // Se comprueba antes para dar un mensaje claro; la barrera real es la
+  // política RLS, que rechaza el insert aunque alguien llame directo a la API.
+  const rol = await obtenerMiRol(proyectoId);
+  if (rol !== "propietario") {
+    return { error: "Solo el propietario del proyecto puede invitar personas." };
+  }
+
+  const supabase = await createClient();
+  const { data: perfil } = await supabase
+    .from("perfiles")
+    .select("id, email")
+    .eq("email", datos.data.email.toLowerCase())
+    .maybeSingle();
+
+  if (!perfil) {
+    return {
+      error: "No existe un usuario con ese correo. Debe registrarse en Ideator primero.",
+    };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { error } = await supabase.from("proyecto_miembros").insert({
+    proyecto_id: proyectoId,
+    usuario_id: perfil.id,
+    rol: datos.data.rol as RolProyecto,
+    invitado_por: user?.id ?? null,
+  });
+
+  if (error) {
+    const yaEsMiembro = error.code === "23505";
+    return {
+      error: yaEsMiembro
+        ? "Esa persona ya participa en el proyecto."
+        : "No se pudo invitar a esa persona.",
+    };
+  }
+
+  await registrarCambio(proyectoId, ACCIONES.miembroInvitado, {
+    email: perfil.email,
+    rol: datos.data.rol,
+  });
+
+  revalidatePath(`/proyectos/${proyectoId}`);
+  return { error: null, mensaje: `${perfil.email} fue agregado al proyecto.` };
+}
