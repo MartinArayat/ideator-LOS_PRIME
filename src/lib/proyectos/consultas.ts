@@ -65,7 +65,7 @@ export async function listarHistorial(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("historial_cambios")
-    .select("id, accion, detalle, creado_en, perfiles:usuario_id(email, nombre)")
+    .select("id, accion, detalle, creado_en, perfiles(email, nombre)")
     .eq("proyecto_id", proyectoId)
     .order("creado_en", { ascending: false })
     .limit(limite);
