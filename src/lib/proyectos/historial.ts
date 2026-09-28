@@ -1,0 +1,36 @@
+/**
+ * Describe cada entrada del historial usando el detalle guardado, para que se
+ * vea qué cambió exactamente y no solo que "algo" pasó.
+ */
+export function describirCambio(accion: string, detalle: Record<string, unknown>): string {
+  const texto = (clave: string) =>
+    typeof detalle[clave] === "string" ? (detalle[clave] as string) : null;
+
+  switch (accion) {
+    case "proyecto_creado": {
+      const nombre = texto("nombre");
+      return nombre ? `creó el proyecto «${nombre}»` : "creó el proyecto";
+    }
+    case "miembro_invitado": {
+      const email = texto("email");
+      const rol = texto("rol");
+      if (email && rol) return `invitó a ${email} como ${rol}`;
+      return email ? `invitó a ${email}` : "invitó a alguien";
+    }
+    case "miembro_eliminado": {
+      const email = texto("email");
+      return email ? `quitó a ${email}` : "quitó a un miembro";
+    }
+    case "etapa1_actualizada": {
+      const resumen = texto("resumen");
+      const bloqueantes = detalle.bloqueantes;
+      const aviso =
+        typeof bloqueantes === "number" && bloqueantes > 0
+          ? ` · ${bloqueantes} bloqueante${bloqueantes === 1 ? "" : "s"}`
+          : "";
+      return resumen ? `avanzó la etapa 1: ${resumen}${aviso}` : `avanzó la etapa 1${aviso}`;
+    }
+    default:
+      return accion;
+  }
+}

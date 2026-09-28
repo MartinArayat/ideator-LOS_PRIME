@@ -7,15 +7,9 @@ import {
   obtenerProyecto,
 } from "@/lib/proyectos/consultas";
 import { bloqueantesPendientes, leerEstado } from "@/lib/proyectos/estado";
+import { describirCambio } from "@/lib/proyectos/historial";
 import { Invitar } from "./invitar";
 import { Conversacion } from "./conversacion";
-
-const ETIQUETAS_HISTORIAL: Record<string, string> = {
-  proyecto_creado: "creó el proyecto",
-  miembro_invitado: "invitó a alguien",
-  miembro_eliminado: "quitó a un miembro",
-  etapa1_actualizada: "avanzó la etapa 1",
-};
 
 export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id]">) {
   const { id } = await params;
@@ -99,7 +93,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
               <span className="text-zinc-900 dark:text-zinc-100">
                 {entrada.perfiles?.email ?? "alguien"}
               </span>{" "}
-              {ETIQUETAS_HISTORIAL[entrada.accion] ?? entrada.accion} ·{" "}
+              {describirCambio(entrada.accion, entrada.detalle)} ·{" "}
               {new Date(entrada.creado_en).toLocaleString("es-CL")}
             </li>
           ))}
