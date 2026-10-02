@@ -69,9 +69,23 @@ async function llamarClaude(peticion: PeticionIA<unknown>): Promise<string> {
   return cuerpo?.content?.[0]?.text ?? "";
 }
 
+/**
+ * Traduce el esquema de Zod a JSON Schema para que el servidor local obligue al
+ * modelo a responder con esa forma exacta. Es lo que hace viable usar modelos
+ * pequeños, que por sí solos cumplen mal los formatos.
+ */
+export function aJsonSchema(esquema: z.ZodType<unknown>): object | null {
+  try {
+    return z.toJSONSchema(esquema, { io: "input", unrepresentable: "any" });
+  } catch {
+    return null;
+  }
+}
+
 async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
-  const base = process.env.LLM_LOCAL_URL ?? "http://localhost:11434/v1";
-  const modelo = process.env.LLM_LOCAL_MODEL ?? "llama3.1";
+  const base = process.env.LLM_LOCAL_URL ?? "http://localhost:1234/v1";
+  const modelo = process.env.LLM_LOCAL_MODEL ?? "qwen2.5-3b-instruct";
+  const jsonSchema = aJsonSchema(peticion.esquema);
 
   const respuesta = await fetch(`${base}/chat/completions`, {
     method: "POST",
@@ -85,7 +99,16 @@ async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
           content: mensaje.contenido,
         })),
       ],
-      response_format: { type: "json_object" },
+      // LM Studio exige json_schema; Ollama acepta json_object. Si no se pudo
+      // traducir el esquema, se confía en la instrucción del sistema.
+      ...(jsonSchema
+        ? {
+            response_format: {
+              type: "json_schema",
+              json_schema: { name: "respuesta", strict: false, schema: jsonSchema },
+            },
+          }
+        : {}),
       stream: false,
     }),
   });
