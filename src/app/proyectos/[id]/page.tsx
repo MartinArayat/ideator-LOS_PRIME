@@ -11,6 +11,7 @@ import { describirCambio } from "@/lib/proyectos/historial";
 import { Invitar } from "./invitar";
 import { Conversacion } from "./conversacion";
 import { AvanceEtapa1 } from "./avance";
+import { EliminarProyecto } from "./eliminar";
 
 export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id]">) {
   const { id } = await params;
@@ -101,6 +102,16 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
           ))}
         </ul>
       </section>
+
+      {rol === "propietario" && (
+        <section className="flex flex-col gap-2 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+          <h2 className="font-medium">Eliminar proyecto</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Se borrarán la definición, los participantes y el historial. No se puede deshacer.
+          </p>
+          <EliminarProyecto proyectoId={id} nombre={proyecto.nombre} />
+        </section>
+      )}
     </main>
   );
 }
