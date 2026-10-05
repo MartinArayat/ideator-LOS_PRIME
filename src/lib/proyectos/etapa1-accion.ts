@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { avanzarEtapa1 } from "@/lib/ia/etapa1";
 import { ErrorIA } from "@/lib/ia/proveedor";
 import { leerEstado, type EstadoProyecto } from "./estado";
+import { etapa1Terminada } from "./cobertura";
+import { agregarTurno, mensajeDelAsistente, normalizarBloqueantes } from "./turno";
 import { obtenerMiRol, registrarCambio } from "./consultas";
 import { ACCIONES } from "./tipos";
 
@@ -51,19 +53,26 @@ export async function responderEtapa1(
   }
 
   const ahora = new Date().toISOString();
+  const bloqueantes = normalizarBloqueantes(respuesta.bloqueantes);
+
+  // El modelo puede declararse listo antes de tiempo. La verificación real la
+  // hace el servidor revisando que las 8 secciones tengan contenido y que no
+  // queden bloqueantes sin resolver.
+  const etapa1 = {
+    ...respuesta.etapa1,
+    completa: etapa1Terminada(respuesta.etapa1, bloqueantes),
+  };
+
   const nuevoEstado: EstadoProyecto = {
     ...estado,
-    etapa1: respuesta.etapa1,
-    bloqueantes: respuesta.bloqueantes,
-    conversacion: [
-      ...estado.conversacion,
-      { rol: "usuario", contenido: mensaje, fecha: ahora },
-      {
-        rol: "asistente",
-        contenido: respuesta.preguntaSiguiente ?? "La etapa 1 está completa.",
-        fecha: ahora,
-      },
-    ],
+    etapa1,
+    bloqueantes,
+    conversacion: agregarTurno(
+      estado.conversacion,
+      mensaje,
+      mensajeDelAsistente(respuesta.preguntaSiguiente, etapa1, bloqueantes),
+      ahora,
+    ),
   };
 
   const { error: errorGuardado } = await supabase

@@ -10,6 +10,7 @@ import { bloqueantesPendientes, leerEstado } from "@/lib/proyectos/estado";
 import { describirCambio } from "@/lib/proyectos/historial";
 import { Invitar } from "./invitar";
 import { Conversacion } from "./conversacion";
+import { AvanceEtapa1 } from "./avance";
 
 export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id]">) {
   const { id } = await params;
@@ -65,6 +66,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
 
       <section className="flex flex-col gap-3">
         <h2 className="font-medium">Etapa 1 · Definición del producto</h2>
+        <AvanceEtapa1 etapa1={estado.etapa1} />
         <Conversacion
           proyectoId={id}
           mensajes={estado.conversacion}
