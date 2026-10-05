@@ -1,8 +1,23 @@
 import type { Mensaje, PreguntaBloqueante } from "./estado";
-import { etapa1Terminada, seccionesFaltantes } from "./cobertura";
+import {
+  CAMPOS_POR_SECCION,
+  etapa1Terminada,
+  revisarCobertura,
+  seccionesFaltantes,
+  SECCIONES_ETAPA1,
+} from "./cobertura";
 import type { Etapa1 } from "./estado";
 
 const MAXIMO_BLOQUEANTES = 3;
+
+/**
+ * Cuántas secciones nuevas puede cubrir un solo turno.
+ *
+ * Una persona no define el problema, los usuarios, los resultados y los casos
+ * borde en una sola frase. Cuando el modelo rellena de más, lo que escribe es
+ * inventado, y el enunciado prohíbe asumir información para avanzar.
+ */
+const MAXIMO_SECCIONES_POR_TURNO = 2;
 
 /**
  * Limpia los bloqueantes que devuelve el modelo: descarta los incompletos,
@@ -59,8 +74,8 @@ export function mensajeDelAsistente(
     return `Antes de seguir necesito que resolvamos esto: ${pendientes[0].pregunta}`;
   }
 
-  const nombres = faltantes.map((seccion) => seccion.titulo.toLowerCase());
-  return `Sigamos. Todavía nos falta definir: ${nombres.join(", ")}. ¿Partimos por ${nombres[0]}?`;
+  const nombres = faltantes.map((seccion) => seccion.titulo);
+  return `Sigamos. Todavía falta definir: ${nombres.join(", ")}. ¿Partimos por «${nombres[0]}»?`;
 }
 
 /** Agrega el turno a la conversación guardada. */
@@ -75,4 +90,40 @@ export function agregarTurno(
     { rol: "usuario", contenido: mensajeUsuario, fecha },
     { rol: "asistente", contenido: mensajeAsistente, fecha },
   ];
+}
+
+/**
+ * Descarta las secciones que el modelo completó de más en un turno.
+ *
+ * Se conservan las primeras según el orden de la entrevista y el resto vuelve a
+ * su valor anterior, de modo que esa información tenga que preguntarse de verdad.
+ */
+export function limitarSeccionesNuevas(previa: Etapa1, propuesta: Etapa1): Etapa1 {
+  const cubiertaAntes = new Set(
+    revisarCobertura(previa)
+      .filter((seccion) => seccion.cubierta)
+      .map((seccion) => seccion.clave),
+  );
+
+  const nuevas = revisarCobertura(propuesta)
+    .filter((seccion) => seccion.cubierta && !cubiertaAntes.has(seccion.clave))
+    .map((seccion) => seccion.clave);
+
+  if (nuevas.length <= MAXIMO_SECCIONES_POR_TURNO) return propuesta;
+
+  const orden = SECCIONES_ETAPA1.map((seccion) => seccion.clave);
+  const aceptadas = new Set(
+    orden.filter((clave) => nuevas.includes(clave)).slice(0, MAXIMO_SECCIONES_POR_TURNO),
+  );
+
+  const resultado: Etapa1 = { ...propuesta };
+  for (const clave of nuevas) {
+    if (aceptadas.has(clave)) continue;
+    for (const campo of CAMPOS_POR_SECCION[clave]) {
+      // El campo vuelve a como estaba antes de este turno.
+      (resultado[campo] as Etapa1[typeof campo]) = previa[campo];
+    }
+  }
+
+  return resultado;
 }

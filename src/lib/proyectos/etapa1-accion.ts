@@ -6,7 +6,12 @@ import { avanzarEtapa1 } from "@/lib/ia/etapa1";
 import { ErrorIA } from "@/lib/ia/proveedor";
 import { leerEstado, type EstadoProyecto } from "./estado";
 import { etapa1Terminada } from "./cobertura";
-import { agregarTurno, mensajeDelAsistente, normalizarBloqueantes } from "./turno";
+import {
+  agregarTurno,
+  limitarSeccionesNuevas,
+  mensajeDelAsistente,
+  normalizarBloqueantes,
+} from "./turno";
 import { obtenerMiRol, registrarCambio } from "./consultas";
 import { ACCIONES } from "./tipos";
 
@@ -58,9 +63,12 @@ export async function responderEtapa1(
   // El modelo puede declararse listo antes de tiempo. La verificación real la
   // hace el servidor revisando que las 8 secciones tengan contenido y que no
   // queden bloqueantes sin resolver.
+  // Se descarta lo que el modelo haya rellenado de más: solo puede avanzar un
+  // par de secciones por turno, con lo que el usuario realmente respondió.
+  const depurada = limitarSeccionesNuevas(estado.etapa1, respuesta.etapa1);
   const etapa1 = {
-    ...respuesta.etapa1,
-    completa: etapa1Terminada(respuesta.etapa1, bloqueantes),
+    ...depurada,
+    completa: etapa1Terminada(depurada, bloqueantes),
   };
 
   const nuevoEstado: EstadoProyecto = {
