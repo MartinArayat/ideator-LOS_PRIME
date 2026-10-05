@@ -18,6 +18,18 @@ export const SECCIONES_ETAPA1 = [
 
 export type ClaveSeccion = (typeof SECCIONES_ETAPA1)[number]["clave"];
 
+/** Qué campos del estado alimenta cada sección. */
+export const CAMPOS_POR_SECCION: Record<ClaveSeccion, (keyof Etapa1)[]> = {
+  problema: ["problema", "contexto", "situacionAMejorar"],
+  usuarios: ["tiposDeUsuario"],
+  resultados: ["resultadosEsperados"],
+  mvp: ["dentroDelMvp", "fueraDelMvp"],
+  recorrido: ["recorridoPrincipal"],
+  requisitos: ["requisitosFuncionales", "reglasDeNegocio"],
+  restricciones: ["restriccionesTecnicas", "integracionesExternas"],
+  casosBorde: ["casosBorde"],
+};
+
 export type EstadoSeccion = {
   clave: ClaveSeccion;
   titulo: string;

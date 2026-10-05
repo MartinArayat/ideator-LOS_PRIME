@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { leerEstado } from "./estado";
-import { mensajeDelAsistente, normalizarBloqueantes } from "./turno";
+import {
+  limitarSeccionesNuevas,
+  mensajeDelAsistente,
+  normalizarBloqueantes,
+} from "./turno";
 
 const bloqueante = (parcial: Partial<Parameters<typeof normalizarBloqueantes>[0][0]>) => ({
   id: "b",
@@ -72,5 +76,72 @@ describe("mensajeDelAsistente", () => {
     ]);
 
     expect(mensaje).toContain("varios médicos");
+  });
+});
+
+describe("limitarSeccionesNuevas", () => {
+  const vacia = leerEstado({}).etapa1;
+
+  it("deja pasar un avance razonable de dos secciones", () => {
+    const propuesta = leerEstado({
+      etapa1: {
+        problema: "Los pacientes olvidan sus horas",
+        contexto: "Clínicas sin recordatorios",
+        tiposDeUsuario: [
+          { nombre: "Paciente", caracteristicas: "Adulto", queEspera: "No olvidar" },
+        ],
+      },
+    }).etapa1;
+
+    const resultado = limitarSeccionesNuevas(vacia, propuesta);
+
+    expect(resultado.problema).toBe("Los pacientes olvidan sus horas");
+    expect(resultado.tiposDeUsuario).toHaveLength(1);
+  });
+
+  it("descarta lo inventado cuando completa media etapa de una vez", () => {
+    const propuesta = leerEstado({
+      etapa1: {
+        problema: "Los pacientes olvidan sus horas",
+        contexto: "Clínicas sin recordatorios",
+        tiposDeUsuario: [
+          { nombre: "Paciente", caracteristicas: "Adulto", queEspera: "No olvidar" },
+        ],
+        resultadosEsperados: ["Inventado por el modelo"],
+        recorridoPrincipal: ["Inventado"],
+        reglasDeNegocio: ["Inventada"],
+        casosBorde: ["Inventado"],
+      },
+    }).etapa1;
+
+    const resultado = limitarSeccionesNuevas(vacia, propuesta);
+
+    // Se conservan las dos primeras según el orden de la entrevista.
+    expect(resultado.problema).toBe("Los pacientes olvidan sus horas");
+    expect(resultado.tiposDeUsuario).toHaveLength(1);
+    // El resto vuelve a estar vacío: habrá que preguntarlo.
+    expect(resultado.resultadosEsperados).toEqual([]);
+    expect(resultado.recorridoPrincipal).toEqual([]);
+    expect(resultado.reglasDeNegocio).toEqual([]);
+    expect(resultado.casosBorde).toEqual([]);
+  });
+
+  it("no toca lo que ya estaba cubierto en turnos anteriores", () => {
+    const previa = leerEstado({
+      etapa1: { problema: "Ya definido", contexto: "Ya definido" },
+    }).etapa1;
+    const propuesta = leerEstado({
+      etapa1: {
+        problema: "Ya definido",
+        contexto: "Ya definido",
+        resultadosEsperados: ["Nuevo"],
+        dentroDelMvp: ["Nuevo"],
+      },
+    }).etapa1;
+
+    const resultado = limitarSeccionesNuevas(previa, propuesta);
+
+    expect(resultado.resultadosEsperados).toEqual(["Nuevo"]);
+    expect(resultado.dentroDelMvp).toEqual(["Nuevo"]);
   });
 });
