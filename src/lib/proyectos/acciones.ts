@@ -130,3 +130,35 @@ export async function invitarMiembro(
   revalidatePath(`/proyectos/${proyectoId}`);
   return { error: null, mensaje: `${perfil.email} fue agregado al proyecto.` };
 }
+
+/**
+ * Elimina un proyecto. Solo el propietario puede hacerlo: se comprueba aquí
+ * para dar un mensaje claro, y la política RLS lo impide de todos modos si
+ * alguien llama directo a la API.
+ */
+export async function eliminarProyecto(
+  _previo: EstadoFormulario,
+  formData: FormData,
+): Promise<EstadoFormulario> {
+  const proyectoId = String(formData.get("proyectoId") ?? "");
+
+  const rol = await obtenerMiRol(proyectoId);
+  if (rol !== "propietario") {
+    return { error: "Solo el propietario del proyecto puede eliminarlo." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("proyectos").delete().eq("id", proyectoId);
+
+  if (error) {
+    console.error("No se pudo eliminar el proyecto", {
+      proyectoId,
+      codigo: error.code,
+      mensaje: error.message,
+    });
+    return { error: "No se pudo eliminar el proyecto." };
+  }
+
+  revalidatePath("/proyectos");
+  redirect("/proyectos");
+}
