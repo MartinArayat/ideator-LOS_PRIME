@@ -8,9 +8,11 @@ import { leerEstado, type EstadoProyecto } from "./estado";
 import { etapa1Terminada } from "./cobertura";
 import {
   agregarTurno,
+  fusionarBloqueantes,
   limitarSeccionesNuevas,
-  mensajeDelAsistente,
   normalizarBloqueantes,
+  resolverPreguntado,
+  siguienteMensaje,
 } from "./turno";
 import { obtenerMiRol, registrarCambio } from "./consultas";
 import { ACCIONES } from "./tipos";
@@ -47,7 +49,19 @@ export async function responderEtapa1(
     return { error: "No se pudo cargar el proyecto." };
   }
 
-  const estado = leerEstado(proyecto.estado);
+  const estadoGuardado = leerEstado(proyecto.estado);
+
+  // Si el turno anterior terminó preguntando un bloqueante, este mensaje es su
+  // respuesta. Se marca aquí y no se espera a que el modelo lo reconozca.
+  const estado = {
+    ...estadoGuardado,
+    bloqueantes: resolverPreguntado(
+      estadoGuardado.bloqueantes,
+      estadoGuardado.bloqueantePreguntado,
+      mensaje,
+    ),
+    bloqueantePreguntado: null,
+  };
 
   let respuesta;
   try {
@@ -58,7 +72,9 @@ export async function responderEtapa1(
   }
 
   const ahora = new Date().toISOString();
-  const bloqueantes = normalizarBloqueantes(respuesta.bloqueantes);
+  const bloqueantes = normalizarBloqueantes(
+    fusionarBloqueantes(estado.bloqueantes, respuesta.bloqueantes),
+  );
 
   // El modelo puede declararse listo antes de tiempo. La verificación real la
   // hace el servidor revisando que las 8 secciones tengan contenido y que no
@@ -71,16 +87,14 @@ export async function responderEtapa1(
     completa: etapa1Terminada(depurada, bloqueantes),
   };
 
+  const siguiente = siguienteMensaje(respuesta.preguntaSiguiente, etapa1, bloqueantes);
+
   const nuevoEstado: EstadoProyecto = {
     ...estado,
     etapa1,
     bloqueantes,
-    conversacion: agregarTurno(
-      estado.conversacion,
-      mensaje,
-      mensajeDelAsistente(respuesta.preguntaSiguiente, etapa1, bloqueantes),
-      ahora,
-    ),
+    bloqueantePreguntado: siguiente.bloqueantePreguntado,
+    conversacion: agregarTurno(estado.conversacion, mensaje, siguiente.mensaje, ahora),
   };
 
   const { error: errorGuardado } = await supabase
