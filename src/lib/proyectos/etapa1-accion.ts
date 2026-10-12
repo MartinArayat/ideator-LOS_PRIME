@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { avanzarEtapa1 } from "@/lib/ia/etapa1";
 import { ErrorIA } from "@/lib/ia/proveedor";
 import { leerEstado, type EstadoProyecto } from "./estado";
-import { etapa1Terminada } from "./cobertura";
+import { etapa1Terminada, type ClaveSeccion } from "./cobertura";
+import { capturarRespuesta } from "./captura";
 import {
   agregarTurno,
   fusionarBloqueantes,
@@ -82,9 +83,17 @@ export async function responderEtapa1(
   // Se descarta lo que el modelo haya rellenado de más: solo puede avanzar un
   // par de secciones por turno, con lo que el usuario realmente respondió.
   const depurada = limitarSeccionesNuevas(estado.etapa1, respuesta.etapa1);
+
+  // Si la pregunta anterior la hizo la aplicación, sabe a qué sección pertenece
+  // esta respuesta y la guarda aunque el modelo la haya ignorado.
+  const seccionPreguntada = estadoGuardado.seccionPreguntada as ClaveSeccion | null;
+  const conRespuesta = seccionPreguntada
+    ? capturarRespuesta(depurada, seccionPreguntada, mensaje)
+    : depurada;
+
   const etapa1 = {
-    ...depurada,
-    completa: etapa1Terminada(depurada, bloqueantes),
+    ...conRespuesta,
+    completa: etapa1Terminada(conRespuesta, bloqueantes),
   };
 
   const siguiente = siguienteMensaje(respuesta.preguntaSiguiente, etapa1, bloqueantes);
@@ -94,6 +103,7 @@ export async function responderEtapa1(
     etapa1,
     bloqueantes,
     bloqueantePreguntado: siguiente.bloqueantePreguntado,
+    seccionPreguntada: siguiente.seccionPreguntada,
     conversacion: agregarTurno(estado.conversacion, mensaje, siguiente.mensaje, ahora),
   };
 
