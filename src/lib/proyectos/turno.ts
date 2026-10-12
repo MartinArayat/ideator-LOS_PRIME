@@ -5,6 +5,7 @@ import {
   revisarCobertura,
   seccionesFaltantes,
   SECCIONES_ETAPA1,
+  type ClaveSeccion,
 } from "./cobertura";
 import type { Etapa1 } from "./estado";
 
@@ -18,6 +19,31 @@ const MAXIMO_BLOQUEANTES = 3;
  * inventado, y el enunciado prohíbe asumir información para avanzar.
  */
 const MAXIMO_SECCIONES_POR_TURNO = 2;
+
+/**
+ * Pregunta propia de la aplicación para cada sección.
+ *
+ * Los modelos pequeños a veces devuelven el estado sin la siguiente pregunta.
+ * En vez de mostrar un mensaje genérico, la entrevista continúa con una
+ * pregunta escrita por nosotros, que además marca el estándar de cómo preguntar.
+ */
+export const PREGUNTA_POR_SECCION: Record<ClaveSeccion, string> = {
+  problema:
+    "Cuéntame con calma: ¿qué problema concreto quieres resolver y en qué situación ocurre hoy?",
+  usuarios:
+    "¿Quiénes van a usar la aplicación? Si hay varios tipos de usuario, cuéntame en qué se diferencian.",
+  resultados:
+    "¿Cómo sabrías que el producto cumplió su propósito? Piensa en algo que se pueda medir.",
+  mvp: "Para la primera versión utilizable, ¿qué es lo mínimo que debe hacer? ¿Y qué dejarías fuera a propósito?",
+  recorrido:
+    "¿Cuál es el camino principal del usuario, desde que entra hasta que consigue lo que busca?",
+  requisitos:
+    "¿Qué reglas del negocio hay que respetar? Por ejemplo, plazos, límites o condiciones para hacer algo.",
+  restricciones:
+    "¿Hay restricciones técnicas, o servicios externos con los que la aplicación deba integrarse?",
+  casosBorde:
+    "¿Qué debería pasar cuando algo sale mal? Por ejemplo, datos inválidos, permisos insuficientes o un servicio que no responde.",
+};
 
 /**
  * Limpia los bloqueantes que devuelve el modelo: descarta los incompletos,
@@ -74,8 +100,9 @@ export function mensajeDelAsistente(
     return `Antes de seguir necesito que resolvamos esto: ${pendientes[0].pregunta}`;
   }
 
-  const nombres = faltantes.map((seccion) => seccion.titulo);
-  return `Sigamos. Todavía falta definir: ${nombres.join(", ")}. ¿Partimos por «${nombres[0]}»?`;
+  // El modelo no preguntó: la aplicación continúa la entrevista por su cuenta,
+  // por la primera sección pendiente según el orden de la conversación.
+  return PREGUNTA_POR_SECCION[faltantes[0].clave];
 }
 
 /** Agrega el turno a la conversación guardada. */
