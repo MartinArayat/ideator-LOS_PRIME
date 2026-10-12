@@ -19,6 +19,9 @@ import { leerEtapa2, problemasDelModelo } from "@/lib/proyectos/etapa2";
 import { leerEtapa3, problemasDeLaApi } from "@/lib/proyectos/etapa3";
 import { Endpoints } from "./endpoints";
 import { AprobarApi, GenerarApi } from "./api-acciones";
+import { leerEtapa4, problemasDelFrontend } from "@/lib/proyectos/etapa4";
+import { Pantallas } from "./pantallas";
+import { AprobarPantallas, GenerarPantallas } from "./pantallas-acciones";
 import { etapa1Terminada } from "@/lib/proyectos/cobertura";
 
 export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id]">) {
@@ -48,6 +51,16 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
   const hayApi = etapa3.endpoints.length > 0;
   const problemasApi = hayApi
     ? problemasDeLaApi(etapa3, etapa2.entidades.map((entidad) => entidad.nombre))
+    : [];
+
+  const etapa4 = leerEtapa4(estado.etapa4);
+  const hayPantallas = etapa4.pantallas.length > 0;
+  const problemasFrontend = hayPantallas
+    ? problemasDelFrontend(
+        etapa4,
+        etapa3,
+        estado.etapa1.tiposDeUsuario.map((usuario) => usuario.nombre),
+      )
     : [];
 
   return (
@@ -170,6 +183,45 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
             <GenerarApi proyectoId={id} yaExiste={hayApi} />
             {hayApi && !etapa3.aprobado && (
               <AprobarApi proyectoId={id} puedeAprobar={problemasApi.length === 0} />
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-medium">Etapa 4 · Frontend</h2>
+          {etapa4.aprobado && problemasFrontend.length === 0 && (
+            <span className="text-xs text-green-600">Aprobadas</span>
+          )}
+        </div>
+
+        {!etapa3.aprobado && !hayPantallas && (
+          <p className="text-sm text-zinc-500">
+            Las pantallas se derivan de la API, así que primero hay que aprobarla.
+          </p>
+        )}
+
+        <Pantallas etapa4={etapa4} />
+
+        {problemasFrontend.length > 0 && (
+          <div className="rounded-lg border border-amber-400 bg-amber-50 p-3 dark:bg-amber-950/30">
+            <h3 className="text-sm font-medium text-amber-900 dark:text-amber-200">
+              Inconsistencias en la interfaz ({problemasFrontend.length})
+            </h3>
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-amber-800 dark:text-amber-300">
+              {problemasFrontend.map((problema) => (
+                <li key={problema}>{problema}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {!soloLectura && (etapa3.aprobado || hayPantallas) && (
+          <div className="flex flex-col gap-3">
+            <GenerarPantallas proyectoId={id} yaExiste={hayPantallas} />
+            {hayPantallas && !etapa4.aprobado && (
+              <AprobarPantallas proyectoId={id} puedeAprobar={problemasFrontend.length === 0} />
             )}
           </div>
         )}
