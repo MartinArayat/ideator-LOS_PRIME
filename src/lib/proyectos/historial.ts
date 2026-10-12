@@ -25,6 +25,12 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
       const n = detalle.entidades;
       return typeof n === "number" ? `generó el modelo de datos con ${n} entidades` : "generó el modelo de datos";
     }
+    case "api_generada": {
+      const n = detalle.endpoints;
+      return typeof n === "number" ? `especificó la API con ${n} endpoints` : "especificó la API";
+    }
+    case "api_aprobada":
+      return "aprobó la especificación de la API";
     case "modelo_editado":
       return "editó el modelo de datos";
     case "modelo_aprobado":
