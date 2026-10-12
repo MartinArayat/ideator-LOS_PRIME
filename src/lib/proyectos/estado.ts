@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esquemaEtapa2 } from "./etapa2";
 
 /**
  * Estado estructurado de un proyecto de Ideator.
@@ -50,7 +51,7 @@ export const esquemaMensaje = z.object({
 export const esquemaEstadoProyecto = z.object({
   version: z.literal(1).default(1),
   etapa1: esquemaEtapa1.prefault({}),
-  etapa2: z.record(z.string(), z.unknown()).default({}),
+  etapa2: esquemaEtapa2.prefault({}),
   etapa3: z.record(z.string(), z.unknown()).default({}),
   etapa4: z.record(z.string(), z.unknown()).default({}),
   etapa5: z.record(z.string(), z.unknown()).default({}),

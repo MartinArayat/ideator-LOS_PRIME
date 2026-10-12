@@ -21,6 +21,14 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
       const email = texto("email");
       return email ? `quitó a ${email}` : "quitó a un miembro";
     }
+    case "modelo_propuesto": {
+      const n = detalle.entidades;
+      return typeof n === "number" ? `generó el modelo de datos con ${n} entidades` : "generó el modelo de datos";
+    }
+    case "modelo_editado":
+      return "editó el modelo de datos";
+    case "modelo_aprobado":
+      return "aprobó el modelo de datos";
     case "bloqueante_descartado": {
       const pregunta = texto("pregunta");
       return pregunta ? `descartó la pregunta «${pregunta}»` : "descartó una pregunta bloqueante";

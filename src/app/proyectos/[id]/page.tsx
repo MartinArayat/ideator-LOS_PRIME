@@ -13,6 +13,10 @@ import { Conversacion } from "./conversacion";
 import { AvanceEtapa1 } from "./avance";
 import { EliminarProyecto } from "./eliminar";
 import { Bloqueantes } from "./bloqueantes";
+import { Diagrama } from "./diagrama";
+import { Aprobar, EditorModelo, Proponer } from "./modelo-datos";
+import { leerEtapa2, problemasDelModelo } from "@/lib/proyectos/etapa2";
+import { etapa1Terminada } from "@/lib/proyectos/cobertura";
 
 export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id]">) {
   const { id } = await params;
@@ -31,6 +35,11 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
   const estado = leerEstado(proyecto.estado);
   const pendientes = bloqueantesPendientes(estado);
   const soloLectura = rol === "lector";
+
+  const etapa2 = leerEtapa2(estado.etapa2);
+  const hayModelo = etapa2.entidades.length > 0;
+  const problemas = hayModelo ? problemasDelModelo(etapa2) : [];
+  const etapa1Lista = etapa1Terminada(estado.etapa1, estado.bloqueantes);
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-12">
@@ -59,6 +68,57 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
           mensajes={estado.conversacion}
           soloLectura={soloLectura}
         />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-medium">Etapa 2 · Modelo de datos</h2>
+          {etapa2.aprobado && (
+            <span className="text-xs text-green-600">Aprobado</span>
+          )}
+        </div>
+
+        {!etapa1Lista && !hayModelo && (
+          <p className="text-sm text-zinc-500">
+            El modelo de datos se propone cuando la etapa 1 esté completa y sin
+            decisiones bloqueantes pendientes.
+          </p>
+        )}
+
+        {etapa2.explicacion && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">{etapa2.explicacion}</p>
+        )}
+
+        <Diagrama etapa2={etapa2} />
+
+        {problemas.length > 0 && (
+          <div className="rounded-lg border border-amber-400 bg-amber-50 p-3 dark:bg-amber-950/30">
+            <h3 className="text-sm font-medium text-amber-900 dark:text-amber-200">
+              Inconsistencias que hay que resolver ({problemas.length})
+            </h3>
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-amber-800 dark:text-amber-300">
+              {problemas.map((problema) => (
+                <li key={problema}>{problema}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {!soloLectura && (
+          <div className="flex flex-col gap-3">
+            {(etapa1Lista || hayModelo) && (
+              <Proponer proyectoId={id} yaExiste={hayModelo} />
+            )}
+            {hayModelo && (
+              <>
+                <EditorModelo proyectoId={id} etapa2={etapa2} />
+                {!etapa2.aprobado && (
+                  <Aprobar proyectoId={id} puedeAprobar={problemas.length === 0} />
+                )}
+              </>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="flex flex-col gap-3">
