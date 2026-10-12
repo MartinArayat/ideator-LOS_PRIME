@@ -12,6 +12,7 @@ import { Invitar } from "./invitar";
 import { Conversacion } from "./conversacion";
 import { AvanceEtapa1 } from "./avance";
 import { EliminarProyecto } from "./eliminar";
+import { Bloqueantes } from "./bloqueantes";
 
 export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id]">) {
   const { id } = await params;
@@ -44,26 +45,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         <p className="text-xs text-zinc-500">Tu rol: {rol ?? "sin acceso"}</p>
       </header>
 
-      {pendientes.length > 0 && (
-        <section className="rounded-lg border border-amber-400 bg-amber-50 p-4 dark:bg-amber-950/30">
-          <h2 className="font-medium text-amber-900 dark:text-amber-200">
-            Decisiones bloqueantes ({pendientes.length})
-          </h2>
-          <p className="mb-2 text-sm text-amber-800 dark:text-amber-300">
-            No se puede avanzar a la etapa siguiente hasta resolverlas.
-          </p>
-          <ul className="flex flex-col gap-2">
-            {pendientes.map((pregunta) => (
-              <li key={pregunta.id} className="text-sm">
-                <span className="font-medium">{pregunta.pregunta}</span>
-                <span className="block text-amber-700 dark:text-amber-400">
-                  {pregunta.porQueBloquea}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Bloqueantes proyectoId={id} pendientes={pendientes} soloLectura={soloLectura} />
 
       <section className="flex flex-col gap-3">
         <h2 className="font-medium">Etapa 1 · Definición del producto</h2>

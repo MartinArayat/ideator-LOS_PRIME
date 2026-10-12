@@ -55,6 +55,8 @@ export const esquemaEstadoProyecto = z.object({
   etapa4: z.record(z.string(), z.unknown()).default({}),
   etapa5: z.record(z.string(), z.unknown()).default({}),
   bloqueantes: z.array(esquemaPreguntaBloqueante).default([]),
+  /** Id del bloqueante que la aplicación preguntó en el último turno. */
+  bloqueantePreguntado: z.string().nullable().default(null),
   conversacion: z.array(esquemaMensaje).default([]),
 });
 

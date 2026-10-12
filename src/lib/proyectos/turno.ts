@@ -76,33 +76,84 @@ export function normalizarBloqueantes(
 }
 
 /**
- * Texto que mostrará el asistente.
+ * Qué responde el asistente y, si corresponde, qué bloqueante quedó preguntado.
  *
- * Si el modelo no entrega pregunta pero la etapa no está terminada, no se deja
- * una burbuja vacía: se pide explícitamente lo que falta.
+ * Saber cuál se preguntó permite dar por respondido ese bloqueante con el
+ * siguiente mensaje del usuario, en vez de depender de que el modelo lo marque
+ * como resuelto, cosa que los modelos pequeños olvidan y deja la conversación
+ * repitiendo la misma pregunta.
  */
-export function mensajeDelAsistente(
+export function siguienteMensaje(
   preguntaSiguiente: string | null,
   etapa1: Etapa1,
   bloqueantes: PreguntaBloqueante[],
-): string {
-  const pregunta = preguntaSiguiente?.trim() ?? "";
-  if (pregunta.length > 0) return pregunta;
-
-  if (etapa1Terminada(etapa1, bloqueantes)) {
-    return "La etapa 1 está completa. Ya podemos pasar al modelo de datos.";
-  }
-
-  const faltantes = seccionesFaltantes(etapa1);
+): { mensaje: string; bloqueantePreguntado: string | null } {
   const pendientes = bloqueantes.filter((pregunta) => !pregunta.resuelta);
 
   if (pendientes.length > 0) {
-    return `Antes de seguir necesito que resolvamos esto: ${pendientes[0].pregunta}`;
+    return {
+      mensaje: `Antes de seguir necesito que resolvamos esto: ${pendientes[0].pregunta}`,
+      bloqueantePreguntado: pendientes[0].id,
+    };
   }
 
-  // El modelo no preguntó: la aplicación continúa la entrevista por su cuenta,
-  // por la primera sección pendiente según el orden de la conversación.
-  return PREGUNTA_POR_SECCION[faltantes[0].clave];
+  const pregunta = preguntaSiguiente?.trim() ?? "";
+  if (pregunta.length > 0) {
+    return { mensaje: pregunta, bloqueantePreguntado: null };
+  }
+
+  if (etapa1Terminada(etapa1, bloqueantes)) {
+    return {
+      mensaje: "La etapa 1 está completa. Ya podemos pasar al modelo de datos.",
+      bloqueantePreguntado: null,
+    };
+  }
+
+  const faltantes = seccionesFaltantes(etapa1);
+  return {
+    mensaje: PREGUNTA_POR_SECCION[faltantes[0].clave],
+    bloqueantePreguntado: null,
+  };
+}
+
+/** Da por respondido el bloqueante que se preguntó en el turno anterior. */
+export function resolverPreguntado(
+  bloqueantes: PreguntaBloqueante[],
+  id: string | null,
+  respuesta: string,
+): PreguntaBloqueante[] {
+  if (!id) return bloqueantes;
+  return bloqueantes.map((pregunta) =>
+    pregunta.id === id ? { ...pregunta, respuesta, resuelta: true } : pregunta,
+  );
+}
+
+/**
+ * Combina los bloqueantes que devuelve el modelo con los que ya teníamos.
+ * Un bloqueante resuelto no vuelve a abrirse porque el modelo lo repita.
+ */
+export function fusionarBloqueantes(
+  previos: PreguntaBloqueante[],
+  nuevos: PreguntaBloqueante[],
+): PreguntaBloqueante[] {
+  const resueltos = new Map(
+    previos
+      .filter((pregunta) => pregunta.resuelta)
+      .map((pregunta) => [pregunta.pregunta.trim().toLowerCase(), pregunta]),
+  );
+
+  const combinados = nuevos.map((pregunta) => {
+    const previo = resueltos.get(pregunta.pregunta.trim().toLowerCase());
+    return previo ?? pregunta;
+  });
+
+  // Los resueltos que el modelo dejó de mencionar se conservan como registro.
+  const vistos = new Set(combinados.map((p) => p.pregunta.trim().toLowerCase()));
+  const olvidados = [...resueltos.values()].filter(
+    (pregunta) => !vistos.has(pregunta.pregunta.trim().toLowerCase()),
+  );
+
+  return [...olvidados, ...combinados];
 }
 
 /** Agrega el turno a la conversación guardada. */
