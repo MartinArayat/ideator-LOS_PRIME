@@ -73,9 +73,14 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 2 · Modelo de datos</h2>
-          {etapa2.aprobado && (
-            <span className="text-xs text-green-600">Aprobado</span>
-          )}
+          {etapa2.aprobado &&
+            (problemas.length === 0 ? (
+              <span className="text-xs text-green-600">Aprobado</span>
+            ) : (
+              <span className="text-xs text-amber-600">
+                Aprobado, pero volvió a quedar inconsistente
+              </span>
+            ))}
         </div>
 
         {!etapa1Lista && !hayModelo && (

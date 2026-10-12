@@ -88,12 +88,64 @@ export function problemasDelModelo(etapa2: Etapa2): string[] {
     }
   }
 
+  // Una clave foránea tiene que poder compararse con la clave a la que apunta.
+  for (const entidad of etapa2.entidades) {
+    for (const atributo of entidad.atributos) {
+      if (!atributo.referencia) continue;
+
+      const destino = etapa2.entidades.find((otra) => otra.nombre === atributo.referencia);
+      const clave = destino?.atributos.find((otro) => otro.esClavePrimaria);
+      if (!clave) continue;
+
+      if (normalizarTipo(atributo.tipo) !== normalizarTipo(clave.tipo)) {
+        problemas.push(
+          `«${entidad.nombre}.${atributo.nombre}» es ${atributo.tipo} pero apunta a ` +
+            `«${atributo.referencia}.${clave.nombre}», que es ${clave.tipo}.`,
+        );
+      }
+    }
+  }
+
   for (const relacion of etapa2.relaciones) {
     for (const extremo of [relacion.desde, relacion.hacia]) {
       if (!nombres.includes(extremo)) {
         problemas.push(`La relación usa «${extremo}», que no es una entidad del modelo.`);
       }
     }
+  }
+
+  problemas.push(...relacionesContradictorias(etapa2.relaciones));
+
+  return problemas;
+}
+
+function normalizarTipo(tipo: string): string {
+  return tipo.trim().toLowerCase();
+}
+
+/**
+ * Dos relaciones sobre el mismo par de entidades se contradicen: no puede ser
+ * que A tenga muchos B y a la vez B tenga muchos A como relaciones separadas.
+ * Si la relación es de muchos a muchos, se expresa con una sola de tipo N-M.
+ */
+function relacionesContradictorias(relaciones: Relacion[]): string[] {
+  const vistas = new Map<string, Relacion>();
+  const problemas: string[] = [];
+
+  for (const relacion of relaciones) {
+    const par = [relacion.desde, relacion.hacia].sort().join("::");
+    const previa = vistas.get(par);
+
+    if (!previa) {
+      vistas.set(par, relacion);
+      continue;
+    }
+
+    problemas.push(
+      `Hay dos relaciones entre «${relacion.desde}» y «${relacion.hacia}» ` +
+        `(${previa.cardinalidad} y ${relacion.cardinalidad}). Deja solo una; ` +
+        `si es de muchos a muchos, usa N-M.`,
+    );
   }
 
   return problemas;
