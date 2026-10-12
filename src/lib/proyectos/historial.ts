@@ -29,6 +29,12 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
       const n = detalle.endpoints;
       return typeof n === "number" ? `especificó la API con ${n} endpoints` : "especificó la API";
     }
+    case "pantallas_generadas": {
+      const n = detalle.pantallas;
+      return typeof n === "number" ? `definió ${n} pantallas` : "definió las pantallas";
+    }
+    case "pantallas_aprobadas":
+      return "aprobó las pantallas y la navegación";
     case "api_aprobada":
       return "aprobó la especificación de la API";
     case "modelo_editado":
