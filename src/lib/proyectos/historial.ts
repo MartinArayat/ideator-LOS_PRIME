@@ -21,6 +21,10 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
       const email = texto("email");
       return email ? `quitó a ${email}` : "quitó a un miembro";
     }
+    case "etapa1_editada": {
+      const seccion = texto("seccion");
+      return seccion ? `editó a mano «${seccion}»` : "editó la etapa 1 a mano";
+    }
     case "etapa1_actualizada": {
       const resumen = texto("resumen");
       const bloqueantes = detalle.bloqueantes;

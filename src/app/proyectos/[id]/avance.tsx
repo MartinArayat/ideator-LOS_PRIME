@@ -1,8 +1,20 @@
 import { avanceEtapa1, revisarCobertura } from "@/lib/proyectos/cobertura";
 import type { Etapa1 } from "@/lib/proyectos/estado";
+import { EditorSeccion } from "./editor-seccion";
 
-/** Muestra qué secciones de la etapa 1 ya tienen información y cuáles faltan. */
-export function AvanceEtapa1({ etapa1 }: { etapa1: Etapa1 }) {
+/**
+ * Avance de la etapa 1. Cada sección se puede abrir y corregir a mano, que es
+ * lo que permite arreglar cualquier cosa que la IA haya dado por supuesta.
+ */
+export function AvanceEtapa1({
+  proyectoId,
+  etapa1,
+  soloLectura,
+}: {
+  proyectoId: string;
+  etapa1: Etapa1;
+  soloLectura: boolean;
+}) {
   const secciones = revisarCobertura(etapa1);
   const porcentaje = avanceEtapa1(etapa1);
 
@@ -20,18 +32,39 @@ export function AvanceEtapa1({ etapa1 }: { etapa1: Etapa1 }) {
         />
       </div>
 
-      <ul className="flex flex-col gap-1 text-sm">
+      <ul className="flex flex-col divide-y divide-zinc-100 text-sm dark:divide-zinc-900">
         {secciones.map((seccion) => (
-          <li
-            key={seccion.clave}
-            className={
-              seccion.cubierta
-                ? "text-zinc-900 dark:text-zinc-100"
-                : "text-zinc-400 dark:text-zinc-500"
-            }
-          >
-            <span aria-hidden="true">{seccion.cubierta ? "✓" : "○"}</span>{" "}
-            {seccion.titulo}
+          <li key={seccion.clave} className="py-1">
+            {soloLectura ? (
+              <span
+                className={
+                  seccion.cubierta
+                    ? "text-zinc-900 dark:text-zinc-100"
+                    : "text-zinc-400 dark:text-zinc-500"
+                }
+              >
+                {seccion.cubierta ? "✓" : "○"} {seccion.titulo}
+              </span>
+            ) : (
+              <details>
+                <summary
+                  className={`cursor-pointer list-none ${
+                    seccion.cubierta
+                      ? "text-zinc-900 dark:text-zinc-100"
+                      : "text-zinc-400 dark:text-zinc-500"
+                  }`}
+                >
+                  {seccion.cubierta ? "✓" : "○"} {seccion.titulo}
+                  <span className="ml-2 text-xs text-zinc-500">editar</span>
+                </summary>
+                <EditorSeccion
+                  proyectoId={proyectoId}
+                  seccion={seccion.clave}
+                  titulo={seccion.titulo}
+                  etapa1={etapa1}
+                />
+              </details>
+            )}
           </li>
         ))}
       </ul>

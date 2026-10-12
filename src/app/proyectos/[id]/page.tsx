@@ -67,7 +67,11 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
 
       <section className="flex flex-col gap-3">
         <h2 className="font-medium">Etapa 1 · Definición del producto</h2>
-        <AvanceEtapa1 etapa1={estado.etapa1} />
+        <AvanceEtapa1
+          proyectoId={id}
+          etapa1={estado.etapa1}
+          soloLectura={soloLectura}
+        />
         <Conversacion
           proyectoId={id}
           mensajes={estado.conversacion}
