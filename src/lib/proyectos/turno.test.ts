@@ -4,6 +4,7 @@ import {
   limitarSeccionesNuevas,
   mensajeDelAsistente,
   normalizarBloqueantes,
+  PREGUNTA_POR_SECCION,
 } from "./turno";
 
 const bloqueante = (parcial: Partial<Parameters<typeof normalizarBloqueantes>[0][0]>) => ({
@@ -57,11 +58,24 @@ describe("mensajeDelAsistente", () => {
     );
   });
 
-  it("nunca deja la burbuja vacía si el modelo no preguntó nada", () => {
+  it("pregunta por su cuenta cuando el modelo no devuelve pregunta", () => {
     const mensaje = mensajeDelAsistente("   ", etapa1Vacia, []);
 
-    expect(mensaje.length).toBeGreaterThan(0);
-    expect(mensaje).toContain("falta definir");
+    expect(mensaje).toBe(PREGUNTA_POR_SECCION.problema);
+  });
+
+  it("continúa por la primera sección pendiente, no por el principio", () => {
+    const etapa1 = leerEstado({
+      etapa1: {
+        problema: "Los pacientes faltan",
+        contexto: "Clínica pequeña",
+        tiposDeUsuario: [
+          { nombre: "Paciente", caracteristicas: "Adulto", queEspera: "No faltar" },
+        ],
+      },
+    }).etapa1;
+
+    expect(mensajeDelAsistente(null, etapa1, [])).toBe(PREGUNTA_POR_SECCION.resultados);
   });
 
   it("prioriza el bloqueante pendiente por sobre las secciones faltantes", () => {
