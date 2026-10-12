@@ -79,6 +79,65 @@ describe("problemasDelModelo", () => {
     expect(problemasDelModelo(modelo)).toContainEqual(expect.stringContaining("Factura"));
   });
 
+  it("detecta una clave foránea con tipo distinto al de la clave que apunta", () => {
+    // El caso real: el modelo marcó «email» (texto) como clave foránea a Paciente.id (uuid).
+    const modelo = leerEtapa2({
+      entidades: [
+        {
+          nombre: "Paciente",
+          atributos: [{ nombre: "id", tipo: "uuid", esClavePrimaria: true }],
+        },
+        {
+          nombre: "Hora",
+          atributos: [
+            { nombre: "id", tipo: "uuid", esClavePrimaria: true },
+            { nombre: "email", tipo: "texto", referencia: "Paciente" },
+          ],
+        },
+      ],
+    });
+
+    expect(problemasDelModelo(modelo)).toContainEqual(
+      expect.stringContaining("es texto pero apunta a"),
+    );
+  });
+
+  it("acepta una clave foránea del mismo tipo que su destino", () => {
+    const modelo = leerEtapa2({
+      entidades: [
+        {
+          nombre: "Paciente",
+          atributos: [{ nombre: "id", tipo: "uuid", esClavePrimaria: true }],
+        },
+        {
+          nombre: "Hora",
+          atributos: [
+            { nombre: "id", tipo: "uuid", esClavePrimaria: true },
+            { nombre: "paciente_id", tipo: "UUID", referencia: "Paciente" },
+          ],
+        },
+      ],
+    });
+
+    expect(problemasDelModelo(modelo)).toEqual([]);
+  });
+
+  it("detecta dos relaciones contradictorias sobre el mismo par", () => {
+    // El caso real: Paciente 1-N Secretaria y Secretaria 1-N Paciente a la vez.
+    const modelo = leerEtapa2({
+      ...modeloValido,
+      relaciones: [
+        { desde: "Paciente", hacia: "Hora", cardinalidad: "1-N" },
+        { desde: "Hora", hacia: "Paciente", cardinalidad: "1-N" },
+      ],
+    });
+
+    expect(problemasDelModelo(modelo)).toContainEqual(
+      expect.stringContaining("Hay dos relaciones"),
+    );
+    expect(modeloAprobable(modelo)).toBe(false);
+  });
+
   it("un modelo vacío no se puede aprobar", () => {
     expect(modeloAprobable(leerEtapa2({}))).toBe(false);
   });
