@@ -16,6 +16,9 @@ import { Bloqueantes } from "./bloqueantes";
 import { Diagrama } from "./diagrama";
 import { Aprobar, EditorModelo, Proponer } from "./modelo-datos";
 import { leerEtapa2, problemasDelModelo } from "@/lib/proyectos/etapa2";
+import { leerEtapa3, problemasDeLaApi } from "@/lib/proyectos/etapa3";
+import { Endpoints } from "./endpoints";
+import { AprobarApi, GenerarApi } from "./api-acciones";
 import { etapa1Terminada } from "@/lib/proyectos/cobertura";
 
 export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id]">) {
@@ -40,6 +43,12 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
   const hayModelo = etapa2.entidades.length > 0;
   const problemas = hayModelo ? problemasDelModelo(etapa2) : [];
   const etapa1Lista = etapa1Terminada(estado.etapa1, estado.bloqueantes);
+
+  const etapa3 = leerEtapa3(estado.etapa3);
+  const hayApi = etapa3.endpoints.length > 0;
+  const problemasApi = hayApi
+    ? problemasDeLaApi(etapa3, etapa2.entidades.map((entidad) => entidad.nombre))
+    : [];
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-12">
@@ -121,6 +130,46 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
                   <Aprobar proyectoId={id} puedeAprobar={problemas.length === 0} />
                 )}
               </>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-medium">Etapa 3 · Backend y API</h2>
+          {etapa3.aprobado && problemasApi.length === 0 && (
+            <span className="text-xs text-green-600">Aprobada</span>
+          )}
+        </div>
+
+        {!etapa2.aprobado && !hayApi && (
+          <p className="text-sm text-zinc-500">
+            La API se especifica a partir del modelo de datos, así que primero hay
+            que aprobarlo.
+          </p>
+        )}
+
+        <Endpoints etapa3={etapa3} />
+
+        {problemasApi.length > 0 && (
+          <div className="rounded-lg border border-amber-400 bg-amber-50 p-3 dark:bg-amber-950/30">
+            <h3 className="text-sm font-medium text-amber-900 dark:text-amber-200">
+              Inconsistencias en la API ({problemasApi.length})
+            </h3>
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-amber-800 dark:text-amber-300">
+              {problemasApi.map((problema) => (
+                <li key={problema}>{problema}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {!soloLectura && (etapa2.aprobado || hayApi) && (
+          <div className="flex flex-col gap-3">
+            <GenerarApi proyectoId={id} yaExiste={hayApi} />
+            {hayApi && !etapa3.aprobado && (
+              <AprobarApi proyectoId={id} puedeAprobar={problemasApi.length === 0} />
             )}
           </div>
         )}
