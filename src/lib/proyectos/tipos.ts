@@ -34,6 +34,9 @@ export const ACCIONES = {
   etapa1Actualizada: "etapa1_actualizada",
   etapa1Editada: "etapa1_editada",
   bloqueanteDescartado: "bloqueante_descartado",
+  modeloPropuesto: "modelo_propuesto",
+  modeloEditado: "modelo_editado",
+  modeloAprobado: "modelo_aprobado",
 } as const;
 
 export type Accion = (typeof ACCIONES)[keyof typeof ACCIONES];
