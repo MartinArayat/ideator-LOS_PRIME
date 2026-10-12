@@ -11,7 +11,7 @@ import {
 
 const bloqueante = (parcial: Partial<Parameters<typeof normalizarBloqueantes>[0][0]>) => ({
   id: "b",
-  pregunta: "¿Una pregunta?",
+  pregunta: "¿Es esta una pregunta válida?",
   porQueBloquea: "Porque cambia el modelo",
   respuesta: null,
   resuelta: false,
@@ -22,17 +22,27 @@ describe("normalizarBloqueantes", () => {
   it("descarta los que no explican por qué bloquean", () => {
     const lista = normalizarBloqueantes([
       bloqueante({ porQueBloquea: "   " }),
-      bloqueante({ pregunta: "¿Válida?" }),
+      bloqueante({ pregunta: "¿Quién agenda la hora?" }),
     ]);
 
     expect(lista).toHaveLength(1);
-    expect(lista[0].pregunta).toBe("¿Válida?");
+    expect(lista[0].pregunta).toBe("¿Quién agenda la hora?");
+  });
+
+  it("descarta lo que no es una pregunta", () => {
+    const lista = normalizarBloqueantes([
+      bloqueante({ pregunta: "Se necesita una aplicación que recuerde las horas." }),
+      bloqueante({ pregunta: "¿Quién puede cancelar una hora agendada?" }),
+    ]);
+
+    expect(lista).toHaveLength(1);
+    expect(lista[0].pregunta).toContain("cancelar");
   });
 
   it("elimina duplicados y conserva la versión resuelta", () => {
     const lista = normalizarBloqueantes([
-      bloqueante({ id: "1", pregunta: "¿Repetida?" }),
-      bloqueante({ id: "2", pregunta: "¿repetida?", resuelta: true, respuesta: "Sí" }),
+      bloqueante({ id: "1", pregunta: "¿Es una pregunta repetida?" }),
+      bloqueante({ id: "2", pregunta: "¿es una pregunta repetida?", resuelta: true, respuesta: "Sí" }),
     ]);
 
     expect(lista).toHaveLength(1);
@@ -41,10 +51,10 @@ describe("normalizarBloqueantes", () => {
 
   it("mantiene como máximo tres pendientes", () => {
     const lista = normalizarBloqueantes([
-      bloqueante({ id: "1", pregunta: "¿Uno?" }),
-      bloqueante({ id: "2", pregunta: "¿Dos?" }),
-      bloqueante({ id: "3", pregunta: "¿Tres?" }),
-      bloqueante({ id: "4", pregunta: "¿Cuatro?" }),
+      bloqueante({ id: "1", pregunta: "¿Es la pregunta uno?" }),
+      bloqueante({ id: "2", pregunta: "¿Es la pregunta dos?" }),
+      bloqueante({ id: "3", pregunta: "¿Es la pregunta tres?" }),
+      bloqueante({ id: "4", pregunta: "¿Es la pregunta cuatro?" }),
     ]);
 
     expect(lista.filter((p) => !p.resuelta)).toHaveLength(3);
@@ -109,7 +119,7 @@ describe("siguienteMensaje", () => {
 describe("resolverPreguntado", () => {
   const pendiente = {
     id: "b1",
-    pregunta: "¿Una pregunta?",
+    pregunta: "¿Es esta una pregunta válida?",
     porQueBloquea: "Porque sí",
     respuesta: null,
     resuelta: false,

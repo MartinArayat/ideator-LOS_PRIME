@@ -53,10 +53,16 @@ export const PREGUNTA_POR_SECCION: Record<ClaveSeccion, string> = {
 export function normalizarBloqueantes(
   bloqueantes: PreguntaBloqueante[],
 ): PreguntaBloqueante[] {
-  const validos = bloqueantes.filter(
-    (pregunta) =>
-      pregunta.pregunta.trim().length > 0 && pregunta.porQueBloquea.trim().length > 0,
-  );
+  // Un bloqueante tiene que ser una pregunta de verdad: los modelos pequeños
+  // devuelven afirmaciones o repiten el problema, y eso no se puede responder.
+  const validos = bloqueantes.filter((pregunta) => {
+    const texto = pregunta.pregunta.trim();
+    return (
+      texto.includes("?") &&
+      texto.length >= 15 &&
+      pregunta.porQueBloquea.trim().length > 0
+    );
+  });
 
   const sinDuplicados = new Map<string, PreguntaBloqueante>();
   for (const pregunta of validos) {
@@ -87,25 +93,33 @@ export function siguienteMensaje(
   preguntaSiguiente: string | null,
   etapa1: Etapa1,
   bloqueantes: PreguntaBloqueante[],
-): { mensaje: string; bloqueantePreguntado: string | null } {
+): {
+  mensaje: string;
+  bloqueantePreguntado: string | null;
+  seccionPreguntada: ClaveSeccion | null;
+} {
   const pendientes = bloqueantes.filter((pregunta) => !pregunta.resuelta);
 
   if (pendientes.length > 0) {
     return {
       mensaje: `Antes de seguir necesito que resolvamos esto: ${pendientes[0].pregunta}`,
       bloqueantePreguntado: pendientes[0].id,
+      seccionPreguntada: null,
     };
   }
 
   const pregunta = preguntaSiguiente?.trim() ?? "";
+  // Cuando pregunta el modelo no se sabe a qué sección apunta, así que la
+  // captura automática queda desactivada en ese turno.
   if (pregunta.length > 0) {
-    return { mensaje: pregunta, bloqueantePreguntado: null };
+    return { mensaje: pregunta, bloqueantePreguntado: null, seccionPreguntada: null };
   }
 
   if (etapa1Terminada(etapa1, bloqueantes)) {
     return {
       mensaje: "La etapa 1 está completa. Ya podemos pasar al modelo de datos.",
       bloqueantePreguntado: null,
+      seccionPreguntada: null,
     };
   }
 
@@ -113,6 +127,7 @@ export function siguienteMensaje(
   return {
     mensaje: PREGUNTA_POR_SECCION[faltantes[0].clave],
     bloqueantePreguntado: null,
+    seccionPreguntada: faltantes[0].clave,
   };
 }
 
