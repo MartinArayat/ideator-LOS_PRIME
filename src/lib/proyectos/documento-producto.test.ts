@@ -125,8 +125,8 @@ describe("construirDocumentoProducto", () => {
     expect(documento).toContain("**Consume:** `POST /horas`");
   });
 
-  it("informa cuando no quedaron decisiones pendientes", () => {
-    expect(documento).toContain("No quedaron decisiones bloqueantes sin resolver.");
+  it("informa cuando no surgieron decisiones bloqueantes", () => {
+    expect(documento).toContain("No surgieron decisiones bloqueantes durante la definición.");
   });
 
   it("lista las decisiones que quedaron abiertas", () => {
@@ -145,7 +145,9 @@ describe("construirDocumentoProducto", () => {
     const texto = construirDocumentoProducto("Prueba", conPendientes, resumen);
 
     expect(texto).toContain("¿Quién agenda la hora?");
-    expect(texto).toContain("sin resolver");
+    expect(texto).toContain("sin responder");
+    // La advertencia evita que quien implemente decida por su cuenta.
+    expect(texto).toContain("No deben resolverse por cuenta propia");
   });
 
   it("no se rompe con un proyecto vacío", () => {

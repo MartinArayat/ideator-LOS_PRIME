@@ -11,6 +11,24 @@ import type { Navegacion, Pantalla } from "./etapa4";
 
 const clave = (endpoint: Endpoint) => `${endpoint.metodo} ${endpoint.ruta}`;
 
+/**
+ * Entidades que no merecen pantallas propias.
+ *
+ * Las tablas de historial y las de unión existen por necesidad del modelo, no
+ * porque alguien quiera administrarlas: nadie entra a "Formulario de
+ * Solicitud_estado". Derivarlas llena la interfaz de pantallas que el enunciado
+ * considera fuera de alcance y esconde las que sí importan.
+ */
+export function mereceInterfazPropia(nombre: string): boolean {
+  const limpio = nombre.trim().toLowerCase();
+
+  // "Solicitud_estado" o "Zona_funcionario": relacionan dos entidades.
+  if (limpio.includes("_")) return false;
+
+  const palabrasTecnicas = ["historial", "bitacora", "bitácora", "log", "auditoria", "auditoría"];
+  return !palabrasTecnicas.some((palabra) => limpio.includes(palabra));
+}
+
 function porEntidad(etapa3: Etapa3): Map<string, Endpoint[]> {
   const grupos = new Map<string, Endpoint[]>();
   for (const endpoint of etapa3.endpoints) {
@@ -41,6 +59,8 @@ export function pantallasDeLaApi(etapa3: Etapa3): Pantalla[] {
   }
 
   for (const [entidad, endpoints] of porEntidad(etapa3)) {
+    if (!mereceInterfazPropia(entidad)) continue;
+
     const listar = endpoints.find((e) => e.metodo === "GET" && !e.ruta.includes("{"));
     const obtener = endpoints.find((e) => e.metodo === "GET" && e.ruta.includes("{"));
     const crear = endpoints.find((e) => e.metodo === "POST");
@@ -104,7 +124,9 @@ export function navegacionBasica(pantallas: Pantalla[]): Navegacion[] {
   for (const listado of listados) {
     const entidad = listado.nombre.replace("Listado de ", "");
 
-    if (existe(PANTALLA_LOGIN)) {
+    // Solo el primer listado cuelga del login: encadenarlos todos convierte el
+    // mapa en una lista sin forma y no refleja ninguna navegación real.
+    if (existe(PANTALLA_LOGIN) && listado === listados[0]) {
       pasos.push({
         desde: PANTALLA_LOGIN,
         hacia: listado.nombre,
