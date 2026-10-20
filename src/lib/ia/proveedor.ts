@@ -22,8 +22,12 @@ export class ErrorIA extends Error {}
 const MODELO_CLAUDE = process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5";
 const MAXIMO_INTENTOS = 2;
 
-function proveedorActivo(): "claude" | "local" {
-  return process.env.LLM_PROVIDER === "local" ? "local" : "claude";
+type Proveedor = "claude" | "local" | "azure";
+
+function proveedorActivo(): Proveedor {
+  const valor = process.env.LLM_PROVIDER;
+  if (valor === "local" || valor === "azure") return valor;
+  return "claude";
 }
 
 /** Extrae el JSON de una respuesta que puede venir envuelta en ```json ... ``` */
@@ -82,16 +86,25 @@ export function aJsonSchema(esquema: z.ZodType<unknown>): object | null {
   }
 }
 
-async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
-  const base = process.env.LLM_LOCAL_URL ?? "http://localhost:1234/v1";
-  const modelo = process.env.LLM_LOCAL_MODEL ?? "qwen2.5-3b-instruct";
+/**
+ * Llamada a cualquier servicio compatible con el formato de OpenAI.
+ * Lo son Ollama, LM Studio y Microsoft Foundry, que solo se diferencian en la
+ * dirección, el modelo y si piden credencial.
+ */
+async function llamarCompatibleOpenAI(
+  peticion: PeticionIA<unknown>,
+  servicio: { nombre: string; base: string; modelo: string; apiKey?: string },
+): Promise<string> {
   const jsonSchema = aJsonSchema(peticion.esquema);
 
-  const respuesta = await fetch(`${base}/chat/completions`, {
+  const respuesta = await fetch(`${servicio.base}/chat/completions`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      ...(servicio.apiKey ? { authorization: `Bearer ${servicio.apiKey}` } : {}),
+    },
     body: JSON.stringify({
-      model: modelo,
+      model: servicio.modelo,
       messages: [
         { role: "system", content: peticion.instruccionDelSistema },
         ...peticion.mensajes.map((mensaje) => ({
@@ -99,8 +112,7 @@ async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
           content: mensaje.contenido,
         })),
       ],
-      // LM Studio exige json_schema; Ollama acepta json_object. Si no se pudo
-      // traducir el esquema, se confía en la instrucción del sistema.
+      // El esquema restringe la generación a la forma exacta que esperamos.
       ...(jsonSchema
         ? {
             response_format: {
@@ -114,8 +126,9 @@ async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
   });
 
   if (!respuesta.ok) {
+    const detalle = await respuesta.text().catch(() => "");
     throw new ErrorIA(
-      `El modelo local respondió ${respuesta.status}. ¿Está corriendo en ${base}?`,
+      `${servicio.nombre} respondió ${respuesta.status}. ${detalle.slice(0, 200)}`,
     );
   }
 
@@ -123,12 +136,43 @@ async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
   return cuerpo?.choices?.[0]?.message?.content ?? "";
 }
 
+async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
+  return llamarCompatibleOpenAI(peticion, {
+    nombre: "El modelo local",
+    base: process.env.LLM_LOCAL_URL ?? "http://localhost:1234/v1",
+    modelo: process.env.LLM_LOCAL_MODEL ?? "qwen2.5-3b-instruct",
+  });
+}
+
+async function llamarAzure(peticion: PeticionIA<unknown>): Promise<string> {
+  const base = process.env.AZURE_AI_ENDPOINT;
+  const apiKey = process.env.AZURE_AI_API_KEY;
+
+  if (!base || !apiKey) {
+    throw new ErrorIA(
+      "Faltan AZURE_AI_ENDPOINT o AZURE_AI_API_KEY para usar Microsoft Foundry.",
+    );
+  }
+
+  return llamarCompatibleOpenAI(peticion, {
+    nombre: "Microsoft Foundry",
+    base: base.replace(/\/$/, ""),
+    modelo: process.env.AZURE_AI_MODEL ?? "gpt-5",
+    apiKey,
+  });
+}
+
 /**
  * Pide una respuesta estructurada y la valida contra un esquema.
  * Si el modelo devuelve algo que no calza, se reintenta una vez antes de fallar.
  */
 export async function generarEstructurado<T>(peticion: PeticionIA<T>): Promise<T> {
-  const llamar = proveedorActivo() === "local" ? llamarLocal : llamarClaude;
+  const porProveedor = {
+    claude: llamarClaude,
+    local: llamarLocal,
+    azure: llamarAzure,
+  } as const;
+  const llamar = porProveedor[proveedorActivo()];
   let ultimoError: unknown;
 
   for (let intento = 1; intento <= MAXIMO_INTENTOS; intento++) {
@@ -137,7 +181,7 @@ export async function generarEstructurado<T>(peticion: PeticionIA<T>): Promise<T
       return peticion.esquema.parse(extraerJson(texto));
     } catch (error) {
       ultimoError = error;
-      if (error instanceof ErrorIA && /API|respondió|ANTHROPIC/.test(error.message)) {
+      if (error instanceof ErrorIA && /API|respondió|ANTHROPIC|Faltan/.test(error.message)) {
         throw error; // Fallo de conexión o configuración: reintentar no ayuda.
       }
     }
