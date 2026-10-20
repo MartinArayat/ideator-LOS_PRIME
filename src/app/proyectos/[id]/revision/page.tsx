@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { obtenerProyecto } from "@/lib/proyectos/consultas";
 import { leerEstado } from "@/lib/proyectos/estado";
 import { revisarProyecto } from "@/lib/proyectos/revision";
+import { obtenerMiRol } from "@/lib/proyectos/consultas";
+import { DescargarDocumento, GenerarDocumentos } from "./documentos";
 
 export default async function RevisionPage({
   params,
@@ -14,6 +16,11 @@ export default async function RevisionPage({
 
   const estado = leerEstado(proyecto.estado);
   const revision = revisarProyecto(estado);
+  const rol = await obtenerMiRol(id);
+  const puedeEditar = rol === "propietario" || rol === "editor";
+
+  const documentoProducto = estado.documentos.producto;
+  const nombreArchivo = `${proyecto.nombre.toLowerCase().replace(/[^a-z0-9]+/gi, "-")}-producto.md`;
 
   const pendientes = revision.hallazgos.filter((hallazgo) => hallazgo.bloquea);
   const avisos = revision.hallazgos.filter((hallazgo) => !hallazgo.bloquea);
@@ -95,10 +102,51 @@ export default async function RevisionPage({
         </section>
       )}
 
-      <section className="flex flex-col gap-2 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-        <h2 className="font-medium">Documentos finales</h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          La generación de los dos documentos Markdown llega en la próxima entrega.
+      <section className="flex flex-col gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+        <div>
+          <h2 className="font-medium">Documentos finales</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Pensados para entregárselos a otra Inteligencia Artificial: contienen
+            toda la información necesaria sin depender de esta conversación.
+          </p>
+        </div>
+
+        {puedeEditar && (
+          <GenerarDocumentos
+            proyectoId={id}
+            listo={revision.listoParaGenerar}
+            yaExiste={documentoProducto.length > 0}
+          />
+        )}
+
+        {documentoProducto.length > 0 && (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <DescargarDocumento
+                nombreArchivo={nombreArchivo}
+                contenido={documentoProducto}
+                etiqueta="Descargar especificación del producto"
+              />
+              <span className="text-xs text-zinc-500">
+                {documentoProducto.length.toLocaleString("es-CL")} caracteres
+                {estado.documentos.generadoEn &&
+                  ` · generado el ${new Date(estado.documentos.generadoEn).toLocaleString("es-CL")}`}
+              </span>
+            </div>
+
+            <details className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+              <summary className="cursor-pointer text-sm text-zinc-600 dark:text-zinc-400">
+                Ver el documento
+              </summary>
+              <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap text-xs">
+                {documentoProducto}
+              </pre>
+            </details>
+          </div>
+        )}
+
+        <p className="text-sm text-zinc-500">
+          El documento de arquitectura se genera cuando la etapa 5 esté definida.
         </p>
       </section>
     </main>

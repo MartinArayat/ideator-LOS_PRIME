@@ -41,6 +41,7 @@ export const ACCIONES = {
   apiAprobada: "api_aprobada",
   pantallasGeneradas: "pantallas_generadas",
   pantallasAprobadas: "pantallas_aprobadas",
+  documentosGenerados: "documentos_generados",
 } as const;
 
 export type Accion = (typeof ACCIONES)[keyof typeof ACCIONES];
