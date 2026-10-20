@@ -68,7 +68,10 @@ Los proyectos son privados: solo se acceden si existe una fila en
 | `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto en Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clave publicable de Supabase (va al navegador) |
 | `SUPABASE_SECRET_KEY` | Clave secreta de Supabase. Solo servidor |
-| `LLM_PROVIDER` | `claude` (por defecto) o `local` para usar Ollama / LM Studio |
+| `LLM_PROVIDER` | `claude`, `azure` (Microsoft Foundry) o `local` (Ollama / LM Studio) |
+| `AZURE_AI_ENDPOINT` | URL del proyecto en Foundry, terminada en `/openai/v1` |
+| `AZURE_AI_API_KEY` | Clave del proyecto de Foundry |
+| `AZURE_AI_MODEL` | Nombre de la implementación, por ejemplo `gpt-5` |
 | `ANTHROPIC_API_KEY` | Clave de la API de Claude |
 | `ANTHROPIC_MODEL` | Modelo de Claude a usar |
 | `LLM_LOCAL_URL` | URL del modelo local, si `LLM_PROVIDER=local` |
