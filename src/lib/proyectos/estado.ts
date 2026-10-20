@@ -58,6 +58,13 @@ export const esquemaEstadoProyecto = z.object({
   etapa4: esquemaEtapa4.prefault({}),
   etapa5: z.record(z.string(), z.unknown()).default({}),
   bloqueantes: z.array(esquemaPreguntaBloqueante).default([]),
+  documentos: z
+    .object({
+      producto: z.string().default(""),
+      arquitectura: z.string().default(""),
+      generadoEn: z.string().nullable().default(null),
+    })
+    .prefault({}),
   /** Id del bloqueante que la aplicación preguntó en el último turno. */
   bloqueantePreguntado: z.string().nullable().default(null),
   /** Sección por la que la aplicación preguntó en el último turno. */

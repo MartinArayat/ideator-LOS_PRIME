@@ -33,6 +33,8 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
       const n = detalle.pantallas;
       return typeof n === "number" ? `definió ${n} pantallas` : "definió las pantallas";
     }
+    case "documentos_generados":
+      return "generó los documentos finales";
     case "pantallas_aprobadas":
       return "aprobó las pantallas y la navegación";
     case "api_aprobada":
