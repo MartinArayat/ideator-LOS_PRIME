@@ -54,12 +54,24 @@ export function EditorSeccion({
         <p className="text-sm text-green-600">Cambios guardados en «{titulo}».</p>
       )}
 
-      <button
-        disabled={guardando}
-        className="self-start rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
-      >
-        {guardando ? "Guardando…" : "Guardar"}
-      </button>
+      <div className="flex gap-2">
+        <button
+          disabled={guardando}
+          className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+        >
+          {guardando ? "Guardando…" : "Guardar"}
+        </button>
+        <button
+          type="button"
+          onClick={(evento) => {
+            // Cierra el <details> que contiene este formulario.
+            evento.currentTarget.closest("details")?.removeAttribute("open");
+          }}
+          className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+        >
+          Cerrar
+        </button>
+      </div>
     </form>
   );
 }
