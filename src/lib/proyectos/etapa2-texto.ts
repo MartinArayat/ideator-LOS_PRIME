@@ -49,9 +49,12 @@ function leerAtributo(linea: string): Atributo | null {
     .map((marca) => marca.trim().toLowerCase())
     .filter(Boolean);
 
+  // Se acepta tanto "fk:Paciente" como "fk:Paciente.id": lo natural al escribir
+  // es nombrar la columna, pero la referencia apunta a la entidad.
   const referencia = marcas
     .find((marca) => marca.startsWith("fk:"))
     ?.slice(3)
+    .split(".")[0]
     .trim();
 
   return {

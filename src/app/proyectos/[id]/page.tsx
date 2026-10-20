@@ -74,12 +74,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{proyecto.descripcion}</p>
         )}
         <p className="text-xs text-zinc-500">Tu rol: {rol ?? "sin acceso"}</p>
-        <Link
-          href={`/proyectos/${id}/revision`}
-          className="mt-1 self-start text-sm text-zinc-600 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-        >
-          Ver revisión final
-        </Link>
+
       </header>
 
       <Bloqueantes proyectoId={id} pendientes={pendientes} soloLectura={soloLectura} />
@@ -231,6 +226,21 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
             )}
           </div>
         )}
+      </section>
+
+      <section className="flex items-center justify-between gap-4 rounded-lg border border-zinc-300 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-900/50">
+        <div>
+          <h2 className="font-medium">Revisión final</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Comprueba que no queden pendientes ni contradicciones, y genera los documentos.
+          </p>
+        </div>
+        <Link
+          href={`/proyectos/${id}/revision`}
+          className="shrink-0 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900"
+        >
+          Revisar
+        </Link>
       </section>
 
       <section className="flex flex-col gap-3">

@@ -49,6 +49,14 @@ describe("entidades en texto", () => {
     });
   });
 
+  it("acepta la clave foránea escrita con la columna incluida", () => {
+    const [entidad] = textoAEntidades(
+      ["# Hora", "id | uuid | pk", "paciente_id | uuid | fk:Paciente.id"].join("\n"),
+    );
+
+    expect(entidad.atributos[1].referencia).toBe("Paciente");
+  });
+
   it("una clave primaria siempre es obligatoria", () => {
     const [entidad] = textoAEntidades("# Paciente\nid | uuid | pk");
 
