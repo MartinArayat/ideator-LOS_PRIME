@@ -1,0 +1,106 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { obtenerProyecto } from "@/lib/proyectos/consultas";
+import { leerEstado } from "@/lib/proyectos/estado";
+import { revisarProyecto } from "@/lib/proyectos/revision";
+
+export default async function RevisionPage({
+  params,
+}: PageProps<"/proyectos/[id]/revision">) {
+  const { id } = await params;
+
+  const proyecto = await obtenerProyecto(id);
+  if (!proyecto) notFound();
+
+  const estado = leerEstado(proyecto.estado);
+  const revision = revisarProyecto(estado);
+
+  const pendientes = revision.hallazgos.filter((hallazgo) => hallazgo.bloquea);
+  const avisos = revision.hallazgos.filter((hallazgo) => !hallazgo.bloquea);
+
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-12">
+      <header className="flex flex-col gap-1">
+        <Link href={`/proyectos/${id}`} className="text-sm text-zinc-500 hover:underline">
+          ← {proyecto.nombre}
+        </Link>
+        <h1 className="text-2xl font-semibold tracking-tight">Revisión final</h1>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Antes de generar los documentos, se comprueba que no queden decisiones
+          pendientes ni contradicciones entre etapas.
+        </p>
+      </header>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-medium">Estado de las etapas</h2>
+        <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-900">
+          {revision.etapas.map((etapa) => (
+            <li key={etapa.numero} className="flex items-baseline justify-between gap-3 py-2">
+              <span className="text-sm">
+                <span aria-hidden="true">{etapa.completa ? "✓" : "○"}</span> Etapa{" "}
+                {etapa.numero} · {etapa.titulo}
+              </span>
+              <span className="text-xs text-zinc-500">
+                {etapa.resumen}
+                {etapa.aprobada === true && " · aprobada"}
+                {etapa.aprobada === false && etapa.completa && " · sin aprobar"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section
+        className={`rounded-lg border p-4 ${
+          revision.listoParaGenerar
+            ? "border-green-400 bg-green-50 dark:bg-green-950/30"
+            : "border-amber-400 bg-amber-50 dark:bg-amber-950/30"
+        }`}
+      >
+        {revision.listoParaGenerar ? (
+          <p className="text-sm text-green-800 dark:text-green-300">
+            No quedan decisiones pendientes. El proyecto está listo para generar sus
+            documentos.
+          </p>
+        ) : (
+          <>
+            <h2 className="font-medium text-amber-900 dark:text-amber-200">
+              Pendientes que impiden generar ({pendientes.length})
+            </h2>
+            <ul className="mt-2 flex flex-col gap-1.5 text-sm">
+              {pendientes.map((hallazgo, i) => (
+                <li key={`${hallazgo.origen}-${i}`} className="flex flex-col">
+                  <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                    {hallazgo.origen}
+                  </span>
+                  <span className="text-amber-900 dark:text-amber-200">{hallazgo.texto}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      {avisos.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-medium">Avisos</h2>
+          <ul className="flex flex-col gap-1 text-sm text-zinc-600 dark:text-zinc-400">
+            {avisos.map((hallazgo, i) => (
+              <li key={`${hallazgo.origen}-${i}`}>
+                <span className="text-zinc-900 dark:text-zinc-100">{hallazgo.origen}:</span>{" "}
+                {hallazgo.texto}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="flex flex-col gap-2 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+        <h2 className="font-medium">Documentos finales</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          La generación de los dos documentos Markdown llega en la próxima entrega.
+        </p>
+      </section>
+    </main>
+  );
+}

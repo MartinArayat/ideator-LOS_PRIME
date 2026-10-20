@@ -74,6 +74,12 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{proyecto.descripcion}</p>
         )}
         <p className="text-xs text-zinc-500">Tu rol: {rol ?? "sin acceso"}</p>
+        <Link
+          href={`/proyectos/${id}/revision`}
+          className="mt-1 self-start text-sm text-zinc-600 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+        >
+          Ver revisión final
+        </Link>
       </header>
 
       <Bloqueantes proyectoId={id} pendientes={pendientes} soloLectura={soloLectura} />
