@@ -117,6 +117,8 @@ export function problemasDelFrontend(
     }
   }
 
+  problemas.push(...navegacionEntreRoles(etapa4));
+
   return problemas;
 }
 
@@ -126,4 +128,38 @@ export function frontendAprobable(
   roles: string[],
 ): boolean {
   return problemasDelFrontend(etapa4, etapa3, roles).length === 0;
+}
+
+/**
+ * Transiciones hacia pantallas que el rol de origen no puede ver.
+ *
+ * Es un error fácil de cometer y difícil de notar: una pantalla de vecino que
+ * lleva a la vista operativa del funcionario. Implementado tal cual, sería una
+ * fuga de permisos.
+ */
+function navegacionEntreRoles(etapa4: Etapa4): string[] {
+  const porNombre = new Map(etapa4.pantallas.map((pantalla) => [pantalla.nombre, pantalla]));
+  const problemas: string[] = [];
+
+  for (const paso of etapa4.navegacion) {
+    const desde = porNombre.get(paso.desde);
+    const hacia = porNombre.get(paso.hacia);
+    if (!desde || !hacia) continue;
+
+    // Una pantalla sin roles declarados es común a todos.
+    if (desde.rolesQueLaVen.length === 0 || hacia.rolesQueLaVen.length === 0) continue;
+
+    const compartido = desde.rolesQueLaVen.some((rol) =>
+      hacia.rolesQueLaVen.some((otro) => rolConocido(rol, [otro])),
+    );
+
+    if (!compartido) {
+      problemas.push(
+        `«${paso.desde}» (${desde.rolesQueLaVen.join(", ")}) lleva a ` +
+          `«${paso.hacia}» (${hacia.rolesQueLaVen.join(", ")}), que ese rol no puede ver.`,
+      );
+    }
+  }
+
+  return problemas;
 }

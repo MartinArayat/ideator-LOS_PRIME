@@ -5,6 +5,7 @@ import { endpointsDelModelo } from "./etapa3-crud";
 import { frontendAprobable, leerEtapa4, problemasDelFrontend } from "./etapa4";
 import {
   combinarPantallas,
+  mereceInterfazPropia,
   navegacionBasica,
   pantallasDeLaApi,
   PANTALLA_LOGIN,
@@ -122,6 +123,69 @@ describe("problemasDelFrontend", () => {
 
     expect(problemasDelFrontend(etapa4, api, [])).toContainEqual(
       expect.stringContaining("punto de entrada"),
+    );
+  });
+});
+
+describe("pantallas que no merecen interfaz propia", () => {
+  it("descarta tablas de unión y de historial", () => {
+    // El caso real: "Listado de Zona_funcionario" y "Formulario de Solicitud_estado".
+    expect(mereceInterfazPropia("Zona_funcionario")).toBe(false);
+    expect(mereceInterfazPropia("Solicitud_estado")).toBe(false);
+    expect(mereceInterfazPropia("Bitacora")).toBe(false);
+  });
+
+  it("conserva las entidades que el equipo sí administra", () => {
+    expect(mereceInterfazPropia("Solicitud")).toBe(true);
+    expect(mereceInterfazPropia("Usuario")).toBe(true);
+    expect(mereceInterfazPropia("Hora")).toBe(true);
+  });
+});
+
+describe("navegación entre roles", () => {
+  const conPantallas = (pantallas: unknown[], navegacion: unknown[]) =>
+    leerEtapa4({ pantallas, navegacion });
+
+  it("detecta una transición hacia una pantalla que el rol no puede ver", () => {
+    // El caso real: "Mis solicitudes - Vecino" llevaba a la vista del funcionario.
+    const etapa4 = conPantallas(
+      [
+        { nombre: "Mis solicitudes", esInicio: true, rolesQueLaVen: ["Vecino"] },
+        { nombre: "Detalle de tarea", rolesQueLaVen: ["Funcionario de terreno"] },
+      ],
+      [{ desde: "Mis solicitudes", hacia: "Detalle de tarea", accion: "Abrir" }],
+    );
+
+    expect(problemasDelFrontend(etapa4, leerEtapa3({}), [])).toContainEqual(
+      expect.stringContaining("que ese rol no puede ver"),
+    );
+  });
+
+  it("acepta una transición entre pantallas del mismo rol", () => {
+    const etapa4 = conPantallas(
+      [
+        { nombre: "Inicio", esInicio: true, rolesQueLaVen: ["Vecino"] },
+        { nombre: "Reportar", rolesQueLaVen: ["Vecino"] },
+      ],
+      [{ desde: "Inicio", hacia: "Reportar", accion: "Reportar" }],
+    );
+
+    expect(problemasDelFrontend(etapa4, leerEtapa3({}), [])).not.toContainEqual(
+      expect.stringContaining("no puede ver"),
+    );
+  });
+
+  it("no reclama cuando una pantalla es común a todos los roles", () => {
+    const etapa4 = conPantallas(
+      [
+        { nombre: "Inicio de sesión", esInicio: true, rolesQueLaVen: [] },
+        { nombre: "Panel", rolesQueLaVen: ["Jefatura"] },
+      ],
+      [{ desde: "Inicio de sesión", hacia: "Panel", accion: "Entrar" }],
+    );
+
+    expect(problemasDelFrontend(etapa4, leerEtapa3({}), [])).not.toContainEqual(
+      expect.stringContaining("no puede ver"),
     );
   });
 });

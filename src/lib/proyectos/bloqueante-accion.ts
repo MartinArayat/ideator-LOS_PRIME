@@ -3,13 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { etapa1Terminada } from "./cobertura";
+import { MOTIVO_DESCARTE } from "./certeza";
 import { leerEstado, type EstadoProyecto } from "./estado";
 import { obtenerMiRol, registrarCambio } from "./consultas";
 import { ACCIONES } from "./tipos";
 
 export type EstadoDescarte = { error: string | null };
-
-const MOTIVO_DESCARTE = "Descartado por el equipo: no afecta el diseño.";
 
 /**
  * Descarta un bloqueante que la IA marcó por error.

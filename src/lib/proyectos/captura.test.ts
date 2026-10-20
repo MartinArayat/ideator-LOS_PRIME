@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { leerEstado } from "./estado";
-import { capturarRespuesta, separarEnElementos } from "./captura";
+import { capturarRespuesta, esEncabezado, separarEnElementos } from "./captura";
 
 const vacia = leerEstado({}).etapa1;
 
@@ -19,6 +19,35 @@ describe("separarEnElementos", () => {
     expect(separarEnElementos(texto)).toEqual([
       "Si el paciente no tiene teléfono, se avisa a la secretaria",
       "Si WhatsApp falla, se reintenta",
+    ]);
+  });
+});
+
+describe("esEncabezado", () => {
+  it("reconoce los títulos que la gente pega junto a su respuesta", () => {
+    expect(esEncabezado("Reglas de negocio")).toBe(true);
+    expect(esEncabezado("Casos borde:")).toBe(true);
+    expect(esEncabezado("RESULTADOS ESPERADOS")).toBe(true);
+  });
+
+  it("no descarta contenido real", () => {
+    expect(esEncabezado("No se puede agendar con menos de 2 horas")).toBe(false);
+    expect(esEncabezado("Reglas de negocio claras para el equipo")).toBe(false);
+  });
+});
+
+describe("separarEnElementos con encabezados", () => {
+  it("descarta la línea del título y conserva el contenido", () => {
+    // El caso real: el usuario pegó el bloque completo con su encabezado.
+    const texto = [
+      "Reglas de negocio",
+      "Una solicitud se asigna automáticamente a la zona",
+      "Una solicitud cerrada no se puede reabrir",
+    ].join("\n");
+
+    expect(separarEnElementos(texto)).toEqual([
+      "Una solicitud se asigna automáticamente a la zona",
+      "Una solicitud cerrada no se puede reabrir",
     ]);
   });
 });

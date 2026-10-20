@@ -2,7 +2,7 @@ import type { EstadoProyecto } from "./estado";
 import { leerEtapa2, type Etapa2 } from "./etapa2";
 import { leerEtapa3, SIGNIFICADO_CODIGO, type Etapa3 } from "./etapa3";
 import { leerEtapa4, type Etapa4 } from "./etapa4";
-import { decisionesPendientes, marcar } from "./certeza";
+import { decisiones, marcar } from "./certeza";
 import { rolConocido } from "./roles";
 
 /**
@@ -198,13 +198,31 @@ function seccionRequisitos(estado: EstadoProyecto): string {
 }
 
 function seccionDecisiones(estado: EstadoProyecto): string {
-  const decisiones = decisionesPendientes(estado);
-  if (decisiones.length === 0) return "No quedaron decisiones bloqueantes sin resolver.";
+  const todas = decisiones(estado);
+  if (todas.length === 0) return "No surgieron decisiones bloqueantes durante la definición.";
 
-  return (
-    `| Pregunta | Por qué importa | Estado |\n|---|---|---|\n` +
-    decisiones.map((d) => `| ${d.pregunta} | ${d.porQueImporta} | ${d.estado} |`).join("\n")
+  const abiertas = todas.filter((decision) => decision.situacion === "sin responder");
+
+  const filas = todas.map(
+    (d) => `| ${d.pregunta} | ${d.porQueImporta} | ${d.situacion} | ${d.respuesta ?? "—"} |`,
   );
+  const tabla = [
+    "| Pregunta | Por qué importa | Situación | Respuesta |",
+    "|---|---|---|---|",
+    ...filas,
+  ].join("\n");
+
+  if (abiertas.length === 0) return tabla;
+
+  // Sin este aviso, quien implemente elegiría por su cuenta algo que el equipo
+  // nunca decidió, que es justo lo que este documento busca evitar.
+  const cuantas =
+    abiertas.length === 1 ? "1 decisión sigue abierta" : `${abiertas.length} decisiones siguen abiertas`;
+  const aviso =
+    `\n\n> **Atención:** ${cuantas}. No deben resolverse por cuenta propia: ` +
+    `hay que consultarlas con el equipo antes de implementar.`;
+
+  return `${tabla}${aviso}`;
 }
 
 export type ResumenGenerado = { resumenEjecutivo: string; propuestaDeValor: string };

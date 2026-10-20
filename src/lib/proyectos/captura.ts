@@ -12,19 +12,47 @@ import type { Etapa1 } from "./estado";
 
 const MINIMO_UTIL = 3;
 
+/**
+ * Nombres de sección que la gente escribe como título al pegar sus respuestas.
+ * Guardarlos como contenido produce requisitos fantasma del tipo
+ * "RF-01 · Reglas de negocio".
+ */
+const ENCABEZADOS = [
+  "problema", "contexto", "usuarios", "tipos de usuario", "resultados",
+  "resultados esperados", "mvp", "alcance", "alcance del mvp", "recorrido",
+  "recorrido principal", "requisitos", "requisitos funcionales",
+  "reglas", "reglas de negocio", "restricciones", "integraciones",
+  "restricciones e integraciones", "casos borde", "entra", "fuera",
+];
+
+function normalizar(texto: string): string {
+  return texto
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[:.\-–—]+$/g, "")
+    .trim();
+}
+
+/** Una línea que solo nombra la sección no aporta información. */
+export function esEncabezado(linea: string): boolean {
+  return ENCABEZADOS.includes(normalizar(linea));
+}
+
 /** Separa una respuesta larga en elementos: por líneas y, si no, por frases. */
 export function separarEnElementos(texto: string): string[] {
   const porLineas = texto
     .split("\n")
     .map((linea) => linea.trim())
-    .filter((linea) => linea.length > MINIMO_UTIL);
+    .filter((linea) => linea.length > MINIMO_UTIL && !esEncabezado(linea));
 
   if (porLineas.length > 1) return porLineas;
 
   return texto
     .split(/(?<=\.)\s+/)
     .map((frase) => frase.trim().replace(/\.$/, ""))
-    .filter((frase) => frase.length > MINIMO_UTIL);
+    .filter((frase) => frase.length > MINIMO_UTIL && !esEncabezado(frase));
 }
 
 function capturarUsuarios(texto: string): Etapa1["tiposDeUsuario"] {
