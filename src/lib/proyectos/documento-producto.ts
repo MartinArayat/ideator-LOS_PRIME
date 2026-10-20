@@ -3,6 +3,7 @@ import { leerEtapa2, type Etapa2 } from "./etapa2";
 import { leerEtapa3, SIGNIFICADO_CODIGO, type Etapa3 } from "./etapa3";
 import { leerEtapa4, type Etapa4 } from "./etapa4";
 import { decisionesPendientes, marcar } from "./certeza";
+import { rolConocido } from "./roles";
 
 /**
  * Documento 1: especificación del producto.
@@ -40,7 +41,7 @@ function seccionUsuarios(estado: EstadoProyecto, etapa3: Etapa3): string {
   const separador = `|---|${roles.map(() => "---").join("|")}|`;
   const filas = conRoles.map((endpoint) => {
     const celdas = roles.map((rol) =>
-      endpoint.rolesPermitidos.includes(rol.nombre) ? "Sí" : "—",
+      rolConocido(rol.nombre, endpoint.rolesPermitidos) ? "Sí" : "—",
     );
     return `| \`${endpoint.metodo} ${endpoint.ruta}\` | ${celdas.join(" | ")} |`;
   });

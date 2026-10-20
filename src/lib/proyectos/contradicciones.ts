@@ -2,6 +2,7 @@ import type { Etapa1 } from "./estado";
 import type { Etapa2 } from "./etapa2";
 import type { Etapa3 } from "./etapa3";
 import type { Etapa4 } from "./etapa4";
+import { mismoRol, rolConocido } from "./roles";
 
 /**
  * Contradicciones entre etapas.
@@ -43,11 +44,10 @@ export function buscarContradicciones(
 
   // Roles definidos que no aparecen en ninguna pantalla.
   if (etapa4.pantallas.length > 0) {
-    const rolesConPantalla = new Set(
-      etapa4.pantallas.flatMap((pantalla) => pantalla.rolesQueLaVen),
-    );
+    const rolesConPantalla = etapa4.pantallas.flatMap((pantalla) => pantalla.rolesQueLaVen);
     for (const rol of roles) {
-      if (rolesConPantalla.size > 0 && !rolesConPantalla.has(rol)) {
+      const loVe = rolesConPantalla.some((visto) => mismoRol(visto, rol));
+      if (rolesConPantalla.length > 0 && !loVe) {
         contradicciones.push({
           entre: "Etapa 1 ↔ Etapa 4",
           texto: `El rol «${rol}» está definido pero no ve ninguna pantalla.`,
@@ -59,7 +59,7 @@ export function buscarContradicciones(
   // Roles usados en la API que nadie definió.
   for (const endpoint of etapa3.endpoints) {
     for (const rol of endpoint.rolesPermitidos) {
-      if (roles.length > 0 && !roles.includes(rol)) {
+      if (roles.length > 0 && !rolConocido(rol, roles)) {
         contradicciones.push({
           entre: "Etapa 1 ↔ Etapa 3",
           texto: `«${endpoint.metodo} ${endpoint.ruta}» permite el rol «${rol}», que no es un tipo de usuario definido.`,

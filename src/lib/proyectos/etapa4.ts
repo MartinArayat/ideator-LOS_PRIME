@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Etapa3 } from "./etapa3";
+import { rolConocido } from "./roles";
 
 /**
  * Etapa 4: frontend.
@@ -94,7 +95,7 @@ export function problemasDelFrontend(
     }
 
     for (const rol of pantalla.rolesQueLaVen) {
-      if (rolesConocidos.length > 0 && !rolesConocidos.includes(rol)) {
+      if (rolesConocidos.length > 0 && !rolConocido(rol, rolesConocidos)) {
         problemas.push(
           `«${pantalla.nombre}» la ve el rol «${rol}», que no es un tipo de usuario definido.`,
         );
