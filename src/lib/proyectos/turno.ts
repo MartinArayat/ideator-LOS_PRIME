@@ -1,24 +1,15 @@
+import { esNoRespuesta } from "./captura";
 import type { Mensaje, PreguntaBloqueante } from "./estado";
+import { normalizar } from "./texto";
 import {
-  CAMPOS_POR_SECCION,
+  esClaveSeccion,
   etapa1Terminada,
-  revisarCobertura,
   seccionesFaltantes,
-  SECCIONES_ETAPA1,
   type ClaveSeccion,
 } from "./cobertura";
 import type { Etapa1 } from "./estado";
 
 const MAXIMO_BLOQUEANTES = 3;
-
-/**
- * Cuántas secciones nuevas puede cubrir un solo turno.
- *
- * Una persona no define el problema, los usuarios, los resultados y los casos
- * borde en una sola frase. Cuando el modelo rellena de más, lo que escribe es
- * inventado, y el enunciado prohíbe asumir información para avanzar.
- */
-const MAXIMO_SECCIONES_POR_TURNO = 2;
 
 /**
  * Pregunta propia de la aplicación para cada sección.
@@ -46,9 +37,35 @@ export const PREGUNTA_POR_SECCION: Record<ClaveSeccion, string> = {
 };
 
 /**
+ * Preguntas que piden elegir una tecnología, no una regla del negocio.
+ *
+ * "¿Qué mecanismo técnico debe usarse para obtener la zona?" no la puede
+ * responder un funcionario municipal: es una decisión de la etapa 5, y
+ * preguntarla acá bloquea la entrevista con algo que el cliente no sabe.
+ */
+const DECISIONES_TECNICAS = [
+  "mecanismo tecnico",
+  "que tecnologia",
+  "cual tecnologia",
+  "que framework",
+  "que libreria",
+  "que base de datos",
+  "que api",
+  "que servicio de",
+  "que proveedor de",
+  "que protocolo",
+];
+
+/** La pregunta le pide al cliente escoger una solución técnica. */
+export function esDecisionTecnica(pregunta: string): boolean {
+  const texto = normalizar(pregunta);
+  return DECISIONES_TECNICAS.some((termino) => texto.includes(termino));
+}
+
+/**
  * Limpia los bloqueantes que devuelve el modelo: descarta los incompletos,
- * elimina duplicados y deja como máximo tres abiertos, priorizando los
- * pendientes sobre los ya resueltos.
+ * las decisiones técnicas, elimina duplicados y deja como máximo tres
+ * abiertos, priorizando los pendientes sobre los ya resueltos.
  */
 export function normalizarBloqueantes(
   bloqueantes: PreguntaBloqueante[],
@@ -60,7 +77,8 @@ export function normalizarBloqueantes(
     return (
       texto.includes("?") &&
       texto.length >= 15 &&
-      pregunta.porQueBloquea.trim().length > 0
+      pregunta.porQueBloquea.trim().length > 0 &&
+      !esDecisionTecnica(texto)
     );
   });
 
@@ -93,6 +111,7 @@ export function siguienteMensaje(
   preguntaSiguiente: string | null,
   etapa1: Etapa1,
   bloqueantes: PreguntaBloqueante[],
+  seccionDeclarada: string | null = null,
 ): {
   mensaje: string;
   bloqueantePreguntado: string | null;
@@ -109,10 +128,15 @@ export function siguienteMensaje(
   }
 
   const pregunta = preguntaSiguiente?.trim() ?? "";
-  // Cuando pregunta el modelo no se sabe a qué sección apunta, así que la
-  // captura automática queda desactivada en ese turno.
+  // El modelo declara a qué sección apunta su pregunta. Con eso la aplicación
+  // guarda la respuesta por su cuenta en el mismo turno, en vez de esperar a
+  // que el modelo la incorpore, cosa que hacía un turno tarde.
   if (pregunta.length > 0) {
-    return { mensaje: pregunta, bloqueantePreguntado: null, seccionPreguntada: null };
+    return {
+      mensaje: pregunta,
+      bloqueantePreguntado: null,
+      seccionPreguntada: esClaveSeccion(seccionDeclarada) ? seccionDeclarada : null,
+    };
   }
 
   if (etapa1Terminada(etapa1, bloqueantes)) {
@@ -131,13 +155,19 @@ export function siguienteMensaje(
   };
 }
 
-/** Da por respondido el bloqueante que se preguntó en el turno anterior. */
+/**
+ * Da por respondido el bloqueante que se preguntó en el turno anterior.
+ *
+ * Un "no sé, después lo vemos" no lo cierra: el bloqueante desaparecía del
+ * banner sin que nadie hubiera decidido, y el documento final afirmaba que
+ * estaba resuelto. Para cerrarlo sin responderlo está el botón "No aplica".
+ */
 export function resolverPreguntado(
   bloqueantes: PreguntaBloqueante[],
   id: string | null,
   respuesta: string,
 ): PreguntaBloqueante[] {
-  if (!id) return bloqueantes;
+  if (!id || esNoRespuesta(respuesta)) return bloqueantes;
   return bloqueantes.map((pregunta) =>
     pregunta.id === id ? { ...pregunta, respuesta, resuelta: true } : pregunta,
   );
@@ -183,40 +213,4 @@ export function agregarTurno(
     { rol: "usuario", contenido: mensajeUsuario, fecha },
     { rol: "asistente", contenido: mensajeAsistente, fecha },
   ];
-}
-
-/**
- * Descarta las secciones que el modelo completó de más en un turno.
- *
- * Se conservan las primeras según el orden de la entrevista y el resto vuelve a
- * su valor anterior, de modo que esa información tenga que preguntarse de verdad.
- */
-export function limitarSeccionesNuevas(previa: Etapa1, propuesta: Etapa1): Etapa1 {
-  const cubiertaAntes = new Set(
-    revisarCobertura(previa)
-      .filter((seccion) => seccion.cubierta)
-      .map((seccion) => seccion.clave),
-  );
-
-  const nuevas = revisarCobertura(propuesta)
-    .filter((seccion) => seccion.cubierta && !cubiertaAntes.has(seccion.clave))
-    .map((seccion) => seccion.clave);
-
-  if (nuevas.length <= MAXIMO_SECCIONES_POR_TURNO) return propuesta;
-
-  const orden = SECCIONES_ETAPA1.map((seccion) => seccion.clave);
-  const aceptadas = new Set(
-    orden.filter((clave) => nuevas.includes(clave)).slice(0, MAXIMO_SECCIONES_POR_TURNO),
-  );
-
-  const resultado: Etapa1 = { ...propuesta };
-  for (const clave of nuevas) {
-    if (aceptadas.has(clave)) continue;
-    for (const campo of CAMPOS_POR_SECCION[clave]) {
-      // El campo vuelve a como estaba antes de este turno.
-      (resultado[campo] as Etapa1[typeof campo]) = previa[campo];
-    }
-  }
-
-  return resultado;
 }

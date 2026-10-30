@@ -42,7 +42,11 @@ describe("revisarProyecto", () => {
 
   it("resume el avance de cada etapa", () => {
     const estado = leerEstado({
-      etapa1: { problema: "Un problema", contexto: "Un contexto" },
+      etapa1: {
+        problema: "Un problema",
+        contexto: "Un contexto",
+        situacionAMejorar: "Algo que mejorar",
+      },
       etapa2: { entidades: [{ nombre: "Hora", atributos: [] }] },
     });
 

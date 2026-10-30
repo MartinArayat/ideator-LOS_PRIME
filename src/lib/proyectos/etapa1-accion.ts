@@ -10,11 +10,11 @@ import { capturarRespuesta } from "./captura";
 import {
   agregarTurno,
   fusionarBloqueantes,
-  limitarSeccionesNuevas,
   normalizarBloqueantes,
   resolverPreguntado,
   siguienteMensaje,
 } from "./turno";
+import { descartarSinRespaldo, loDicho } from "./respaldo";
 import { obtenerMiRol, registrarCambio } from "./consultas";
 import { ACCIONES } from "./tipos";
 
@@ -80,9 +80,12 @@ export async function responderEtapa1(
   // El modelo puede declararse listo antes de tiempo. La verificación real la
   // hace el servidor revisando que las 8 secciones tengan contenido y que no
   // queden bloqueantes sin resolver.
-  // Se descarta lo que el modelo haya rellenado de más: solo puede avanzar un
-  // par de secciones por turno, con lo que el usuario realmente respondió.
-  const depurada = limitarSeccionesNuevas(estado.etapa1, respuesta.etapa1);
+  // Se descarta lo que el modelo agregó sin apoyo en lo que el equipo escribió.
+  const dicho = loDicho(
+    estado.conversacion.filter((m) => m.rol === "usuario").map((m) => m.contenido),
+    mensaje,
+  );
+  const depurada = descartarSinRespaldo(estado.etapa1, respuesta.etapa1, dicho);
 
   // Si la pregunta anterior la hizo la aplicación, sabe a qué sección pertenece
   // esta respuesta y la guarda aunque el modelo la haya ignorado.
@@ -96,7 +99,12 @@ export async function responderEtapa1(
     completa: etapa1Terminada(conRespuesta, bloqueantes),
   };
 
-  const siguiente = siguienteMensaje(respuesta.preguntaSiguiente, etapa1, bloqueantes);
+  const siguiente = siguienteMensaje(
+    respuesta.preguntaSiguiente,
+    etapa1,
+    bloqueantes,
+    respuesta.seccionSiguiente,
+  );
 
   const nuevoEstado: EstadoProyecto = {
     ...estado,

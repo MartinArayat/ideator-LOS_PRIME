@@ -1,3 +1,4 @@
+import { esNoRespuesta } from "./captura";
 import type { EstadoProyecto, PreguntaBloqueante } from "./estado";
 
 /**
@@ -31,6 +32,9 @@ function esRespuestaUtil(respuesta: string | null): boolean {
   if (!respuesta) return false;
   const limpia = respuesta.trim().toLowerCase().replace(/[.!¡?¿]/g, "");
   if (limpia.length === 0) return false;
+  // "No sé, después lo vemos" cierra la pregunta sin decidirla: para quien
+  // tenga que implementar, esa decisión sigue abierta.
+  if (esNoRespuesta(respuesta)) return false;
   return !SIN_CONTENIDO.has(limpia);
 }
 

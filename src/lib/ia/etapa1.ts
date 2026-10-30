@@ -18,6 +18,10 @@ export { INSTRUCCION_ETAPA1 };
 export const esquemaRespuestaEtapa1 = z.object({
   etapa1: esquemaEtapa1,
   preguntaSiguiente: z.string().nullable(),
+  // A qué sección apunta la pregunta. Se recibe como texto libre y se valida
+  // contra las 8 claves conocidas: si el modelo inventa un nombre, la captura
+  // automática se desactiva en ese turno en vez de fallar el turno entero.
+  seccionSiguiente: z.string().nullable().default(null),
   bloqueantes: z.array(esquemaPreguntaBloqueante).default([]),
   resumen: z.string().default(""),
 });

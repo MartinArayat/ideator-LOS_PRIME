@@ -58,3 +58,13 @@ describe("decisionesAbiertas", () => {
     expect(abiertas[0].pregunta).toContain("cancelar");
   });
 });
+
+describe("decisiones cerradas con una no respuesta", () => {
+  it("deja la decisión abierta cuando se respondió 'no sé'", () => {
+    const decision = clasificarDecision(
+      bloqueante({ resuelta: true, respuesta: "no sé, después lo vemos" }),
+    );
+
+    expect(decision.situacion).toBe("sin responder");
+  });
+});

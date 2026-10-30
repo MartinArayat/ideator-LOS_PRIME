@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { leerEstado } from "./estado";
 import {
   fusionarBloqueantes,
-  limitarSeccionesNuevas,
   normalizarBloqueantes,
   PREGUNTA_POR_SECCION,
   resolverPreguntado,
@@ -93,6 +92,7 @@ describe("siguienteMensaje", () => {
       etapa1: {
         problema: "Los pacientes faltan",
         contexto: "Clínica pequeña",
+        situacionAMejorar: "Que dejen de faltar",
         tiposDeUsuario: [
           { nombre: "Paciente", caracteristicas: "Adulto", queEspera: "No faltar" },
         ],
@@ -176,69 +176,91 @@ describe("fusionarBloqueantes", () => {
   });
 });
 
-describe("limitarSeccionesNuevas", () => {
-  const vacia = leerEstado({}).etapa1;
+describe("bloqueantes que no le tocan al cliente", () => {
+  it("descarta las preguntas que piden elegir una tecnología", () => {
+    // Caso real de la corrida municipal: la app le preguntó al funcionario
+    // qué mecanismo técnico usar para obtener la zona desde la dirección.
+    const resultado = normalizarBloqueantes([
+      bloqueante({
+        id: "b1",
+        pregunta: "¿Qué mecanismo técnico debe usarse para obtener la zona a partir de la dirección?",
+      }),
+      bloqueante({
+        id: "b2",
+        pregunta: "¿El vecino crea la solicitud directo, o siempre entra por un funcionario?",
+      }),
+    ]);
 
-  it("deja pasar un avance razonable de dos secciones", () => {
-    const propuesta = leerEstado({
-      etapa1: {
-        problema: "Los pacientes olvidan sus horas",
-        contexto: "Clínicas sin recordatorios",
-        tiposDeUsuario: [
-          { nombre: "Paciente", caracteristicas: "Adulto", queEspera: "No olvidar" },
-        ],
-      },
-    }).etapa1;
+    expect(resultado.map((p) => p.id)).toEqual(["b2"]);
+  });
+});
 
-    const resultado = limitarSeccionesNuevas(vacia, propuesta);
+describe("resolverPreguntado con una no respuesta", () => {
+  it("no cierra el bloqueante cuando el equipo no decidió nada", () => {
+    // Antes desaparecía del banner y el documento lo daba por resuelto.
+    const abierto = [
+      bloqueante({ id: "b1", pregunta: "¿Debe funcionar sin conexión en terreno?" }),
+    ];
 
-    expect(resultado.problema).toBe("Los pacientes olvidan sus horas");
-    expect(resultado.tiposDeUsuario).toHaveLength(1);
+    const resultado = resolverPreguntado(abierto, "b1", "no sé, después lo vemos");
+
+    expect(resultado[0].resuelta).toBe(false);
+    expect(resultado[0].respuesta).toBeNull();
   });
 
-  it("descarta lo inventado cuando completa media etapa de una vez", () => {
-    const propuesta = leerEstado({
-      etapa1: {
-        problema: "Los pacientes olvidan sus horas",
-        contexto: "Clínicas sin recordatorios",
-        tiposDeUsuario: [
-          { nombre: "Paciente", caracteristicas: "Adulto", queEspera: "No olvidar" },
-        ],
-        resultadosEsperados: ["Inventado por el modelo"],
-        recorridoPrincipal: ["Inventado"],
-        reglasDeNegocio: ["Inventada"],
-        casosBorde: ["Inventado"],
-      },
-    }).etapa1;
+  it("sigue cerrando los que sí se respondieron", () => {
+    const abierto = [
+      bloqueante({ id: "b1", pregunta: "¿Debe funcionar sin conexión en terreno?" }),
+    ];
 
-    const resultado = limitarSeccionesNuevas(vacia, propuesta);
+    const resultado = resolverPreguntado(abierto, "b1", "No, solo con internet");
 
-    // Se conservan las dos primeras según el orden de la entrevista.
-    expect(resultado.problema).toBe("Los pacientes olvidan sus horas");
-    expect(resultado.tiposDeUsuario).toHaveLength(1);
-    // El resto vuelve a estar vacío: habrá que preguntarlo.
-    expect(resultado.resultadosEsperados).toEqual([]);
-    expect(resultado.recorridoPrincipal).toEqual([]);
-    expect(resultado.reglasDeNegocio).toEqual([]);
-    expect(resultado.casosBorde).toEqual([]);
+    expect(resultado[0].resuelta).toBe(true);
+  });
+});
+
+describe("la sección que declara el modelo", () => {
+  const etapa1Vacia2 = leerEstado({}).etapa1;
+
+  it("guarda la sección declarada para capturar la respuesta en el mismo turno", () => {
+    const { seccionPreguntada } = siguienteMensaje(
+      "¿Quiénes van a usar la aplicación?",
+      etapa1Vacia2,
+      [],
+      "usuarios",
+    );
+
+    expect(seccionPreguntada).toBe("usuarios");
   });
 
-  it("no toca lo que ya estaba cubierto en turnos anteriores", () => {
-    const previa = leerEstado({
-      etapa1: { problema: "Ya definido", contexto: "Ya definido" },
-    }).etapa1;
-    const propuesta = leerEstado({
-      etapa1: {
-        problema: "Ya definido",
-        contexto: "Ya definido",
-        resultadosEsperados: ["Nuevo"],
-        dentroDelMvp: ["Nuevo"],
-      },
-    }).etapa1;
+  it("ignora un nombre de sección que no existe", () => {
+    const { seccionPreguntada } = siguienteMensaje(
+      "¿Quiénes van a usar la aplicación?",
+      etapa1Vacia2,
+      [],
+      "tipos_de_usuario",
+    );
 
-    const resultado = limitarSeccionesNuevas(previa, propuesta);
+    expect(seccionPreguntada).toBeNull();
+  });
 
-    expect(resultado.resultadosEsperados).toEqual(["Nuevo"]);
-    expect(resultado.dentroDelMvp).toEqual(["Nuevo"]);
+  it("no captura en la sección cuando lo que se preguntó fue un bloqueante", () => {
+    const pendiente2 = {
+      id: "b1",
+      pregunta: "¿Debe funcionar sin conexión en terreno?",
+      porQueBloquea: "Cambia la arquitectura",
+      respuesta: null,
+      resuelta: false,
+    };
+
+    const { seccionPreguntada, bloqueantePreguntado } = siguienteMensaje(
+      "¿Quiénes van a usar la aplicación?",
+      etapa1Vacia2,
+      [pendiente2],
+      "usuarios",
+    );
+
+    expect(bloqueantePreguntado).toBe("b1");
+    expect(seccionPreguntada).toBeNull();
   });
 });
