@@ -264,3 +264,50 @@ describe("la sección que declara el modelo", () => {
     expect(seccionPreguntada).toBeNull();
   });
 });
+
+describe("la etapa terminada manda sobre la pregunta del modelo", () => {
+  const completa = leerEstado({
+    etapa1: {
+      problema: "Los reclamos se pierden",
+      contexto: "Municipalidad de 90 mil habitantes",
+      situacionAMejorar: "Que no se pierda ninguno",
+      tiposDeUsuario: [{ nombre: "Vecino", caracteristicas: "Reclama", queEspera: "Folio" }],
+      resultadosEsperados: ["Ninguno sin responder"],
+      dentroDelMvp: ["Registrar el reclamo"],
+      recorridoPrincipal: ["Reclama", "Se asigna", "Se cierra"],
+      requisitosFuncionales: ["Folio correlativo"],
+      reglasDeNegocio: ["Una solicitud cerrada no se reabre"],
+      restriccionesTecnicas: ["Computadores antiguos con Chrome"],
+      casosBorde: [
+        "Si falta la dirección queda sin zona",
+        "Si el rol no tiene permiso no ve la opción",
+        "Si el folio no existe se avisa que no se encontró",
+        "Si el formato es inválido se avisa al escribir",
+      ],
+    },
+  }).etapa1;
+
+  it("no sigue preguntando después del 100%", () => {
+    // En la corrida municipal preguntó por disponibilidad ya terminada la etapa.
+    const { mensaje } = siguienteMensaje(
+      "¿Existe algún requisito de disponibilidad mínima?",
+      completa,
+      [],
+      "restricciones",
+    );
+
+    expect(mensaje).toContain("La etapa 1 está completa");
+  });
+});
+
+describe("la pregunta de respaldo de los casos borde", () => {
+  it("pregunta por la situación pendiente, no por los errores en general", () => {
+    const etapa1 = leerEstado({
+      etapa1: { casosBorde: ["Si falta la dirección queda sin zona"] },
+    }).etapa1;
+
+    const { mensaje } = siguienteMensaje(null, etapa1, []);
+
+    expect(mensaje).not.toContain("algo sale mal");
+  });
+});

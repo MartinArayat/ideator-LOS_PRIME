@@ -1,4 +1,5 @@
 import { esNoRespuesta } from "./captura";
+import { siguienteSituacion, SITUACIONES_BORDE } from "./casos-borde";
 import type { Mensaje, PreguntaBloqueante } from "./estado";
 import { normalizar } from "./texto";
 import {
@@ -32,9 +33,16 @@ export const PREGUNTA_POR_SECCION: Record<ClaveSeccion, string> = {
     "¿Qué reglas del negocio hay que respetar? Por ejemplo, plazos, límites o condiciones para hacer algo.",
   restricciones:
     "¿Hay restricciones técnicas, o servicios externos con los que la aplicación deba integrarse?",
-  casosBorde:
-    "¿Qué debería pasar cuando algo sale mal? Por ejemplo, datos inválidos, permisos insuficientes o un servicio que no responde.",
+  // Los casos borde no se preguntan de una sola vez: se pregunta por la
+  // situación que todavía no está cubierta. Esta es la primera de las seis.
+  casosBorde: SITUACIONES_BORDE[0].pregunta,
 };
+
+/** La pregunta de la sección; en casos borde, la de la situación pendiente. */
+function preguntaDeSeccion(clave: ClaveSeccion, etapa1: Etapa1): string {
+  if (clave === "casosBorde") return siguienteSituacion(etapa1.casosBorde).pregunta;
+  return PREGUNTA_POR_SECCION[clave];
+}
 
 /**
  * Preguntas que piden elegir una tecnología, no una regla del negocio.
@@ -127,6 +135,17 @@ export function siguienteMensaje(
     };
   }
 
+  // La etapa terminada manda sobre la pregunta del modelo: en la corrida
+  // municipal la entrevista siguió preguntando por disponibilidad después de
+  // haber llegado al 100%.
+  if (etapa1Terminada(etapa1, bloqueantes)) {
+    return {
+      mensaje: "La etapa 1 está completa. Ya podemos pasar al modelo de datos.",
+      bloqueantePreguntado: null,
+      seccionPreguntada: null,
+    };
+  }
+
   const pregunta = preguntaSiguiente?.trim() ?? "";
   // El modelo declara a qué sección apunta su pregunta. Con eso la aplicación
   // guarda la respuesta por su cuenta en el mismo turno, en vez de esperar a
@@ -139,17 +158,9 @@ export function siguienteMensaje(
     };
   }
 
-  if (etapa1Terminada(etapa1, bloqueantes)) {
-    return {
-      mensaje: "La etapa 1 está completa. Ya podemos pasar al modelo de datos.",
-      bloqueantePreguntado: null,
-      seccionPreguntada: null,
-    };
-  }
-
   const faltantes = seccionesFaltantes(etapa1);
   return {
-    mensaje: PREGUNTA_POR_SECCION[faltantes[0].clave],
+    mensaje: preguntaDeSeccion(faltantes[0].clave, etapa1),
     bloqueantePreguntado: null,
     seccionPreguntada: faltantes[0].clave,
   };

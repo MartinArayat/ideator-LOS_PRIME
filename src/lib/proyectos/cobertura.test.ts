@@ -16,9 +16,10 @@ const etapa1Completa = {
   restriccionesTecnicas: ["Debe funcionar en móvil"],
   integracionesExternas: ["WhatsApp"],
   casosBorde: [
-    "El paciente no tiene teléfono registrado",
-    "La hora que se quiere anular ya pasó",
-    "WhatsApp no responde al enviar el recordatorio",
+    "Si falta el teléfono del paciente, la hora se agenda igual y se avisa en el mesón",
+    "Si el usuario no tiene permiso para anular, no ve el botón",
+    "Si la hora no existe o ya fue anulada, se muestra que no se encontró",
+    "Si WhatsApp no responde, se reintenta y se avisa por correo",
   ],
   completa: false,
 };

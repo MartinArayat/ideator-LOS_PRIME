@@ -1,3 +1,4 @@
+import { situacionesCubiertas, SITUACIONES_MINIMAS } from "./casos-borde";
 import type { Etapa1, PreguntaBloqueante } from "./estado";
 
 /**
@@ -44,15 +45,6 @@ export type EstadoSeccion = {
 const hayTexto = (valor: string) => valor.trim().length > 0;
 const hayLista = (valor: unknown[]) => valor.length > 0;
 
-/**
- * Un solo caso borde es una política general, no los casos.
- *
- * La instrucción pide cubrir seis situaciones distintas —falta información,
- * la acción no se puede completar, sin permisos, el recurso no existe, datos
- * inválidos y el servicio externo no responde—, y con un único elemento la
- * sección se daba por cubierta igual.
- */
-const MINIMO_CASOS_BORDE = 3;
 
 /**
  * Una sección está cubierta cuando tiene información real, no solo el campo creado.
@@ -83,8 +75,10 @@ function estaCubierta(etapa1: Etapa1, clave: ClaveSeccion): boolean {
     // siempre existen, aunque sea el navegador en el que corre.
     case "restricciones":
       return hayLista(etapa1.restriccionesTecnicas);
+    // No basta con tener varios casos: tienen que ser situaciones distintas.
+    // Una sola respuesta sobre errores en general cubría la sección entera.
     case "casosBorde":
-      return etapa1.casosBorde.length >= MINIMO_CASOS_BORDE;
+      return situacionesCubiertas(etapa1.casosBorde).length >= SITUACIONES_MINIMAS;
   }
 }
 

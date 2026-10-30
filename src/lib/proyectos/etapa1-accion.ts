@@ -126,7 +126,9 @@ export async function responderEtapa1(
 
   await registrarCambio(proyectoId, ACCIONES.etapa1Actualizada, {
     resumen: respuesta.resumen,
-    bloqueantes: respuesta.bloqueantes.length,
+    // Solo los que siguen abiertos: el historial arrastraba el total y seguía
+    // diciendo "4 bloqueantes" cuando ya estaban todos resueltos.
+    bloqueantes: bloqueantes.filter((pregunta) => !pregunta.resuelta).length,
   });
 
   revalidatePath(`/proyectos/${proyectoId}`);
