@@ -31,6 +31,7 @@ const entidades: Entidad[] = [
         indice: false,
       },
     ],
+    restricciones: [],
   },
 ];
 
@@ -85,5 +86,32 @@ describe("relaciones en texto", () => {
 
   it("descarta líneas sin los dos extremos", () => {
     expect(textoARelaciones("Paciente | 1-N | incompleta")).toEqual([]);
+  });
+});
+
+describe("restricciones en el editor de texto", () => {
+  it("van y vuelven sin perderse", () => {
+    const texto = [
+      "# Hora: atención agendada",
+      "id | uuid | pk, obligatorio",
+      "medico_id | uuid | fk:Medico, obligatorio",
+      "@unico: paciente_id, medico_id, fecha | No repite médico el mismo día",
+    ].join("\n");
+
+    const entidades = textoAEntidades(texto);
+
+    expect(entidades[0].restricciones).toEqual([
+      {
+        atributos: ["paciente_id", "medico_id", "fecha"],
+        descripcion: "No repite médico el mismo día",
+      },
+    ]);
+    expect(entidadesATexto(entidades)).toContain("@unico: paciente_id, medico_id, fecha");
+  });
+
+  it("no confunde la línea de restricción con un atributo", () => {
+    const texto = ["# Hora", "id | uuid | pk", "@unico: a, b"].join("\n");
+
+    expect(textoAEntidades(texto)[0].atributos).toHaveLength(1);
   });
 });

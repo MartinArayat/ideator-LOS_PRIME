@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { tieneRespaldo } from "./respaldo";
+import { normalizar } from "./texto";
 
 /**
  * Etapa 2: modelo físico de base de datos.
@@ -19,10 +21,25 @@ export const esquemaAtributo = z.object({
   indice: z.boolean().default(false),
 });
 
+/**
+ * Restricción de unicidad sobre varios atributos a la vez.
+ *
+ * "Un paciente no puede tener dos horas con el mismo médico el mismo día" no
+ * se puede expresar marcando un atributo como único: la combinación es la que
+ * no se repite. Sin esto, la instrucción le pedía al modelo algo que el
+ * formato no tenía dónde guardar, y la regla se perdía entre la etapa 1 y la
+ * base de datos.
+ */
+export const esquemaRestriccion = z.object({
+  atributos: z.array(z.string().min(1)).default([]),
+  descripcion: z.string().default(""),
+});
+
 export const esquemaEntidad = z.object({
   nombre: z.string().min(1),
   descripcion: z.string().default(""),
   atributos: z.array(esquemaAtributo).default([]),
+  restricciones: z.array(esquemaRestriccion).default([]),
 });
 
 export const esquemaRelacion = z.object({
@@ -40,6 +57,7 @@ export const esquemaEtapa2 = z.object({
 });
 
 export type Atributo = z.infer<typeof esquemaAtributo>;
+export type Restriccion = z.infer<typeof esquemaRestriccion>;
 export type Entidad = z.infer<typeof esquemaEntidad>;
 export type Relacion = z.infer<typeof esquemaRelacion>;
 export type Etapa2 = z.infer<typeof esquemaEtapa2>;
@@ -57,7 +75,10 @@ export function leerEtapa2(valor: unknown): Etapa2 {
  * Revisa que el modelo sea coherente antes de aprobarlo.
  * El enunciado exige detectar inconsistencias y resolverlas, no solo mostrarlas.
  */
-export function problemasDelModelo(etapa2: Etapa2): string[] {
+export function problemasDelModelo(
+  etapa2: Etapa2,
+  reglasDeNegocio: string[] = [],
+): string[] {
   const problemas: string[] = [];
   const nombres = etapa2.entidades.map((entidad) => entidad.nombre);
 
@@ -114,9 +135,89 @@ export function problemasDelModelo(etapa2: Etapa2): string[] {
     }
   }
 
+  problemas.push(...restriccionesMalFormadas(etapa2));
   problemas.push(...relacionesContradictorias(etapa2.relaciones));
+  problemas.push(...reglasDeUnicidadSinCubrir(reglasDeNegocio, etapa2));
 
   return problemas;
+}
+
+/** Los atributos de una restricción tienen que existir, y ser más de uno. */
+function restriccionesMalFormadas(etapa2: Etapa2): string[] {
+  const problemas: string[] = [];
+
+  for (const entidad of etapa2.entidades) {
+    const suyos = entidad.atributos.map((atributo) => atributo.nombre);
+
+    for (const restriccion of entidad.restricciones) {
+      for (const nombre of restriccion.atributos) {
+        if (!suyos.includes(nombre)) {
+          problemas.push(
+            `La restricción de «${entidad.nombre}» usa «${nombre}», que no es un atributo suyo.`,
+          );
+        }
+      }
+
+      if (restriccion.atributos.length === 1) {
+        problemas.push(
+          `La restricción de «${entidad.nombre}» tiene un solo atributo ` +
+            `(«${restriccion.atributos[0]}»): eso se marca como único en el atributo.`,
+        );
+      }
+
+      if (restriccion.atributos.length === 0) {
+        problemas.push(`Hay una restricción de «${entidad.nombre}» sin atributos.`);
+      }
+    }
+  }
+
+  return problemas;
+}
+
+/** Palabras con las que se escribe una regla que en realidad es una unicidad. */
+const SENALES_UNICIDAD = [
+  "no puede tener dos",
+  "no puede haber dos",
+  "no pueden existir dos",
+  "no se puede repetir",
+  "no se repite",
+  "solo una",
+  "solo un ",
+  "una sola",
+  "un solo ",
+  "dos veces",
+  "duplicad",
+  "mismo dia",
+  "a la vez",
+];
+
+/**
+ * Reglas de negocio que piden una unicidad y que el modelo no recogió.
+ *
+ * Es el puente que faltaba entre las etapas: la etapa 1 pregunta por los
+ * duplicados, y hasta ahora esa respuesta moría ahí. Una restricción cubre la
+ * regla cuando su descripción habla de lo mismo.
+ */
+export function reglasDeUnicidadSinCubrir(
+  reglasDeNegocio: string[],
+  etapa2: Etapa2,
+): string[] {
+  const descripciones = etapa2.entidades
+    .flatMap((entidad) => entidad.restricciones)
+    .map((restriccion) => restriccion.descripcion)
+    .join(" \n ");
+
+  return reglasDeNegocio
+    .filter((regla) => {
+      const texto = normalizar(regla);
+      return SENALES_UNICIDAD.some((senal) => texto.includes(senal));
+    })
+    .filter((regla) => !tieneRespaldo(regla, descripciones))
+    .map(
+      (regla) =>
+        `La regla «${regla}» describe algo que no se puede repetir, y ninguna ` +
+        `entidad tiene una restricción de unicidad que la recoja.`,
+    );
 }
 
 function normalizarTipo(tipo: string): string {

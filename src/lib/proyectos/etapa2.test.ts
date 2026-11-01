@@ -142,3 +142,101 @@ describe("problemasDelModelo", () => {
     expect(modeloAprobable(leerEtapa2({}))).toBe(false);
   });
 });
+
+describe("restricciones de unicidad compuesta", () => {
+  const conRestriccion = (atributos: string[], descripcion = "") => ({
+    entidades: [
+      {
+        nombre: "Hora",
+        atributos: [
+          { nombre: "id", tipo: "uuid", esClavePrimaria: true },
+          { nombre: "paciente_id", tipo: "uuid" },
+          { nombre: "medico_id", tipo: "uuid" },
+          { nombre: "fecha", tipo: "fecha" },
+        ],
+        restricciones: [{ atributos, descripcion }],
+      },
+    ],
+  });
+
+  it("acepta una restricción sobre atributos que existen", () => {
+    const modelo = leerEtapa2(
+      conRestriccion(["paciente_id", "medico_id", "fecha"], "No se repite el médico el mismo día"),
+    );
+
+    expect(problemasDelModelo(modelo)).toEqual([]);
+  });
+
+  it("detecta una restricción sobre un atributo que no existe", () => {
+    const modelo = leerEtapa2(conRestriccion(["paciente_id", "sala_id"]));
+
+    expect(problemasDelModelo(modelo)).toContainEqual(expect.stringContaining("sala_id"));
+  });
+
+  it("rechaza una restricción de un solo atributo", () => {
+    const modelo = leerEtapa2(conRestriccion(["medico_id"]));
+
+    expect(problemasDelModelo(modelo)).toContainEqual(expect.stringContaining("un solo atributo"));
+  });
+});
+
+describe("reglas de negocio que piden unicidad", () => {
+  const modeloSinRestricciones = leerEtapa2({
+    entidades: [
+      {
+        nombre: "Solicitud",
+        atributos: [
+          { nombre: "id", tipo: "uuid", esClavePrimaria: true },
+          { nombre: "vecino_id", tipo: "uuid" },
+          { nombre: "tipo", tipo: "texto" },
+        ],
+      },
+    ],
+  });
+
+  it("avisa cuando el modelo no recoge la regla", () => {
+    // La regla del caso municipal, que antes moria en la etapa 1.
+    const reglas = [
+      "Un vecino no puede tener dos solicitudes abiertas del mismo tipo en la misma dirección",
+    ];
+
+    expect(problemasDelModelo(modeloSinRestricciones, reglas)).toContainEqual(
+      expect.stringContaining("restricción de unicidad"),
+    );
+  });
+
+  it("no avisa cuando una restricción ya la recoge", () => {
+    const modelo = leerEtapa2({
+      entidades: [
+        {
+          nombre: "Solicitud",
+          atributos: [
+            { nombre: "id", tipo: "uuid", esClavePrimaria: true },
+            { nombre: "vecino_id", tipo: "uuid" },
+            { nombre: "tipo", tipo: "texto" },
+            { nombre: "direccion", tipo: "texto" },
+          ],
+          restricciones: [
+            {
+              atributos: ["vecino_id", "tipo", "direccion"],
+              descripcion:
+                "Un vecino no puede tener dos solicitudes abiertas del mismo tipo en la misma dirección",
+            },
+          ],
+        },
+      ],
+    });
+
+    const reglas = [
+      "Un vecino no puede tener dos solicitudes abiertas del mismo tipo en la misma dirección",
+    ];
+
+    expect(problemasDelModelo(modelo, reglas)).toEqual([]);
+  });
+
+  it("ignora las reglas que no hablan de repeticiones", () => {
+    const reglas = ["El jefe de zona debe escribir qué se hizo para cerrar"];
+
+    expect(problemasDelModelo(modeloSinRestricciones, reglas)).toEqual([]);
+  });
+});

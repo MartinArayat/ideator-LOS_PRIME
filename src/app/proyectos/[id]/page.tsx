@@ -44,7 +44,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
 
   const etapa2 = leerEtapa2(estado.etapa2);
   const hayModelo = etapa2.entidades.length > 0;
-  const problemas = hayModelo ? problemasDelModelo(etapa2) : [];
+  const problemas = hayModelo ? problemasDelModelo(etapa2, estado.etapa1.reglasDeNegocio) : [];
   const etapa1Lista = etapa1Terminada(estado.etapa1, estado.bloqueantes);
 
   const etapa3 = leerEtapa3(estado.etapa3);
