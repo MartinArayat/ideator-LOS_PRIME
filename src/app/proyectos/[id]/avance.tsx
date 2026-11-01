@@ -1,4 +1,5 @@
 import { avanceEtapa1, revisarCobertura } from "@/lib/proyectos/cobertura";
+import { situacionesCubiertas, SITUACIONES_BORDE } from "@/lib/proyectos/casos-borde";
 import type { Etapa1 } from "@/lib/proyectos/estado";
 import { EditorSeccion } from "./editor-seccion";
 
@@ -17,6 +18,14 @@ export function AvanceEtapa1({
 }) {
   const secciones = revisarCobertura(etapa1);
   const porcentaje = avanceEtapa1(etapa1);
+
+  // Los casos borde son seis situaciones y el porcentaje no se mueve hasta que
+  // hay suficientes. Sin este detalle, cinco turnos seguidos parecen trabados.
+  const situaciones = situacionesCubiertas(etapa1.casosBorde).length;
+  const detalle = (clave: string) =>
+    clave === "casosBorde" && situaciones < SITUACIONES_BORDE.length
+      ? `${situaciones} de ${SITUACIONES_BORDE.length} situaciones`
+      : null;
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
@@ -44,6 +53,9 @@ export function AvanceEtapa1({
                 }
               >
                 {seccion.cubierta ? "✓" : "○"} {seccion.titulo}
+                {detalle(seccion.clave) ? (
+                  <span className="ml-2 text-xs text-zinc-500">{detalle(seccion.clave)}</span>
+                ) : null}
               </span>
             ) : (
               <details>
@@ -55,6 +67,9 @@ export function AvanceEtapa1({
                   }`}
                 >
                   {seccion.cubierta ? "✓" : "○"} {seccion.titulo}
+                  {detalle(seccion.clave) ? (
+                    <span className="ml-2 text-xs text-zinc-500">{detalle(seccion.clave)}</span>
+                  ) : null}
                   <span className="ml-2 text-xs text-zinc-500">editar</span>
                 </summary>
                 <EditorSeccion
