@@ -6,6 +6,7 @@ import { proponerModeloDeDatos } from "@/lib/ia/etapa2";
 import { ErrorIA } from "@/lib/ia/proveedor";
 import { bloqueantesPendientes, leerEstado, type EstadoProyecto } from "./estado";
 import { etapa1Terminada } from "./cobertura";
+import { decisiones } from "./certeza";
 import { leerEtapa2, modeloAprobable, type Etapa2 } from "./etapa2";
 import { textoAEntidades, textoARelaciones } from "./etapa2-texto";
 import { obtenerMiRol, registrarCambio } from "./consultas";
@@ -71,7 +72,7 @@ export async function proponerModelo(
 
   let propuesta;
   try {
-    propuesta = await proponerModeloDeDatos(estado.etapa1);
+    propuesta = await proponerModeloDeDatos(estado.etapa1, decisiones(estado));
   } catch (error) {
     const detalle = error instanceof ErrorIA ? error.message : "Error inesperado.";
     return { error: `No se pudo generar el modelo. ${detalle}` };
