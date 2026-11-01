@@ -151,3 +151,27 @@ describe("problemasDeLaApi", () => {
     );
   });
 });
+
+describe("conflicto por unicidad compuesta", () => {
+  it("el POST responde 409 cuando la entidad tiene una restricción compuesta", () => {
+    const entidad = leerEtapa2({
+      entidades: [
+        {
+          nombre: "Solicitud",
+          atributos: [
+            { nombre: "id", tipo: "uuid", esClavePrimaria: true },
+            { nombre: "vecino_id", tipo: "uuid" },
+            { nombre: "tipo", tipo: "texto" },
+          ],
+          restricciones: [
+            { atributos: ["vecino_id", "tipo"], descripcion: "No se repite por vecino y tipo" },
+          ],
+        },
+      ],
+    }).entidades[0];
+
+    const post = endpointsDeEntidad(entidad).find((endpoint) => endpoint.metodo === "POST");
+
+    expect(post?.respuestas.map((respuesta) => respuesta.codigo)).toContain(409);
+  });
+});

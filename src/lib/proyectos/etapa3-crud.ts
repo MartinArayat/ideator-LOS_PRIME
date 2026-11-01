@@ -52,8 +52,18 @@ function cuerpoDesdeEntidad(entidad: Entidad): Parametro[] {
     }));
 }
 
+/**
+ * Una restricción de unicidad compuesta también produce un 409.
+ *
+ * Si no se mira, la regla "un vecino no puede tener dos solicitudes abiertas
+ * del mismo tipo en la misma dirección" llega al modelo de datos y se pierde
+ * otra vez en la API, que es donde tiene que rechazarse el duplicado.
+ */
 function tieneUnicos(entidad: Entidad): boolean {
-  return entidad.atributos.some((atributo) => atributo.unico);
+  return (
+    entidad.atributos.some((atributo) => atributo.unico) ||
+    entidad.restricciones.length > 0
+  );
 }
 
 export function endpointsDeEntidad(entidad: Entidad): Endpoint[] {
