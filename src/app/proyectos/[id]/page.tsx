@@ -16,7 +16,7 @@ import { Bloqueantes } from "./bloqueantes";
 import { Diagrama } from "./diagrama";
 import { Aprobar, EditorModelo, Proponer } from "./modelo-datos";
 import { avisosDelModelo, leerEtapa2, problemasDelModelo } from "@/lib/proyectos/etapa2";
-import { leerEtapa3, problemasDeLaApi } from "@/lib/proyectos/etapa3";
+import { avisosDeLaApi, leerEtapa3, problemasDeLaApi } from "@/lib/proyectos/etapa3";
 import { Endpoints } from "./endpoints";
 import { AprobarApi, GenerarApi } from "./api-acciones";
 import { leerEtapa4, problemasDelFrontend } from "@/lib/proyectos/etapa4";
@@ -50,6 +50,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
 
   const etapa3 = leerEtapa3(estado.etapa3);
   const hayApi = etapa3.endpoints.length > 0;
+  const avisosApi = hayApi ? avisosDeLaApi(etapa3) : [];
   const problemasApi = hayApi
     ? problemasDeLaApi(etapa3, etapa2.entidades.map((entidad) => entidad.nombre))
     : [];
@@ -189,6 +190,20 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
             <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-amber-800 dark:text-amber-300">
               {problemasApi.map((problema) => (
                 <li key={problema}>{problema}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {avisosApi.length > 0 && (
+          <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+            <h3 className="text-sm font-medium">Para revisar ({avisosApi.length})</h3>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              No impiden aprobar la API.
+            </p>
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+              {avisosApi.map((aviso) => (
+                <li key={aviso}>{aviso}</li>
               ))}
             </ul>
           </div>

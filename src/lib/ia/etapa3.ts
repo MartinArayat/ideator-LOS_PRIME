@@ -25,6 +25,11 @@ Las operaciones básicas de cada entidad (listar, crear, obtener, actualizar y e
 ## Reglas para los códigos de respuesta
 
 - 401 es falta de identidad; 403 es tener identidad pero no permiso. Nunca los confundas.
+- "entidad" lleva el nombre de UNA entidad del modelo, escrito igual que en el modelo. Si el
+  endpoint no opera sobre ninguna —un login, por ejemplo— va null. Nunca escribas ahí varios
+  nombres separados por barras ni inventes nombres que no estén en el modelo.
+- "rolesPermitidos" no puede quedar vacío en un endpoint que pide sesión: si cualquiera con
+  cuenta puede llamarlo, dilo con todos los roles, no con una lista vacía.
 - Usa 404 en toda ruta que reciba un identificador.
 - Usa 409 cuando la operación choca con el estado actual, por ejemplo cancelar algo ya cancelado.
 - Usa 422 cuando los datos son correctos en forma pero rompen una regla de negocio, por ejemplo agendar con menos de 2 horas de anticipación.

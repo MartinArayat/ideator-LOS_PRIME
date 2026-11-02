@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { leerEtapa2 } from "./etapa2";
-import { apiAprobable, leerEtapa3, problemasDeLaApi } from "./etapa3";
+import { apiAprobable, avisosDeLaApi, leerEtapa3, problemasDeLaApi } from "./etapa3";
 import { aRuta, combinarEndpoints, endpointsDeEntidad, endpointsDelModelo } from "./etapa3-crud";
 
 const modelo = leerEtapa2({
@@ -173,5 +173,59 @@ describe("conflicto por unicidad compuesta", () => {
     const post = endpointsDeEntidad(entidad).find((endpoint) => endpoint.metodo === "POST");
 
     expect(post?.respuestas.map((respuesta) => respuesta.codigo)).toContain(409);
+  });
+});
+
+describe("endpoints que no operan sobre una sola entidad", () => {
+  const conEntidad = (entidad: string | null) =>
+    leerEtapa3({
+      endpoints: [
+        {
+          metodo: "POST",
+          ruta: "/auth/login",
+          operacion: "Iniciar sesión",
+          entidad,
+          requiereAutenticacion: false,
+          respuestas: [{ codigo: 200, descripcion: "Sesión iniciada" }],
+        },
+      ],
+    });
+
+  it("acepta un endpoint que toca varias entidades que sí existen", () => {
+    // El modelo escribió "Reclamo / Reporte" en un campo de un solo nombre.
+    expect(problemasDeLaApi(conEntidad("Reclamo / Reporte"), ["Reclamo", "Reporte"])).toEqual([]);
+  });
+
+  it("acepta los nombres que no son entidades, como Auth", () => {
+    expect(problemasDeLaApi(conEntidad("Usuario / Auth"), ["Usuario"])).toEqual([]);
+  });
+
+  it("sigue detectando una entidad que no existe", () => {
+    expect(problemasDeLaApi(conEntidad("Pedido"), ["Reclamo"])).toContainEqual(
+      expect.stringContaining("Pedido"),
+    );
+  });
+});
+
+describe("avisosDeLaApi", () => {
+  it("avisa cuando un endpoint con sesión no declara roles", () => {
+    const etapa3 = leerEtapa3({
+      endpoints: [
+        {
+          metodo: "GET",
+          ruta: "/usuarios",
+          operacion: "Listar usuarios",
+          requiereAutenticacion: true,
+          rolesPermitidos: [],
+          respuestas: [
+            { codigo: 200, descripcion: "Listado" },
+            { codigo: 401, descripcion: "Sin sesión" },
+          ],
+        },
+      ],
+    });
+
+    expect(avisosDeLaApi(etapa3)).toHaveLength(1);
+    expect(apiAprobable(etapa3, [])).toBe(true);
   });
 });

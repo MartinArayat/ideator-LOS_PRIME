@@ -59,6 +59,13 @@ export function EditorModelo({
 }) {
   const [estado, accion, guardando] = useActionState(guardarModelo, INICIAL);
 
+  // Los textarea no son controlados, así que conservan lo que tienen en el DOM
+  // aunque el modelo cambie. Al volver a generar, el editor seguía mostrando el
+  // modelo anterior, y guardar desde ahí lo escribía encima del nuevo. La clave
+  // los vuelve a montar cuando el contenido cambia.
+  const textoEntidades = entidadesATexto(etapa2.entidades);
+  const textoRelaciones = relacionesATexto(etapa2.relaciones);
+
   return (
     <details>
       <summary className="cursor-pointer text-sm text-zinc-600 dark:text-zinc-400">
@@ -72,6 +79,7 @@ export function EditorModelo({
           <span className="text-zinc-600 dark:text-zinc-400">Explicación del modelo</span>
           <textarea
             name="explicacion"
+            key={etapa2.explicacion}
             rows={3}
             defaultValue={etapa2.explicacion}
             className="rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
@@ -82,8 +90,9 @@ export function EditorModelo({
           <span className="text-zinc-600 dark:text-zinc-400">Entidades</span>
           <textarea
             name="entidades"
+            key={textoEntidades}
             rows={14}
-            defaultValue={entidadesATexto(etapa2.entidades)}
+            defaultValue={textoEntidades}
             className="rounded-md border border-zinc-300 px-3 py-2 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-950"
           />
           <span className="text-xs text-zinc-500">
@@ -96,8 +105,9 @@ export function EditorModelo({
           <span className="text-zinc-600 dark:text-zinc-400">Relaciones</span>
           <textarea
             name="relaciones"
+            key={textoRelaciones}
             rows={5}
-            defaultValue={relacionesATexto(etapa2.relaciones)}
+            defaultValue={textoRelaciones}
             className="rounded-md border border-zinc-300 px-3 py-2 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-950"
           />
           <span className="text-xs text-zinc-500">

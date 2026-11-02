@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizar } from "./texto";
 
 /**
  * Etapa 3: especificación del backend.
@@ -70,6 +71,36 @@ export const SIGNIFICADO_CODIGO: Record<number, string> = {
 };
 
 /** Revisa que la especificación sea coherente con el modelo de datos aprobado. */
+/**
+ * Nombres que no son entidades y aun así son respuestas válidas.
+ *
+ * Un login o una ruta pública no operan sobre una tabla del modelo. El modelo
+ * escribió «Usuario / Auth» y «Reclamo / Reporte / Reporter» en un campo que
+ * esperaba un solo nombre, y los tres endpoints quedaron marcados como
+ * inconsistentes, bloqueando la aprobación de una API que estaba bien.
+ */
+const NO_SON_ENTIDADES = [
+  "auth",
+  "autenticacion",
+  "general",
+  "sistema",
+  "transversal",
+  "publico",
+  "varias",
+  "ninguna",
+];
+
+/** Un endpoint puede tocar varias entidades, o ninguna. */
+export function entidadesDelEndpoint(entidad: string | null): string[] {
+  if (!entidad) return [];
+
+  return entidad
+    .split("/")
+    .map((parte) => parte.trim())
+    .filter((parte) => parte.length > 0)
+    .filter((parte) => !NO_SON_ENTIDADES.includes(normalizar(parte)));
+}
+
 export function problemasDeLaApi(etapa3: Etapa3, entidades: string[]): string[] {
   const problemas: string[] = [];
 
@@ -91,10 +122,12 @@ export function problemasDeLaApi(etapa3: Etapa3, entidades: string[]): string[] 
       problemas.push(`La ruta de «${clave}» debería empezar con «/».`);
     }
 
-    if (endpoint.entidad && !entidades.includes(endpoint.entidad)) {
-      problemas.push(
-        `«${clave}» opera sobre «${endpoint.entidad}», que no existe en el modelo de datos.`,
-      );
+    for (const nombre of entidadesDelEndpoint(endpoint.entidad)) {
+      if (!entidades.includes(nombre)) {
+        problemas.push(
+          `«${clave}» opera sobre «${nombre}», que no existe en el modelo de datos.`,
+        );
+      }
     }
 
     if (endpoint.respuestas.length === 0) {
@@ -125,6 +158,31 @@ export function problemasDeLaApi(etapa3: Etapa3, entidades: string[]): string[] 
   }
 
   return problemas;
+}
+
+/**
+ * Avisos de la API: no bloquean la aprobación.
+ *
+ * El enunciado pide que los permisos estén definidos, y en la corrida
+ * municipal los endpoints de negocio declaraban su rol pero los CRUD no
+ * decían nada. Es un hueco real, pero decidirlo es del equipo.
+ */
+export function avisosDeLaApi(etapa3: Etapa3): string[] {
+  const sinRol = etapa3.endpoints.filter(
+    (endpoint) => endpoint.requiereAutenticacion && endpoint.rolesPermitidos.length === 0,
+  );
+
+  if (sinRol.length === 0) return [];
+
+  const ejemplos = sinRol
+    .slice(0, 3)
+    .map((endpoint) => `${endpoint.metodo} ${endpoint.ruta}`)
+    .join(", ");
+
+  return [
+    `${sinRol.length} endpoints piden sesión pero no dicen qué rol puede usarlos ` +
+      `(por ejemplo ${ejemplos}). Cualquiera con cuenta podría llamarlos.`,
+  ];
 }
 
 export function apiAprobable(etapa3: Etapa3, entidades: string[]): boolean {

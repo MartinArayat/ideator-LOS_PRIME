@@ -33,7 +33,9 @@ Recibes la definición funcional del producto y propones el modelo de datos que 
    obligaciones condicionales. "Si el reclamo está cerrado debe tener descripción de cierre"
    NO es una restricción: en la base de datos significaría que no pueden existir dos reclamos
    cerrados con la misma descripción. Eso se marca como obligatorio en el atributo.
-9. Usa nombres en singular para las entidades (Paciente, Hora, Medico) y en minúscula con guión bajo para los atributos (fecha_inicio).
+9. Usa nombres en singular y EN ESPAÑOL para las entidades (Paciente, Hora, Medico, Cuadrilla,
+   Reportante), y en minúscula con guión bajo para los atributos (fecha_inicio). Nada de
+   "Reporter" ni "Quadrilla": esos nombres se arrastran después a las rutas de la API.
 10. Tipos de datos concretos: uuid, texto, entero, decimal, booleano, fecha, fecha_hora.
 
 ## Explicación
