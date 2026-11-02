@@ -75,10 +75,7 @@ export function leerEtapa2(valor: unknown): Etapa2 {
  * Revisa que el modelo sea coherente antes de aprobarlo.
  * El enunciado exige detectar inconsistencias y resolverlas, no solo mostrarlas.
  */
-export function problemasDelModelo(
-  etapa2: Etapa2,
-  reglasDeNegocio: string[] = [],
-): string[] {
+export function problemasDelModelo(etapa2: Etapa2): string[] {
   const problemas: string[] = [];
   const nombres = etapa2.entidades.map((entidad) => entidad.nombre);
 
@@ -137,9 +134,81 @@ export function problemasDelModelo(
 
   problemas.push(...restriccionesMalFormadas(etapa2));
   problemas.push(...relacionesContradictorias(etapa2.relaciones));
-  problemas.push(...reglasDeUnicidadSinCubrir(reglasDeNegocio, etapa2));
+  problemas.push(...relacionesQueContradicenLasClaves(etapa2));
 
   return problemas;
+}
+
+/**
+ * Avisos: cosas que conviene mirar, pero que no bloquean la aprobación.
+ *
+ * La diferencia con los problemas importa. Un problema es un hecho: la clave
+ * foránea apunta a una entidad que no existe. Un aviso es una sospecha basada
+ * en cómo está redactado el texto, y una sospecha no puede dejar al equipo
+ * sin poder aprobar un modelo que está bien.
+ */
+export function avisosDelModelo(etapa2: Etapa2, reglasDeNegocio: string[] = []): string[] {
+  return [
+    ...reglasDeUnicidadSinCubrir(reglasDeNegocio, etapa2),
+    ...restriccionesQueNoSonUnicidad(etapa2),
+  ];
+}
+
+/** Una relación de muchos a muchos no se sostiene con una clave foránea directa. */
+function relacionesQueContradicenLasClaves(etapa2: Etapa2): string[] {
+  const apunta = (desde: string, hacia: string) =>
+    etapa2.entidades
+      .find((entidad) => entidad.nombre === desde)
+      ?.atributos.some((atributo) => atributo.referencia === hacia) ?? false;
+
+  return etapa2.relaciones
+    .filter(
+      (relacion) =>
+        relacion.cardinalidad === "N-M" &&
+        (apunta(relacion.desde, relacion.hacia) || apunta(relacion.hacia, relacion.desde)),
+    )
+    .map(
+      (relacion) =>
+        `La relación entre «${relacion.desde}» y «${relacion.hacia}» es N-M, pero una de las ` +
+        `dos tiene una clave foránea directa a la otra, que solo permite una. Si de verdad ` +
+        `son muchos a muchos, hace falta una entidad intermedia; si no, la cardinalidad es 1-N.`,
+    );
+}
+
+/** Frases con las que se describe una obligación, no una repetición. */
+const SENALES_OBLIGACION = [
+  "debe existir",
+  "debe tener",
+  "debe estar",
+  "no se permite",
+  "es obligatorio",
+  "obligatori",
+  "requiere",
+];
+
+/**
+ * Restricciones que en realidad describen un campo obligatorio.
+ *
+ * El modelo escribió «si el estado es cerrado, debe existir la descripción del
+ * cierre» como unicidad sobre estado y descripcion_cierre. Eso en la base de
+ * datos significa que no puede haber dos registros cerrados con la misma
+ * descripción, que no es lo que nadie quiso decir.
+ */
+function restriccionesQueNoSonUnicidad(etapa2: Etapa2): string[] {
+  return etapa2.entidades.flatMap((entidad) =>
+    entidad.restricciones
+      .filter((restriccion) => {
+        const texto = normalizar(restriccion.descripcion);
+        return SENALES_OBLIGACION.some((senal) => texto.includes(senal));
+      })
+      .map(
+        (restriccion) =>
+          `La restricción de «${entidad.nombre}» sobre ${restriccion.atributos.join(" + ")} ` +
+          `parece describir un campo obligatorio y no algo que no se puede repetir. ` +
+          `Una obligación se marca en el atributo; acá significaría que no pueden existir ` +
+          `dos registros con esa misma combinación.`,
+      ),
+  );
 }
 
 /** Los atributos de una restricción tienen que existir, y ser más de uno. */
@@ -174,6 +243,15 @@ function restriccionesMalFormadas(etapa2: Etapa2): string[] {
   return problemas;
 }
 
+/**
+ * Qué parte de la regla tiene que reconocerse en la restricción.
+ *
+ * Más bajo que el respaldo normal a propósito: una regla de negocio está
+ * escrita en el idioma del cliente y la restricción en el del modelo de datos.
+ * "El mismo vecino" y "reportante_id" son lo mismo y no comparten ni una letra.
+ */
+const RESPALDO_DE_UNA_REGLA = 0.3;
+
 /** Palabras con las que se escribe una regla que en realidad es una unicidad. */
 const SENALES_UNICIDAD = [
   "no puede tener dos",
@@ -202,17 +280,27 @@ export function reglasDeUnicidadSinCubrir(
   reglasDeNegocio: string[],
   etapa2: Etapa2,
 ): string[] {
-  const descripciones = etapa2.entidades
-    .flatMap((entidad) => entidad.restricciones)
-    .map((restriccion) => restriccion.descripcion)
-    .join(" \n ");
+  // Se compara contra la descripción, los atributos y el nombre de la entidad:
+  // la regla habla de "vecino" y la restricción de "reportante_id", así que
+  // mirar solo la descripción daba por no cubierta una regla que sí lo estaba.
+  const cubierto = etapa2.entidades
+    .filter((entidad) => entidad.restricciones.length > 0)
+    .flatMap((entidad) => [
+      entidad.nombre,
+      ...entidad.restricciones.flatMap((restriccion) => [
+        restriccion.descripcion,
+        ...restriccion.atributos,
+      ]),
+    ])
+    .join(" \n ")
+    .replace(/_/g, " ");
 
   return reglasDeNegocio
     .filter((regla) => {
       const texto = normalizar(regla);
       return SENALES_UNICIDAD.some((senal) => texto.includes(senal));
     })
-    .filter((regla) => !tieneRespaldo(regla, descripciones))
+    .filter((regla) => !tieneRespaldo(regla, cubierto, RESPALDO_DE_UNA_REGLA))
     .map(
       (regla) =>
         `La regla «${regla}» describe algo que no se puede repetir, y ninguna ` +

@@ -15,7 +15,7 @@ import { EliminarProyecto } from "./eliminar";
 import { Bloqueantes } from "./bloqueantes";
 import { Diagrama } from "./diagrama";
 import { Aprobar, EditorModelo, Proponer } from "./modelo-datos";
-import { leerEtapa2, problemasDelModelo } from "@/lib/proyectos/etapa2";
+import { avisosDelModelo, leerEtapa2, problemasDelModelo } from "@/lib/proyectos/etapa2";
 import { leerEtapa3, problemasDeLaApi } from "@/lib/proyectos/etapa3";
 import { Endpoints } from "./endpoints";
 import { AprobarApi, GenerarApi } from "./api-acciones";
@@ -44,7 +44,8 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
 
   const etapa2 = leerEtapa2(estado.etapa2);
   const hayModelo = etapa2.entidades.length > 0;
-  const problemas = hayModelo ? problemasDelModelo(etapa2, estado.etapa1.reglasDeNegocio) : [];
+  const problemas = hayModelo ? problemasDelModelo(etapa2) : [];
+  const avisos = hayModelo ? avisosDelModelo(etapa2, estado.etapa1.reglasDeNegocio) : [];
   const etapa1Lista = etapa1Terminada(estado.etapa1, estado.bloqueantes);
 
   const etapa3 = leerEtapa3(estado.etapa3);
@@ -127,6 +128,20 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
             <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-amber-800 dark:text-amber-300">
               {problemas.map((problema) => (
                 <li key={problema}>{problema}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {avisos.length > 0 && (
+          <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+            <h3 className="text-sm font-medium">Para revisar ({avisos.length})</h3>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              No impiden aprobar el modelo. Si ya están resueltas, ignóralas.
+            </p>
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+              {avisos.map((aviso) => (
+                <li key={aviso}>{aviso}</li>
               ))}
             </ul>
           </div>

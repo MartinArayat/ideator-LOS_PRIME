@@ -60,7 +60,7 @@ export function revisarProyecto(estado: EstadoProyecto): Revision {
   }
 
   const porEtapa: [string, boolean, string[], boolean][] = [
-    ["Etapa 2", etapa2.entidades.length > 0, problemasDelModelo(etapa2, estado.etapa1.reglasDeNegocio), etapa2.aprobado],
+    ["Etapa 2", etapa2.entidades.length > 0, problemasDelModelo(etapa2), etapa2.aprobado],
     ["Etapa 3", etapa3.endpoints.length > 0, problemasDeLaApi(etapa3, entidades), etapa3.aprobado],
     ["Etapa 4", etapa4.pantallas.length > 0, problemasDelFrontend(etapa4, etapa3, roles), etapa4.aprobado],
   ];

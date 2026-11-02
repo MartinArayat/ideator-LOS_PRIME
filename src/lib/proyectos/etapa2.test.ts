@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { leerEtapa2, modeloAprobable, problemasDelModelo } from "./etapa2";
+import {
+  avisosDelModelo,
+  leerEtapa2,
+  modeloAprobable,
+  problemasDelModelo,
+} from "./etapa2";
 
 const modeloValido = {
   explicacion: "Pacientes que agendan horas",
@@ -200,7 +205,7 @@ describe("reglas de negocio que piden unicidad", () => {
       "Un vecino no puede tener dos solicitudes abiertas del mismo tipo en la misma dirección",
     ];
 
-    expect(problemasDelModelo(modeloSinRestricciones, reglas)).toContainEqual(
+    expect(avisosDelModelo(modeloSinRestricciones, reglas)).toContainEqual(
       expect.stringContaining("restricción de unicidad"),
     );
   });
@@ -231,12 +236,114 @@ describe("reglas de negocio que piden unicidad", () => {
       "Un vecino no puede tener dos solicitudes abiertas del mismo tipo en la misma dirección",
     ];
 
-    expect(problemasDelModelo(modelo, reglas)).toEqual([]);
+    expect(avisosDelModelo(modelo, reglas)).toEqual([]);
   });
 
   it("ignora las reglas que no hablan de repeticiones", () => {
     const reglas = ["El jefe de zona debe escribir qué se hizo para cerrar"];
 
-    expect(problemasDelModelo(modeloSinRestricciones, reglas)).toEqual([]);
+    expect(avisosDelModelo(modeloSinRestricciones, reglas)).toEqual([]);
+  });
+});
+
+describe("el caso real de la corrida municipal", () => {
+  // El modelo SI produjo la restriccion, y la app igual la reclamaba: la regla
+  // habla de "vecino" y la restriccion de "reportante_id".
+  const modelo = leerEtapa2({
+    entidades: [
+      {
+        nombre: "Reclamo",
+        atributos: [
+          { nombre: "id", tipo: "uuid", esClavePrimaria: true },
+          { nombre: "reportante_id", tipo: "uuid" },
+          { nombre: "tipo_problema_id", tipo: "uuid" },
+          { nombre: "direccion_texto", tipo: "texto" },
+        ],
+        restricciones: [
+          {
+            atributos: ["reportante_id", "tipo_problema_id", "direccion_texto"],
+            descripcion:
+              "No puede existir más de un reclamo abierto con la misma combinación reportante + tipo_problema + direccion_texto",
+          },
+        ],
+      },
+    ],
+  });
+
+  it("no reclama una regla que la restricción sí recoge", () => {
+    const reglas = [
+      "Un reclamo se considera duplicado cuando es el mismo vecino, el mismo tipo de problema y la misma dirección y todavía hay una solicitud abierta; en ese caso no se crea otro reclamo sino que se adjunta al existente",
+    ];
+
+    expect(avisosDelModelo(modelo, reglas)).toEqual([]);
+  });
+
+  it("sigue avisando sobre una regla de proceso, que ninguna restricción recoge", () => {
+    // "El operador debe revisar y evitar registrar duplicados" habla de lo que
+    // hace una persona, no de una combinación que no se repite. El aviso es
+    // discutible, y por eso es un aviso y no algo que impida aprobar.
+    const reglas = ["El operador debe revisar y evitar registrar reclamos duplicados."];
+
+    expect(avisosDelModelo(modelo, reglas)).toHaveLength(1);
+    expect(modeloAprobable(modelo)).toBe(true);
+  });
+
+  it("una sospecha de texto no impide aprobar el modelo", () => {
+    expect(problemasDelModelo(modelo)).toEqual([]);
+    expect(modeloAprobable(modelo)).toBe(true);
+  });
+});
+
+describe("relaciones que contradicen las claves", () => {
+  it("detecta un N-M sostenido por una clave foránea directa", () => {
+    // Usuario -> Zona quedó N-M con Usuario.zona_id apuntando a Zona.
+    const modelo = leerEtapa2({
+      entidades: [
+        {
+          nombre: "Usuario",
+          atributos: [
+            { nombre: "id", tipo: "uuid", esClavePrimaria: true },
+            { nombre: "zona_id", tipo: "uuid", referencia: "Zona" },
+          ],
+        },
+        {
+          nombre: "Zona",
+          atributos: [{ nombre: "id", tipo: "uuid", esClavePrimaria: true }],
+        },
+      ],
+      relaciones: [{ desde: "Usuario", hacia: "Zona", cardinalidad: "N-M" }],
+    });
+
+    expect(problemasDelModelo(modelo)).toContainEqual(expect.stringContaining("N-M"));
+  });
+});
+
+describe("restricciones que en realidad son obligaciones", () => {
+  it("avisa cuando la descripción habla de un campo obligatorio", () => {
+    const modelo = leerEtapa2({
+      entidades: [
+        {
+          nombre: "Reclamo",
+          atributos: [
+            { nombre: "id", tipo: "uuid", esClavePrimaria: true },
+            { nombre: "estado", tipo: "texto" },
+            { nombre: "descripcion_cierre", tipo: "texto" },
+          ],
+          restricciones: [
+            {
+              atributos: ["estado", "descripcion_cierre"],
+              descripcion:
+                "Si el reclamo tiene estado cerrado, debe existir descripcion_cierre; no se permite cerrar sin descripción",
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(avisosDelModelo(modelo)).toContainEqual(
+      expect.stringContaining("campo obligatorio"),
+    );
+    // Pero no bloquea: el equipo decide.
+    expect(modeloAprobable(modelo)).toBe(true);
   });
 });

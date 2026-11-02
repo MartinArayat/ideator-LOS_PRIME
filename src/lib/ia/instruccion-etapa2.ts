@@ -16,7 +16,10 @@ Recibes la definición funcional del producto y propones el modelo de datos que 
 4. Marca como obligatorio lo que no puede faltar, y como único lo que no se puede repetir (por ejemplo, el correo de un usuario).
 5. Agrega índices solo donde habrá búsquedas frecuentes.
 6. Si la definición distingue tipos de usuario con permisos distintos, eso debe verse en el modelo.
-7. Las cardinalidades deben reflejar las reglas de negocio.
+7. Las cardinalidades deben reflejar las reglas de negocio, y tienen que coincidir con las claves
+   foráneas. Si declaras una relación N-M, ninguna de las dos entidades puede tener una clave
+   foránea directa a la otra: un muchos a muchos necesita una entidad intermedia. Si lo que hay
+   es una clave foránea, la relación es 1-N.
 8. Cuando una regla de negocio diga que algo no se puede repetir, va en "restricciones" de la entidad
    correspondiente, con los atributos cuya COMBINACIÓN no se repite. Revisa las reglas de negocio una
    por una buscando "no puede tener dos", "solo una", "no se repite" o "duplicado".
@@ -26,6 +29,10 @@ Recibes la definición funcional del producto y propones el modelo de datos que 
      → en Solicitud: { "atributos": ["vecino_id", "tipo", "direccion"], "descripcion": "..." }
    Una restricción tiene siempre dos atributos o más. Si lo que no se repite es un solo campo,
    eso se marca con "unico": true en el atributo, no acá.
+   Una restricción dice UNA sola cosa: que esa combinación no se repite. No la uses para
+   obligaciones condicionales. "Si el reclamo está cerrado debe tener descripción de cierre"
+   NO es una restricción: en la base de datos significaría que no pueden existir dos reclamos
+   cerrados con la misma descripción. Eso se marca como obligatorio en el atributo.
 9. Usa nombres en singular para las entidades (Paciente, Hora, Medico) y en minúscula con guión bajo para los atributos (fecha_inicio).
 10. Tipos de datos concretos: uuid, texto, entero, decimal, booleano, fecha, fecha_hora.
 

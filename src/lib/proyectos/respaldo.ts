@@ -42,7 +42,11 @@ const raices = (texto: string): Set<string> =>
   new Set(palabrasSignificativas(texto).map((palabra) => palabra.slice(0, LARGO_RAIZ)));
 
 /** El elemento se apoya en lo que el equipo escribió. */
-export function tieneRespaldo(elemento: string, dicho: string): boolean {
+export function tieneRespaldo(
+  elemento: string,
+  dicho: string,
+  minimo: number = RESPALDO_MINIMO,
+): boolean {
   const palabras = palabrasSignificativas(elemento);
   // Sin palabras propias no hay nada que verificar: lo decide el equipo en el editor.
   if (palabras.length === 0) return true;
@@ -50,7 +54,7 @@ export function tieneRespaldo(elemento: string, dicho: string): boolean {
   const delEquipo = raices(dicho);
   const apoyadas = palabras.filter((palabra) => delEquipo.has(palabra.slice(0, LARGO_RAIZ)));
 
-  return apoyadas.length / palabras.length >= RESPALDO_MINIMO;
+  return apoyadas.length / palabras.length >= minimo;
 }
 
 /** Listas de texto libre: es donde el modelo agrega de su cosecha. */
