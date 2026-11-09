@@ -41,7 +41,7 @@ export function EditorSeccion({
             name={campo.campo}
             rows={campo.tipo === "texto" ? 2 : 4}
             defaultValue={valorParaFormulario(etapa1, campo)}
-            className="campo"
+            className="campo w-full"
           />
           {campo.ayuda && (
             <span className="text-xs text-[var(--texto-tenue)]">{campo.ayuda}</span>

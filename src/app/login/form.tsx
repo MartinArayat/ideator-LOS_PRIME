@@ -31,7 +31,7 @@ export function FormularioLogin() {
           name="email"
           required
           autoComplete="email"
-          className="campo"
+          className="campo w-full"
         />
       </label>
 
@@ -43,7 +43,7 @@ export function FormularioLogin() {
           required
           minLength={8}
           autoComplete="current-password"
-          className="campo"
+          className="campo w-full"
         />
       </label>
 

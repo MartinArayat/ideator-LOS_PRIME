@@ -23,13 +23,13 @@ export function NuevoProyecto() {
           required
           minLength={3}
           placeholder="Nombre del proyecto"
-          className="campo"
+          className="campo w-full"
         />
         <textarea
           name="descripcion"
           rows={2}
           placeholder="Descripción (opcional)"
-          className="campo resize-none"
+          className="campo w-full resize-none"
         />
       </div>
 

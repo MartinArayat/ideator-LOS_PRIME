@@ -54,7 +54,7 @@ export function Conversacion({
             rows={3}
             required
             placeholder="Escribe tu respuesta…"
-            className="campo"
+            className="campo w-full"
           />
           {estado.error && <p className="text-sm text-red-600">{estado.error}</p>}
           <button

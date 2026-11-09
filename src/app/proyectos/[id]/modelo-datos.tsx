@@ -82,7 +82,7 @@ export function EditorModelo({
             key={etapa2.explicacion}
             rows={3}
             defaultValue={etapa2.explicacion}
-            className="campo"
+            className="campo w-full"
           />
         </label>
 
@@ -93,7 +93,7 @@ export function EditorModelo({
             key={textoEntidades}
             rows={14}
             defaultValue={textoEntidades}
-            className="campo tecnico"
+            className="campo tecnico w-full"
           />
           <span className="text-xs text-[var(--texto-tenue)]">
             Una entidad por bloque, empezando con <code># Nombre: descripción</code>. Cada
@@ -108,7 +108,7 @@ export function EditorModelo({
             key={textoRelaciones}
             rows={5}
             defaultValue={textoRelaciones}
-            className="campo tecnico"
+            className="campo tecnico w-full"
           />
           <span className="text-xs text-[var(--texto-tenue)]">
             Una por línea: <code>Entidad -&gt; Entidad | 1-1, 1-N o N-M | descripción</code>

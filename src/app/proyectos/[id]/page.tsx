@@ -415,15 +415,34 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
       </section>
 
       <section className="vidrio flex flex-col gap-4 p-6">
-        <h2 className="font-medium">Participantes</h2>
-        <ul className="flex flex-col gap-1 text-sm">
-          {miembros.map((miembro) => (
-            <li key={miembro.usuario_id} className="flex justify-between gap-3">
-              <span>{miembro.perfiles?.email ?? miembro.usuario_id}</span>
-              <span className="text-[var(--texto-tenue)]">{miembro.rol}</span>
-            </li>
-          ))}
+        <div className="flex flex-col gap-1">
+          <h2 className="font-medium">Participantes</h2>
+          <p className="text-sm text-[var(--texto-tenue)]">
+            Un editor puede avanzar las etapas; un lector solo mira.
+          </p>
+        </div>
+
+        <ul className="flex flex-col gap-1.5">
+          {miembros.map((miembro) => {
+            const correo = miembro.perfiles?.email ?? miembro.usuario_id;
+            return (
+              <li
+                key={miembro.usuario_id}
+                className="vidrio-interior flex items-center gap-3 px-3 py-2"
+              >
+                <span
+                  aria-hidden
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--pizarra)_55%,transparent)] text-xs uppercase"
+                >
+                  {correo.slice(0, 1)}
+                </span>
+                <span className="truncate text-sm">{correo}</span>
+                <span className="insignia ml-auto shrink-0">{miembro.rol}</span>
+              </li>
+            );
+          })}
         </ul>
+
         {rol === "propietario" && <Invitar proyectoId={id} />}
       </section>
 
