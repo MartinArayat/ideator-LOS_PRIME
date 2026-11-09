@@ -32,11 +32,11 @@ export function BotonGitHub({ redirectTo }: { redirectTo?: string }) {
         type="button"
         onClick={entrarConGitHub}
         disabled={cargando}
-        className="w-full rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium transition hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900"
+        className="boton boton-secundario w-full"
       >
         {cargando ? "Conectando…" : "Continuar con GitHub"}
       </button>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-[var(--peligro)]">{error}</p>}
     </div>
   );
 }

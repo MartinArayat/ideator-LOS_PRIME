@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
+const ETAPAS = [
+  "Definición del producto",
+  "Modelo de datos",
+  "Backend y API",
+  "Frontend",
+  "Arquitectura",
+];
+
 export default async function Home() {
   const supabase = await createClient();
   const {
@@ -8,33 +16,50 @@ export default async function Home() {
   } = await supabase.auth.getUser();
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
-      <div className="flex flex-col items-center gap-3">
-        <h1 className="text-4xl font-semibold tracking-tight">Ideator</h1>
-        <p className="max-w-md text-zinc-600 dark:text-zinc-400">
-          Transforma una idea inicial en una especificación técnica completa,
-          lista para que otra IA la implemente.
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-12 px-6 py-20">
+      <div className="flex flex-col gap-5">
+        <span className="text-xs tracking-[0.3em] uppercase text-[var(--texto-tenue)]">
+          Ideator
+        </span>
+        <h1 className="max-w-2xl text-5xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">
+          De una idea suelta a una especificación que otra IA puede construir.
+        </h1>
+        <p className="max-w-lg text-[var(--texto-suave)]">
+          Cinco etapas guiadas, una entrevista que no inventa lo que no dijiste, y dos
+          documentos al final: qué construir y con qué.
         </p>
       </div>
 
-      {user ? (
-        <div className="flex flex-col items-center gap-2">
-          <Link
-            href="/proyectos"
-            className="rounded-md bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+      {/* Las cinco etapas como pastillas apiladas: es la forma del producto. */}
+      <ol className="flex flex-col gap-2">
+        {ETAPAS.map((etapa, i) => (
+          <li
+            key={etapa}
+            className="vidrio flex items-center gap-4 px-6 py-4"
+            style={{ marginLeft: `${i * 0.75}rem` }}
           >
-            Ir a mis proyectos
+            <span className="numero-etapa">{String(i + 1).padStart(2, "0")}</span>
+            <span className="text-sm">{etapa}</span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="flex flex-col items-start gap-3">
+        {user ? (
+          <>
+            <Link href="/proyectos" className="boton boton-principal">
+              Ir a mis proyectos
+            </Link>
+            <span className="text-xs text-[var(--texto-tenue)]">
+              Sesión iniciada como {user.email}
+            </span>
+          </>
+        ) : (
+          <Link href="/login" className="boton boton-principal">
+            Iniciar sesión
           </Link>
-          <span className="text-xs text-zinc-500">Sesión iniciada como {user.email}</span>
-        </div>
-      ) : (
-        <Link
-          href="/login"
-          className="rounded-md bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-        >
-          Iniciar sesión
-        </Link>
-      )}
+        )}
+      </div>
     </main>
   );
 }

@@ -1,7 +1,7 @@
 import type { Etapa4, Pantalla } from "@/lib/proyectos/etapa4";
 
 const ESTILO_ELEMENTO: Record<string, string> = {
-  dato: "border-zinc-300 dark:border-zinc-700",
+  dato: "border-[var(--vidrio-borde)]",
   lista: "border-sky-300 dark:border-sky-800",
   formulario: "border-violet-300 dark:border-violet-800",
   accion: "border-green-400 bg-green-50 dark:border-green-800 dark:bg-green-950/30",
@@ -10,20 +10,20 @@ const ESTILO_ELEMENTO: Record<string, string> = {
 /** Mockup de baja fidelidad: la pantalla como una ventana con sus elementos. */
 function Mockup({ pantalla }: { pantalla: Pantalla }) {
   return (
-    <article className="overflow-hidden rounded-lg border border-zinc-300 dark:border-zinc-700">
-      <header className="flex items-center gap-1.5 border-b border-zinc-200 bg-zinc-100 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
-        <span className="h-2 w-2 rounded-full bg-zinc-400" aria-hidden="true" />
-        <span className="h-2 w-2 rounded-full bg-zinc-400" aria-hidden="true" />
-        <span className="h-2 w-2 rounded-full bg-zinc-400" aria-hidden="true" />
+    <article className="vidrio-interior overflow-hidden">
+      <header className="flex items-center gap-1.5 border-b border-[var(--vidrio-borde)] bg-[color-mix(in_oklab,var(--abismo)_45%,transparent)] px-3 py-2">
+        <span className="h-2 w-2 rounded-full bg-[var(--acero)]" aria-hidden="true" />
+        <span className="h-2 w-2 rounded-full bg-[var(--acero)]" aria-hidden="true" />
+        <span className="h-2 w-2 rounded-full bg-[var(--acero)]" aria-hidden="true" />
         <h4 className="ml-2 text-sm font-medium">{pantalla.nombre}</h4>
         {pantalla.esInicio && (
-          <span className="ml-auto text-xs text-zinc-500">entrada</span>
+          <span className="ml-auto text-xs text-[var(--texto-tenue)]">entrada</span>
         )}
       </header>
 
       <div className="flex flex-col gap-2 p-3">
         {pantalla.proposito && (
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">{pantalla.proposito}</p>
+          <p className="text-xs text-[var(--texto-suave)]">{pantalla.proposito}</p>
         )}
 
         <div className="flex flex-col gap-1.5">
@@ -36,20 +36,20 @@ function Mockup({ pantalla }: { pantalla: Pantalla }) {
             >
               <span className="font-medium">{elemento.nombre}</span>
               {elemento.descripcion && (
-                <span className="text-zinc-500"> · {elemento.descripcion}</span>
+                <span className="text-[var(--texto-tenue)]"> · {elemento.descripcion}</span>
               )}
             </div>
           ))}
         </div>
 
         {pantalla.rolesQueLaVen.length > 0 && (
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-[var(--texto-tenue)]">
             La ven: {pantalla.rolesQueLaVen.join(", ")}
           </p>
         )}
 
         {pantalla.endpoints.length > 0 && (
-          <p className="font-mono text-[11px] text-zinc-500">
+          <p className="tecnico text-[11px]">
             {pantalla.endpoints.join(" · ")}
           </p>
         )}
@@ -76,9 +76,9 @@ function Mapa({ etapa4 }: { etapa4: Etapa4 }) {
             <span className="font-medium">{desde}</span>
             <ul className="flex flex-col gap-0.5 pl-4">
               {pasos.map((paso) => (
-                <li key={`${paso.desde}-${paso.hacia}`} className="text-zinc-600 dark:text-zinc-400">
+                <li key={`${paso.desde}-${paso.hacia}`} className="text-[var(--texto-suave)]">
                   └─ <span className="text-xs">{paso.accion || "ir a"}</span> →{" "}
-                  <span className="text-zinc-900 dark:text-zinc-100">{paso.hacia}</span>
+                  <span className="text-[var(--texto)]">{paso.hacia}</span>
                 </li>
               ))}
             </ul>

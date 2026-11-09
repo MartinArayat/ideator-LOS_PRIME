@@ -79,23 +79,60 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
       )
     : [];
 
-  return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-1">
-        <Link href="/proyectos" className="text-sm text-zinc-500 hover:underline">
-          ← Proyectos
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">{proyecto.nombre}</h1>
-        {proyecto.descripcion && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">{proyecto.descripcion}</p>
-        )}
-        <p className="text-xs text-zinc-500">Tu rol: {rol ?? "sin acceso"}</p>
+  const etapas = [
+    { titulo: "Definición", lista: etapa1Lista },
+    { titulo: "Modelo de datos", lista: etapa2.aprobado },
+    { titulo: "Backend y API", lista: etapa3.aprobado },
+    { titulo: "Frontend", lista: etapa4.aprobado },
+    { titulo: "Arquitectura", lista: etapa5.aprobado },
+  ];
 
-      </header>
+  return (
+    <>
+      <div className="vidrio-barra sticky top-0 z-10">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-3">
+          <Link
+            href="/proyectos"
+            className="text-sm text-[var(--texto-suave)] transition hover:text-[var(--texto)]"
+          >
+            ← Proyectos
+          </Link>
+          <span className="numero-etapa">{rol ?? "sin acceso"}</span>
+        </div>
+      </div>
+
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-10">
+        <header className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl font-semibold tracking-tight">{proyecto.nombre}</h1>
+            {proyecto.descripcion && (
+              <p className="text-sm text-[var(--texto-suave)]">{proyecto.descripcion}</p>
+            )}
+          </div>
+
+          {/* Riel de etapas: dónde estoy, de un vistazo. */}
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {etapas.map((etapa, i) => (
+              <li key={etapa.titulo} className="flex items-center gap-2">
+                <span
+                  className={`insignia ${etapa.lista ? "insignia-logro" : ""} normal-case tracking-normal`}
+                >
+                  <span className="numero-etapa">{String(i + 1).padStart(2, "0")}</span>
+                  {etapa.titulo}
+                </span>
+                {i < etapas.length - 1 && (
+                  <span aria-hidden className="text-[var(--texto-tenue)]">
+                    ·
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </header>
 
       <Bloqueantes proyectoId={id} pendientes={pendientes} soloLectura={soloLectura} />
 
-      <section className="flex flex-col gap-3">
+      <section className="vidrio flex flex-col gap-4 p-6">
         <h2 className="font-medium">Etapa 1 · Definición del producto</h2>
         <AvanceEtapa1
           proyectoId={id}
@@ -109,7 +146,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         />
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section className="vidrio flex flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 2 · Modelo de datos</h2>
           {etapa2.aprobado &&
@@ -123,14 +160,14 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         </div>
 
         {!etapa1Lista && !hayModelo && (
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-[var(--texto-tenue)]">
             El modelo de datos se propone cuando la etapa 1 esté completa y sin
             decisiones bloqueantes pendientes.
           </p>
         )}
 
         {etapa2.explicacion && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">{etapa2.explicacion}</p>
+          <p className="text-sm text-[var(--texto-suave)]">{etapa2.explicacion}</p>
         )}
 
         <Diagrama etapa2={etapa2} />
@@ -149,12 +186,12 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
 
         {avisos.length > 0 && (
-          <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+          <div className="vidrio-interior p-3">
             <h3 className="text-sm font-medium">Para revisar ({avisos.length})</h3>
-            <p className="mt-0.5 text-xs text-zinc-500">
+            <p className="mt-0.5 text-xs text-[var(--texto-tenue)]">
               No impiden aprobar el modelo. Si ya están resueltas, ignóralas.
             </p>
-            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-[var(--texto-suave)]">
               {avisos.map((aviso) => (
                 <li key={aviso}>{aviso}</li>
               ))}
@@ -179,7 +216,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section className="vidrio flex flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 3 · Backend y API</h2>
           {etapa3.aprobado && problemasApi.length === 0 && (
@@ -188,7 +225,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         </div>
 
         {!etapa2.aprobado && !hayApi && (
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-[var(--texto-tenue)]">
             La API se especifica a partir del modelo de datos, así que primero hay
             que aprobarlo.
           </p>
@@ -210,12 +247,12 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
 
         {avisosApi.length > 0 && (
-          <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+          <div className="vidrio-interior p-3">
             <h3 className="text-sm font-medium">Para revisar ({avisosApi.length})</h3>
-            <p className="mt-0.5 text-xs text-zinc-500">
+            <p className="mt-0.5 text-xs text-[var(--texto-tenue)]">
               No impiden aprobar la API.
             </p>
-            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-[var(--texto-suave)]">
               {avisosApi.map((aviso) => (
                 <li key={aviso}>{aviso}</li>
               ))}
@@ -233,7 +270,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section className="vidrio flex flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 4 · Frontend</h2>
           {etapa4.aprobado && problemasFrontend.length === 0 && (
@@ -242,7 +279,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         </div>
 
         {!etapa3.aprobado && !hayPantallas && (
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-[var(--texto-tenue)]">
             Las pantallas se derivan de la API, así que primero hay que aprobarla.
           </p>
         )}
@@ -272,7 +309,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section className="vidrio flex flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 5 · Arquitectura</h2>
           {etapa5.aprobado && problemasArquitectura.length === 0 && (
@@ -281,7 +318,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         </div>
 
         {!etapa4.aprobado && !hayArquitectura && (
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-[var(--texto-tenue)]">
             La arquitectura se recomienda a partir de todo lo definido, así que primero
             hay que aprobar las pantallas.
           </p>
@@ -305,9 +342,9 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
 
         {avisosArquitectura.length > 0 && (
-          <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+          <div className="vidrio-interior p-3">
             <h3 className="text-sm font-medium">Para revisar ({avisosArquitectura.length})</h3>
-            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-[var(--texto-suave)]">
               {avisosArquitectura.map((aviso) => (
                 <li key={aviso}>{aviso}</li>
               ))}
@@ -328,28 +365,28 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section className="flex items-center justify-between gap-4 rounded-lg border border-zinc-300 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-900/50">
+      <section className="vidrio-alto flex items-center justify-between gap-4 p-6">
         <div>
           <h2 className="font-medium">Revisión final</h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-[var(--texto-suave)]">
             Comprueba que no queden pendientes ni contradicciones, y genera los documentos.
           </p>
         </div>
         <Link
           href={`/proyectos/${id}/revision`}
-          className="shrink-0 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900"
+          className="boton boton-principal shrink-0"
         >
           Revisar
         </Link>
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section className="vidrio flex flex-col gap-4 p-6">
         <h2 className="font-medium">Participantes</h2>
         <ul className="flex flex-col gap-1 text-sm">
           {miembros.map((miembro) => (
             <li key={miembro.usuario_id} className="flex justify-between gap-3">
               <span>{miembro.perfiles?.email ?? miembro.usuario_id}</span>
-              <span className="text-zinc-500">{miembro.rol}</span>
+              <span className="text-[var(--texto-tenue)]">{miembro.rol}</span>
             </li>
           ))}
         </ul>
@@ -358,10 +395,10 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
 
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Historial</h2>
-        <ul className="flex flex-col gap-1 text-sm text-zinc-600 dark:text-zinc-400">
+        <ul className="flex flex-col gap-1 text-sm text-[var(--texto-suave)]">
           {historial.map((entrada) => (
             <li key={entrada.id}>
-              <span className="text-zinc-900 dark:text-zinc-100">
+              <span className="text-[var(--texto)]">
                 {entrada.perfiles?.email ?? "alguien"}
               </span>{" "}
               {describirCambio(entrada.accion, entrada.detalle)} ·{" "}
@@ -372,14 +409,15 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
       </section>
 
       {rol === "propietario" && (
-        <section className="flex flex-col gap-2 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+        <section className="flex flex-col gap-2 border-t border-[var(--vidrio-borde)] pt-6">
           <h2 className="font-medium">Eliminar proyecto</h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-[var(--texto-suave)]">
             Se borrarán la definición, los participantes y el historial. No se puede deshacer.
           </p>
           <EliminarProyecto proyectoId={id} nombre={proyecto.nombre} />
         </section>
       )}
-    </main>
+      </main>
+    </>
   );
 }

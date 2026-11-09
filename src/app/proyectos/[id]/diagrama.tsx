@@ -20,17 +20,17 @@ export function Diagrama({ etapa2 }: { etapa2: Etapa2 }) {
         {etapa2.entidades.map((entidad) => (
           <article
             key={entidad.nombre}
-            className="overflow-hidden rounded-lg border border-zinc-300 dark:border-zinc-700"
+            className="vidrio-interior overflow-hidden"
           >
-            <header className="bg-zinc-100 px-3 py-2 dark:bg-zinc-900">
+            <header className="bg-[color-mix(in_oklab,var(--abismo)_45%,transparent)] px-3 py-2">
               <h4 className="font-medium">{entidad.nombre}</h4>
               {entidad.descripcion && (
-                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                <p className="text-xs text-[var(--texto-suave)]">
                   {entidad.descripcion}
                 </p>
               )}
             </header>
-            <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-900">
+            <ul className="divide-y divide-[var(--vidrio-borde)] text-sm">
               {entidad.atributos.map((atributo) => (
                 <li
                   key={atributo.nombre}
@@ -49,7 +49,7 @@ export function Diagrama({ etapa2 }: { etapa2: Etapa2 }) {
                     )}
                     {atributo.nombre}
                   </span>
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-[var(--texto-tenue)]">
                     {atributo.tipo}
                     {atributo.obligatorio && " · obligatorio"}
                     {atributo.unico && " · único"}
@@ -72,7 +72,7 @@ export function Diagrama({ etapa2 }: { etapa2: Etapa2 }) {
                   {relacion.desde} {FLECHAS[relacion.cardinalidad]} {relacion.hacia}
                 </span>
                 {relacion.descripcion && (
-                  <span className="text-xs text-zinc-500">{relacion.descripcion}</span>
+                  <span className="text-xs text-[var(--texto-tenue)]">{relacion.descripcion}</span>
                 )}
               </li>
             ))}

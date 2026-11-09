@@ -32,7 +32,7 @@ export function Proponer({
       <input type="hidden" name="proyectoId" value={proyectoId} />
       <button
         disabled={generando}
-        className="self-start rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+        className="boton boton-principal self-start"
       >
         {generando
           ? "Generando…"
@@ -41,7 +41,7 @@ export function Proponer({
             : "Generar el modelo de datos"}
       </button>
       {yaExiste && (
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-[var(--texto-tenue)]">
           Volver a generar reemplaza el modelo actual y pierde tus correcciones.
         </p>
       )}
@@ -68,7 +68,7 @@ export function EditorModelo({
 
   return (
     <details>
-      <summary className="cursor-pointer text-sm text-zinc-600 dark:text-zinc-400">
+      <summary className="cursor-pointer text-sm text-[var(--texto-suave)] transition hover:text-[var(--texto)]">
         Editar el modelo
       </summary>
 
@@ -76,41 +76,41 @@ export function EditorModelo({
         <input type="hidden" name="proyectoId" value={proyectoId} />
 
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-zinc-600 dark:text-zinc-400">Explicación del modelo</span>
+          <span className="text-[var(--texto-suave)]">Explicación del modelo</span>
           <textarea
             name="explicacion"
             key={etapa2.explicacion}
             rows={3}
             defaultValue={etapa2.explicacion}
-            className="rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
+            className="campo"
           />
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-zinc-600 dark:text-zinc-400">Entidades</span>
+          <span className="text-[var(--texto-suave)]">Entidades</span>
           <textarea
             name="entidades"
             key={textoEntidades}
             rows={14}
             defaultValue={textoEntidades}
-            className="rounded-md border border-zinc-300 px-3 py-2 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-950"
+            className="campo tecnico"
           />
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-[var(--texto-tenue)]">
             Una entidad por bloque, empezando con <code># Nombre: descripción</code>. Cada
             atributo en una línea: <code>nombre | tipo | pk, fk:Entidad, obligatorio, unico, indice</code>
           </span>
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-zinc-600 dark:text-zinc-400">Relaciones</span>
+          <span className="text-[var(--texto-suave)]">Relaciones</span>
           <textarea
             name="relaciones"
             key={textoRelaciones}
             rows={5}
             defaultValue={textoRelaciones}
-            className="rounded-md border border-zinc-300 px-3 py-2 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-950"
+            className="campo tecnico"
           />
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-[var(--texto-tenue)]">
             Una por línea: <code>Entidad -&gt; Entidad | 1-1, 1-N o N-M | descripción</code>
           </span>
         </label>
@@ -120,7 +120,7 @@ export function EditorModelo({
         <div className="flex gap-2">
           <button
             disabled={guardando}
-            className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+            className="boton boton-principal"
           >
             {guardando ? "Guardando…" : "Guardar cambios"}
           </button>
@@ -129,7 +129,7 @@ export function EditorModelo({
             onClick={(evento) => {
               evento.currentTarget.closest("details")?.removeAttribute("open");
             }}
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+            className="boton boton-secundario"
           >
             Cerrar
           </button>
@@ -153,7 +153,7 @@ export function Aprobar({
       <input type="hidden" name="proyectoId" value={proyectoId} />
       <button
         disabled={aprobando || !puedeAprobar}
-        className="self-start rounded-md border border-zinc-900 px-3 py-1.5 text-sm font-medium transition hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-100 dark:hover:bg-zinc-900"
+        className="boton boton-secundario self-start"
       >
         {aprobando ? "Aprobando…" : "Aprobar modelo"}
       </button>

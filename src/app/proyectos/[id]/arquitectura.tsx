@@ -32,7 +32,7 @@ export function Recomendar({
       <input type="hidden" name="proyectoId" value={proyectoId} />
       <button
         disabled={generando}
-        className="self-start rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+        className="boton boton-principal self-start"
       >
         {generando
           ? "Recomendando…"
@@ -41,7 +41,7 @@ export function Recomendar({
             : "Recomendar la arquitectura"}
       </button>
       {yaExiste && (
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-[var(--texto-tenue)]">
           Volver a recomendar reemplaza las recetas elegidas.
         </p>
       )}
@@ -57,7 +57,7 @@ function Tecnologias({ receta }: { receta: Receta }) {
         <li
           key={tecnologia.nombre}
           title={tecnologia.responsabilidad}
-          className="rounded-md border border-zinc-300 px-2 py-0.5 text-xs text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
+          className="insignia normal-case tracking-normal"
         >
           {tecnologia.nombre}
         </li>
@@ -84,7 +84,7 @@ function Elegir({
       <input type="hidden" name="receta" value={receta.id} />
       <button
         disabled={guardando}
-        className="text-xs text-zinc-600 underline underline-offset-2 transition hover:text-zinc-900 disabled:opacity-60 dark:text-zinc-400 dark:hover:text-zinc-100"
+        className="boton boton-tenue text-xs underline underline-offset-4"
       >
         {guardando ? "Eligiendo…" : "Elegir esta"}
       </button>
@@ -122,7 +122,7 @@ export function Arquitectura({
             <h3 className="text-sm font-medium">{dimension.titulo}</h3>
 
             {elegida && justificacion && (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">{justificacion}</p>
+              <p className="text-sm text-[var(--texto-suave)]">{justificacion}</p>
             )}
 
             <ul className="grid gap-2 sm:grid-cols-2">
@@ -132,33 +132,31 @@ export function Arquitectura({
                 return (
                   <li
                     key={receta.id}
-                    className={`flex flex-col gap-2 rounded-lg border p-3 ${
-                      esElegida
-                        ? "border-zinc-900 bg-zinc-50 dark:border-zinc-100 dark:bg-zinc-900"
-                        : "border-zinc-200 dark:border-zinc-800"
+                    className={`vidrio-tarjeta flex flex-col gap-2 p-4 ${
+                      esElegida ? "vidrio-activo" : ""
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-sm font-medium">{receta.nombre}</span>
                       <span className="flex shrink-0 gap-1">
                         {receta.id === recomendadaId && (
-                          <span className="rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] uppercase tracking-wide text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                          <span className="insignia">
                             Recomendada
                           </span>
                         )}
                         {esElegida && (
-                          <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] uppercase tracking-wide text-white dark:bg-zinc-100 dark:text-zinc-900">
+                          <span className="insignia insignia-fuerte">
                             Elegida
                           </span>
                         )}
                       </span>
                     </div>
 
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    <p className="text-xs text-[var(--texto-suave)]">
                       {receta.descripcion}
                     </p>
 
-                    <dl className="flex flex-col gap-1 text-xs text-zinc-500">
+                    <dl className="flex flex-col gap-1 text-xs text-[var(--texto-tenue)]">
                       <div>
                         <dt className="inline font-medium">Conviene cuando: </dt>
                         <dd className="inline">{receta.usarCuando}</dd>
@@ -203,12 +201,12 @@ export function AprobarArquitectura({
       <input type="hidden" name="proyectoId" value={proyectoId} />
       <button
         disabled={guardando || !puedeAprobar}
-        className="self-start rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
+        className="boton boton-secundario self-start"
       >
         {guardando ? "Aprobando…" : "Aprobar arquitectura"}
       </button>
       {!puedeAprobar && (
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-[var(--texto-tenue)]">
           Primero hay que resolver los problemas de la arquitectura.
         </p>
       )}
