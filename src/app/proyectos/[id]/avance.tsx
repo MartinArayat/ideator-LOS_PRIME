@@ -34,9 +34,9 @@ export function AvanceEtapa1({
         <span className="text-sm text-[var(--texto-tenue)]">{porcentaje}%</span>
       </div>
 
-      <div className="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--abismo)_60%,transparent)]">
+      <div className="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--onix)_60%,transparent)]">
         <div
-          className="h-full rounded-full bg-[var(--escarcha)] transition-all"
+          className="h-full rounded-full bg-[var(--alabastro)] transition-all"
           style={{ width: `${porcentaje}%` }}
         />
       </div>

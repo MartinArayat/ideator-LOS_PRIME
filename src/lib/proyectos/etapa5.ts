@@ -4,8 +4,8 @@ import { z } from "zod";
  * Etapa 5: arquitectura.
  *
  * La arquitectura no se elige de un menú de arquitecturas: se compone. El
- * equipo escoge una receta por dimensión —dónde viven los datos, qué corre en
- * el servidor, qué ve el usuario y cómo se opera— y la arquitectura es el
+ * equipo escoge una receta por dimensión (dónde viven los datos, qué corre en
+ * el servidor, qué ve el usuario y cómo se opera) y la arquitectura es el
  * resultado de las cuatro juntas.
  *
  * Lo que distingue a una receta de una lista de tecnologías es lo que trae

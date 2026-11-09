@@ -18,7 +18,7 @@ export const esquemaRespuestaEtapa2 = z.object({
  * Todo lo definido en la etapa 1 viaja como contexto: el modelo debe salir de ahí.
  *
  * Las decisiones bloqueantes van aparte porque son las respuestas que más
- * pesan en el modelo de datos —cardinalidades, identificadores, permisos— y
+ * pesan en el modelo de datos (cardinalidades, identificadores, permisos) y
  * viven en su propia lista: si el modelo de la etapa 1 no las copió a las
  * reglas de negocio, no llegaban acá y la decisión se perdía.
  */

@@ -40,7 +40,7 @@ export const SITUACIONES_BORDE: Situacion[] = [
   {
     clave: "noExiste",
     pregunta:
-      "Cuando alguien busca algo que no existe —un folio equivocado, un registro borrado—, ¿qué debería mostrarse?",
+      "Cuando alguien busca algo que no existe, como un folio equivocado o un registro borrado, ¿qué debería mostrarse?",
     senales: ["no exist", "no encontr", "no aparec", "inexist", "equivocad", "errone"],
   },
   {
@@ -52,7 +52,7 @@ export const SITUACIONES_BORDE: Situacion[] = [
   {
     clave: "servicioCaido",
     pregunta:
-      "Cuando un servicio del que dependen no responde —el correo, un sistema externo, la conexión—, ¿qué debería pasar con lo que la persona estaba haciendo?",
+      "Cuando un servicio del que dependen no responde, sea el correo, un sistema externo o la conexión, ¿qué debería pasar con lo que la persona estaba haciendo?",
     senales: ["no respond", "caido", "fuera de servicio", "sin conexion", "reintent", "falla"],
   },
 ];

@@ -22,7 +22,7 @@ export function Diagrama({ etapa2 }: { etapa2: Etapa2 }) {
             key={entidad.nombre}
             className="vidrio-interior overflow-hidden"
           >
-            <header className="bg-[color-mix(in_oklab,var(--abismo)_45%,transparent)] px-3 py-2">
+            <header className="bg-[color-mix(in_oklab,var(--onix)_45%,transparent)] px-3 py-2">
               <h4 className="font-medium">{entidad.nombre}</h4>
               {entidad.descripcion && (
                 <p className="text-xs text-[var(--texto-suave)]">

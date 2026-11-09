@@ -33,7 +33,7 @@ export function Conversacion({
             key={`${mensaje.fecha}-${i}`}
             className={
               mensaje.rol === "usuario"
-                ? "max-w-[85%] self-end rounded-2xl rounded-br-md bg-[var(--escarcha)] px-4 py-2.5 text-sm text-[var(--abismo)]"
+                ? "max-w-[85%] self-end rounded-2xl rounded-br-md bg-[var(--alabastro)] px-4 py-2.5 text-sm text-[var(--onix)]"
                 : "vidrio-interior max-w-[85%] self-start rounded-2xl rounded-bl-md px-4 py-2.5 text-sm"
             }
           >

@@ -10,24 +10,21 @@
  */
 
 :root {
-  /* La paleta, del más profundo al más claro. */
-  --abismo: #06141b;
-  --noche: #11212d;
-  --pizarra: #253745;
-  --acero: #4a5c6a;
-  --niebla: #9ba8ab;
-  --escarcha: #ccd0cf;
+  /* Obsidian Chrome: tres colores y todo lo demás sale de mezclarlos. */
+  --onix: #0a0a0a;
+  --pizarra: #536878;
+  --alabastro: #e5e4e2;
 
-  --fondo: var(--abismo);
-  --texto: var(--escarcha);
-  --texto-suave: var(--niebla);
-  --texto-tenue: color-mix(in oklab, var(--niebla) 62%, transparent);
+  --fondo: var(--onix);
+  --texto: var(--alabastro);
+  --texto-suave: color-mix(in oklab, var(--alabastro) 78%, var(--pizarra));
+  --texto-tenue: color-mix(in oklab, var(--alabastro) 56%, var(--onix));
 
-  /* El vidrio: poca transparencia, mucho desenfoque. */
-  --vidrio-fondo: color-mix(in oklab, var(--noche) 78%, transparent);
-  --vidrio-fondo-alto: color-mix(in oklab, var(--pizarra) 72%, transparent);
-  --vidrio-borde: color-mix(in oklab, var(--niebla) 22%, transparent);
-  --vidrio-brillo: color-mix(in oklab, var(--escarcha) 34%, transparent);
+  /* El vidrio se apoya en la pizarra: es lo que levanta los paneles del negro. */
+  --vidrio-fondo: color-mix(in oklab, var(--pizarra) 30%, transparent);
+  --vidrio-fondo-alto: color-mix(in oklab, var(--pizarra) 44%, transparent);
+  --vidrio-borde: color-mix(in oklab, var(--alabastro) 20%, transparent);
+  --vidrio-brillo: color-mix(in oklab, var(--alabastro) 30%, transparent);
   --desenfoque: 28px;
   --desenfoque-alto: 44px;
 
@@ -38,10 +35,10 @@
   --sombra: 0 1px 0 0 var(--vidrio-brillo) inset, 0 18px 40px -24px rgb(0 0 0 / 0.9);
   --sombra-alta: 0 1px 0 0 var(--vidrio-brillo) inset, 0 30px 70px -30px rgb(0 0 0 / 0.95);
 
-  --acento: var(--escarcha);
-  --alerta: #e8b86d;
-  --peligro: #e98b7f;
-  --logro: #8fc0a9;
+  --acento: var(--pizarra);
+  --alerta: #d8a85f;
+  --peligro: #d98477;
+  --logro: #8fb8a8;
 
   --transicion: 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -55,6 +52,8 @@
 
 html {
   color-scheme: dark;
+  /* Todo el sistema está en rem, así que esto agranda la aplicación entera. */
+  font-size: 17.5px;
 }
 
 body {
@@ -63,9 +62,9 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   /* El vidrio necesita algo que desenfocar: dos luces frías detrás de todo. */
   background-image:
-    radial-gradient(60rem 40rem at 12% -10%, color-mix(in oklab, var(--pizarra) 70%, transparent), transparent 60%),
-    radial-gradient(50rem 36rem at 92% 8%, color-mix(in oklab, var(--acero) 42%, transparent), transparent 62%),
-    linear-gradient(180deg, var(--abismo) 0%, color-mix(in oklab, var(--noche) 60%, var(--abismo)) 100%);
+    radial-gradient(70rem 48rem at 10% -14%, color-mix(in oklab, var(--pizarra) 62%, transparent), transparent 62%),
+    radial-gradient(58rem 42rem at 94% 4%, color-mix(in oklab, var(--pizarra) 42%, transparent), transparent 64%),
+    radial-gradient(48rem 40rem at 50% 108%, color-mix(in oklab, var(--pizarra) 34%, transparent), transparent 66%);
   background-attachment: fixed;
 }
 
@@ -85,21 +84,21 @@ body {
     background: var(--vidrio-fondo-alto);
     backdrop-filter: blur(var(--desenfoque-alto)) saturate(150%);
     -webkit-backdrop-filter: blur(var(--desenfoque-alto)) saturate(150%);
-    border: 1px solid color-mix(in oklab, var(--niebla) 30%, transparent);
+    border: 1px solid color-mix(in oklab, var(--alabastro) 30%, transparent);
     border-radius: var(--radio);
     box-shadow: var(--sombra-alta);
   }
 
   /* Pieza interior: no levanta, solo separa. */
   .vidrio-interior {
-    background: color-mix(in oklab, var(--abismo) 40%, transparent);
-    border: 1px solid color-mix(in oklab, var(--niebla) 12%, transparent);
+    background: color-mix(in oklab, var(--onix) 40%, transparent);
+    border: 1px solid color-mix(in oklab, var(--alabastro) 12%, transparent);
     border-radius: var(--radio-chico);
   }
 
   /* La barra superior, pegada arriba. */
   .vidrio-barra {
-    background: color-mix(in oklab, var(--abismo) 72%, transparent);
+    background: color-mix(in oklab, var(--onix) 72%, transparent);
     backdrop-filter: blur(var(--desenfoque-alto)) saturate(150%);
     -webkit-backdrop-filter: blur(var(--desenfoque-alto)) saturate(150%);
     border-bottom: 1px solid var(--vidrio-borde);
@@ -121,17 +120,17 @@ body {
 
   .vidrio-tarjeta:hover {
     transform: translateY(-2px);
-    border-color: color-mix(in oklab, var(--niebla) 38%, transparent);
+    border-color: color-mix(in oklab, var(--alabastro) 38%, transparent);
     background: var(--vidrio-fondo-alto);
   }
 
   /* Lo elegido o activo: borde claro y un halo frío. */
   .vidrio-activo {
-    border-color: color-mix(in oklab, var(--escarcha) 55%, transparent);
+    border-color: color-mix(in oklab, var(--alabastro) 55%, transparent);
     background: color-mix(in oklab, var(--pizarra) 86%, transparent);
     box-shadow:
       0 1px 0 0 var(--vidrio-brillo) inset,
-      0 0 0 1px color-mix(in oklab, var(--escarcha) 18%, transparent),
+      0 0 0 1px color-mix(in oklab, var(--alabastro) 18%, transparent),
       0 24px 60px -30px rgb(0 0 0 / 0.95);
   }
 
@@ -159,8 +158,8 @@ body {
   }
 
   .boton-principal {
-    background: var(--escarcha);
-    color: var(--abismo);
+    background: var(--alabastro);
+    color: var(--onix);
     border: 1px solid transparent;
   }
 
@@ -178,8 +177,8 @@ body {
   }
 
   .boton-secundario:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--acero) 60%, transparent);
-    border-color: color-mix(in oklab, var(--niebla) 40%, transparent);
+    background: color-mix(in oklab, var(--pizarra) 60%, transparent);
+    border-color: color-mix(in oklab, var(--alabastro) 40%, transparent);
     transform: translateY(-1px);
   }
 
@@ -196,7 +195,7 @@ body {
   /* Campos de formulario. */
   .campo {
     width: 100%;
-    background: color-mix(in oklab, var(--abismo) 55%, transparent);
+    background: color-mix(in oklab, var(--onix) 55%, transparent);
     border: 1px solid var(--vidrio-borde);
     border-radius: var(--radio-chico);
     padding: 0.625rem 0.875rem;
@@ -211,8 +210,8 @@ body {
 
   .campo:focus {
     outline: none;
-    border-color: color-mix(in oklab, var(--escarcha) 50%, transparent);
-    background: color-mix(in oklab, var(--abismo) 72%, transparent);
+    border-color: color-mix(in oklab, var(--alabastro) 50%, transparent);
+    background: color-mix(in oklab, var(--onix) 72%, transparent);
   }
 
   /* Insignias. */
@@ -230,9 +229,9 @@ body {
   }
 
   .insignia-fuerte {
-    background: var(--escarcha);
+    background: var(--alabastro);
     border-color: transparent;
-    color: var(--abismo);
+    color: var(--onix);
   }
 
   .insignia-logro {
@@ -251,13 +250,13 @@ body {
     border: 1px solid color-mix(in oklab, var(--alerta) 40%, transparent);
     background: color-mix(in oklab, var(--alerta) 10%, transparent);
     padding: 0.875rem 1rem;
-    color: color-mix(in oklab, var(--alerta) 80%, var(--escarcha));
+    color: color-mix(in oklab, var(--alerta) 80%, var(--alabastro));
   }
 
   .caja-aviso {
     border-radius: var(--radio);
     border: 1px solid var(--vidrio-borde);
-    background: color-mix(in oklab, var(--abismo) 35%, transparent);
+    background: color-mix(in oklab, var(--onix) 35%, transparent);
     padding: 0.875rem 1rem;
     color: var(--texto-suave);
   }
@@ -279,14 +278,14 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid color-mix(in oklab, var(--escarcha) 70%, transparent);
+  outline: 2px solid color-mix(in oklab, var(--alabastro) 70%, transparent);
   outline-offset: 2px;
   border-radius: 0.375rem;
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--acero) 70%, transparent);
-  color: var(--escarcha);
+  background: color-mix(in oklab, var(--pizarra) 70%, transparent);
+  color: var(--alabastro);
 }
 
 /* El desenfoque y los desplazamientos se apagan si el sistema lo pide. */

@@ -26,7 +26,7 @@ Las operaciones básicas de cada entidad (listar, crear, obtener, actualizar y e
 
 - 401 es falta de identidad; 403 es tener identidad pero no permiso. Nunca los confundas.
 - "entidad" lleva el nombre de UNA entidad del modelo, escrito igual que en el modelo. Si el
-  endpoint no opera sobre ninguna —un login, por ejemplo— va null. Nunca escribas ahí varios
+  endpoint no opera sobre ninguna, como un login, va null. Nunca escribas ahí varios
   nombres separados por barras ni inventes nombres que no estén en el modelo.
 - "rolesPermitidos" no puede quedar vacío en un endpoint que pide sesión: si cualquiera con
   cuenta puede llamarlo, dilo con todos los roles, no con una lista vacía.

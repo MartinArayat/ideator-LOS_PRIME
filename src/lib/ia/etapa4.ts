@@ -58,7 +58,7 @@ export const esquemaRespuestaEtapa4 = z.object({
 
 export async function proponerPantallas(etapa1: Etapa1, etapa3: Etapa3) {
   const endpoints = etapa3.endpoints
-    .map((endpoint) => `${endpoint.metodo} ${endpoint.ruta} — ${endpoint.operacion}`)
+    .map((endpoint) => `${endpoint.metodo} ${endpoint.ruta}: ${endpoint.operacion}`)
     .join("\n");
 
   return generarEstructurado({

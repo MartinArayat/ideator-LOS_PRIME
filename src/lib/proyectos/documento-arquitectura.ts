@@ -26,7 +26,7 @@ function seccionResumen(estado: EstadoProyecto): string {
 
   const filas = DIMENSIONES.map((dimension) => {
     const receta = recetaElegida(etapa5, dimension.clave, CATALOGO);
-    if (!receta) return `| ${dimension.titulo} | _sin elegir_ | — |`;
+    if (!receta) return `| ${dimension.titulo} | _sin elegir_ | |`;
     return `| ${dimension.titulo} | **${receta.nombre}** | ${receta.descripcion} |`;
   });
 
@@ -120,7 +120,7 @@ function seccionReglasEnLaBase(estado: EstadoProyecto): string {
   const restricciones = etapa2.entidades.flatMap((entidad) =>
     entidad.restricciones.map(
       (restriccion) =>
-        `**${entidad.nombre}** — no se puede repetir la combinación de ` +
+        `**${entidad.nombre}**: no se puede repetir la combinación de ` +
         `\`${restriccion.atributos.join("` + `")}\`` +
         `${restriccion.descripcion ? `. ${restriccion.descripcion}` : ""}`,
     ),
@@ -129,7 +129,7 @@ function seccionReglasEnLaBase(estado: EstadoProyecto): string {
   const unicos = etapa2.entidades.flatMap((entidad) =>
     entidad.atributos
       .filter((atributo) => atributo.unico)
-      .map((atributo) => `**${entidad.nombre}.${atributo.nombre}** — no se repite.`),
+      .map((atributo) => `**${entidad.nombre}.${atributo.nombre}**: no se repite.`),
   );
 
   const todas = [...restricciones, ...unicos];

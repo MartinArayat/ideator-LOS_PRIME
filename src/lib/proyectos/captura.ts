@@ -49,7 +49,7 @@ const NO_RESPUESTAS = [
  *
  * Se revisa parte por parte porque la gente las encadena: "no sé, después lo
  * vemos" son dos no respuestas seguidas. Basta con que una parte aporte algo
- * —"no sé, pero son 4 zonas"— para que la respuesta cuente.
+ * ("no sé, pero son 4 zonas") para que la respuesta cuente.
  */
 export function esNoRespuesta(texto: string): boolean {
   const partes = normalizar(texto)

@@ -45,7 +45,7 @@ export default async function ProyectosPage() {
           <h1 className="text-4xl font-semibold tracking-tight">Tus proyectos</h1>
           <p className="max-w-lg text-sm text-[var(--texto-suave)]">
             Cada proyecto recorre cinco etapas y termina en dos documentos listos para
-            que otra persona —o una IA— construya el producto.
+            que otra persona, o una IA, construya el producto.
           </p>
         </div>
 

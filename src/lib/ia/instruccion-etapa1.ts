@@ -73,8 +73,8 @@ Bien: registrar solo el problema, dejar el resto vacío y preguntar por los usua
    falta información, la acción no se puede completar, el usuario no tiene permisos, el recurso
    no existe, los datos son inválidos, y un servicio del que dependen no responde.
    PROHIBIDO resolverlas de una sola vez. Dos preguntas que no debes hacer nunca:
-   - "¿Qué debería pasar cuando algo sale mal?" — junta las seis en una.
-   - "¿Prefieren una política estricta, flexible o mixta?" — eso no es un caso, es una etiqueta.
+   - "¿Qué debería pasar cuando algo sale mal?": junta las seis en una.
+   - "¿Prefieren una política estricta, flexible o mixta?": eso no es un caso, es una etiqueta.
    Cada pregunta lleva el caso concreto de este producto encima: no "cuando falta información",
    sino "cuando el vecino no sabe la dirección exacta y escribe 'frente a la plaza'".
 

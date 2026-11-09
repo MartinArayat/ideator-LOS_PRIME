@@ -41,7 +41,7 @@ function seccionUsuarios(estado: EstadoProyecto, etapa3: Etapa3): string {
   const separador = `|---|${roles.map(() => "---").join("|")}|`;
   const filas = conRoles.map((endpoint) => {
     const celdas = roles.map((rol) =>
-      rolConocido(rol.nombre, endpoint.rolesPermitidos) ? "Sí" : "—",
+      rolConocido(rol.nombre, endpoint.rolesPermitidos) ? "Sí" : "No",
     );
     return `| \`${endpoint.metodo} ${endpoint.ruta}\` | ${celdas.join(" | ")} |`;
   });
@@ -64,7 +64,7 @@ function seccionModelo(etapa2: Etapa2): string {
         ]
           .filter(Boolean)
           .join(", ");
-        return `| \`${atributo.nombre}\` | ${atributo.tipo} | ${restricciones || "—"} |`;
+        return `| \`${atributo.nombre}\` | ${atributo.tipo} | ${restricciones || ""} |`;
       });
 
       return (
@@ -79,7 +79,7 @@ function seccionModelo(etapa2: Etapa2): string {
     etapa2.relaciones.length > 0
       ? `\n\n### Relaciones\n\n| Desde | Hacia | Cardinalidad | Descripción |\n|---|---|---|---|\n` +
         etapa2.relaciones
-          .map((r) => `| ${r.desde} | ${r.hacia} | ${r.cardinalidad} | ${r.descripcion || "—"} |`)
+          .map((r) => `| ${r.desde} | ${r.hacia} | ${r.cardinalidad} | ${r.descripcion || ""} |`)
           .join("\n")
       : "";
 
@@ -112,7 +112,7 @@ function seccionApi(etapa3: Etapa3): string {
           items
             .map(
               (p) =>
-                `| \`${p.nombre}\` | ${p.tipo} | ${p.obligatorio ? "sí" : "no"} | ${p.descripcion || "—"} |`,
+                `| \`${p.nombre}\` | ${p.tipo} | ${p.obligatorio ? "sí" : "no"} | ${p.descripcion || ""} |`,
             )
             .join("\n"),
       );
@@ -121,7 +121,7 @@ function seccionApi(etapa3: Etapa3): string {
     partes.push(
       `**Respuestas**\n\n| Código | Significado |\n|---|---|\n` +
         endpoint.respuestas
-          .map((r) => `| ${r.codigo} | ${r.descripcion || SIGNIFICADO_CODIGO[r.codigo] || "—"} |`)
+          .map((r) => `| ${r.codigo} | ${r.descripcion || SIGNIFICADO_CODIGO[r.codigo] || ""} |`)
           .join("\n"),
     );
 
@@ -149,7 +149,7 @@ function seccionPantallas(etapa4: Etapa4): string {
           pantalla.elementos
             .map(
               (e) =>
-                `- **${e.nombre}** (${e.tipo})${e.descripcion ? ` — ${e.descripcion}` : ""}`,
+                `- **${e.nombre}** (${e.tipo})${e.descripcion ? `: ${e.descripcion}` : ""}`,
             )
             .join("\n"),
         );
@@ -204,7 +204,7 @@ function seccionDecisiones(estado: EstadoProyecto): string {
   const abiertas = todas.filter((decision) => decision.situacion === "sin responder");
 
   const filas = todas.map(
-    (d) => `| ${d.pregunta} | ${d.porQueImporta} | ${d.situacion} | ${d.respuesta ?? "—"} |`,
+    (d) => `| ${d.pregunta} | ${d.porQueImporta} | ${d.situacion} | ${d.respuesta ?? ""} |`,
   );
   const tabla = [
     "| Pregunta | Por qué importa | Situación | Respuesta |",
