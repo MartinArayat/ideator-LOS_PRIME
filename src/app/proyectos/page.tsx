@@ -26,9 +26,22 @@ export default async function ProyectosPage() {
 
   return (
     <>
-      <header className="vidrio-barra sticky top-0 z-10">
-        <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-6 py-4">
-          <span className="text-sm font-medium tracking-[0.2em] uppercase">Ideator</span>
+      <header className="vidrio-barra sticky top-0 z-20">
+        <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-6 py-3">
+          <div className="flex items-center gap-3">
+            {/* La marca: cinco trazos, uno por etapa, del tenue al claro. */}
+            <span aria-hidden className="flex items-end gap-[3px]">
+              {[0.3, 0.45, 0.6, 0.78, 1].map((opacidad) => (
+                <span
+                  key={opacidad}
+                  className="w-[3px] rounded-full bg-[var(--alabastro)]"
+                  style={{ height: `${8 + opacidad * 8}px`, opacity: opacidad }}
+                />
+              ))}
+            </span>
+            <span className="text-sm font-medium tracking-[0.22em] uppercase">Ideator</span>
+          </div>
+
           <div className="flex items-center gap-4">
             <span className="hidden text-xs text-[var(--texto-tenue)] sm:block">
               {user.email}

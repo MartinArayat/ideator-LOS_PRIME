@@ -14,6 +14,7 @@ import { AvanceEtapa1 } from "./avance";
 import { EliminarProyecto } from "./eliminar";
 import { Bloqueantes } from "./bloqueantes";
 import { Diagrama } from "./diagrama";
+import { Desplegable } from "./desplegable";
 import { Aprobar, EditorModelo, Proponer } from "./modelo-datos";
 import { avisosDelModelo, leerEtapa2, problemasDelModelo } from "@/lib/proyectos/etapa2";
 import { avisosDeLaApi, leerEtapa3, problemasDeLaApi } from "@/lib/proyectos/etapa3";
@@ -89,50 +90,57 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
 
   return (
     <>
-      <div className="vidrio-barra sticky top-0 z-10">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-3">
-          <Link
-            href="/proyectos"
-            className="text-sm text-[var(--texto-suave)] transition hover:text-[var(--texto)]"
-          >
-            ← Proyectos
-          </Link>
-          <span className="numero-etapa">{rol ?? "sin acceso"}</span>
+      <div className="vidrio-barra sticky top-0 z-20">
+        <div className="mx-auto w-full max-w-3xl px-6">
+          <div className="flex items-center justify-between gap-4 py-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <Link
+                href="/proyectos"
+                aria-label="Volver a proyectos"
+                className="shrink-0 text-xs tracking-[0.25em] uppercase text-[var(--texto-tenue)] transition hover:text-[var(--texto)]"
+              >
+                Ideator
+              </Link>
+              <span aria-hidden className="text-[var(--texto-tenue)]">/</span>
+              <span className="truncate text-sm font-medium">{proyecto.nombre}</span>
+            </div>
+            <span className="insignia shrink-0">{rol ?? "sin acceso"}</span>
+          </div>
+
+          {/* Navegación por etapas: el proyecto es largo y antes había que
+              recorrerlo entero con la rueda para llegar a la arquitectura. */}
+          <nav aria-label="Etapas" className="flex gap-1.5 overflow-x-auto pb-3">
+            {etapas.map((etapa, i) => (
+              <a
+                key={etapa.titulo}
+                href={`#etapa-${i + 1}`}
+                className={`insignia shrink-0 gap-2 normal-case tracking-normal transition hover:border-[color-mix(in_oklab,var(--alabastro)_50%,transparent)] hover:text-[var(--texto)] ${
+                  etapa.lista ? "insignia-logro" : ""
+                }`}
+              >
+                <span className="numero-etapa">{String(i + 1).padStart(2, "0")}</span>
+                {etapa.titulo}
+                {etapa.lista && <span aria-hidden>✓</span>}
+              </a>
+            ))}
+            <a
+              href="#revision"
+              className="insignia shrink-0 normal-case tracking-normal transition hover:border-[color-mix(in_oklab,var(--alabastro)_50%,transparent)] hover:text-[var(--texto)]"
+            >
+              Revisión final
+            </a>
+          </nav>
         </div>
       </div>
 
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-10">
-        <header className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-3xl font-semibold tracking-tight">{proyecto.nombre}</h1>
-            {proyecto.descripcion && (
-              <p className="text-sm text-[var(--texto-suave)]">{proyecto.descripcion}</p>
-            )}
-          </div>
-
-          {/* Riel de etapas: dónde estoy, de un vistazo. */}
-          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {etapas.map((etapa, i) => (
-              <li key={etapa.titulo} className="flex items-center gap-2">
-                <span
-                  className={`insignia ${etapa.lista ? "insignia-logro" : ""} normal-case tracking-normal`}
-                >
-                  <span className="numero-etapa">{String(i + 1).padStart(2, "0")}</span>
-                  {etapa.titulo}
-                </span>
-                {i < etapas.length - 1 && (
-                  <span aria-hidden className="text-[var(--texto-tenue)]">
-                    ·
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </header>
+        {proyecto.descripcion && (
+          <p className="max-w-xl text-[var(--texto-suave)]">{proyecto.descripcion}</p>
+        )}
 
       <Bloqueantes proyectoId={id} pendientes={pendientes} soloLectura={soloLectura} />
 
-      <section className="vidrio flex flex-col gap-4 p-6">
+      <section id="etapa-1" className="vidrio flex scroll-mt-36 flex-col gap-4 p-6">
         <h2 className="font-medium">Etapa 1 · Definición del producto</h2>
         <AvanceEtapa1
           proyectoId={id}
@@ -146,7 +154,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         />
       </section>
 
-      <section className="vidrio flex flex-col gap-4 p-6">
+      <section id="etapa-2" className="vidrio flex scroll-mt-36 flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 2 · Modelo de datos</h2>
           {etapa2.aprobado &&
@@ -170,7 +178,14 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
           <p className="text-sm text-[var(--texto-suave)]">{etapa2.explicacion}</p>
         )}
 
-        <Diagrama etapa2={etapa2} />
+        {hayModelo && (
+          <Desplegable
+            titulo="Entidades y relaciones"
+            cuantos={`${etapa2.entidades.length} entidades · ${etapa2.relaciones.length} relaciones`}
+          >
+            <Diagrama etapa2={etapa2} />
+          </Desplegable>
+        )}
 
         {problemas.length > 0 && (
           <div className="rounded-lg border border-amber-400 bg-amber-50 p-3 dark:bg-amber-950/30">
@@ -216,7 +231,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section className="vidrio flex flex-col gap-4 p-6">
+      <section id="etapa-3" className="vidrio flex scroll-mt-36 flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 3 · Backend y API</h2>
           {etapa3.aprobado && problemasApi.length === 0 && (
@@ -231,7 +246,11 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
           </p>
         )}
 
-        <Endpoints etapa3={etapa3} />
+        {hayApi && (
+          <Desplegable titulo="Endpoints" cuantos={`${etapa3.endpoints.length} en total`}>
+            <Endpoints etapa3={etapa3} />
+          </Desplegable>
+        )}
 
         {problemasApi.length > 0 && (
           <div className="rounded-lg border border-amber-400 bg-amber-50 p-3 dark:bg-amber-950/30">
@@ -270,7 +289,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section className="vidrio flex flex-col gap-4 p-6">
+      <section id="etapa-4" className="vidrio flex scroll-mt-36 flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 4 · Frontend</h2>
           {etapa4.aprobado && problemasFrontend.length === 0 && (
@@ -284,7 +303,14 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
           </p>
         )}
 
-        <Pantallas etapa4={etapa4} />
+        {hayPantallas && (
+          <Desplegable
+            titulo="Pantallas y navegación"
+            cuantos={`${etapa4.pantallas.length} pantallas`}
+          >
+            <Pantallas etapa4={etapa4} />
+          </Desplegable>
+        )}
 
         {problemasFrontend.length > 0 && (
           <div className="rounded-lg border border-amber-400 bg-amber-50 p-3 dark:bg-amber-950/30">
@@ -309,7 +335,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section className="vidrio flex flex-col gap-4 p-6">
+      <section id="etapa-5" className="vidrio flex scroll-mt-36 flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 5 · Arquitectura</h2>
           {etapa5.aprobado && problemasArquitectura.length === 0 && (
@@ -325,7 +351,9 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
 
         {hayArquitectura && (
-          <Arquitectura proyectoId={id} etapa5={etapa5} soloLectura={soloLectura} />
+          <Desplegable titulo="Recetas por dimensión" cuantos="4 dimensiones">
+            <Arquitectura proyectoId={id} etapa5={etapa5} soloLectura={soloLectura} />
+          </Desplegable>
         )}
 
         {problemasArquitectura.length > 0 && (
@@ -365,7 +393,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section className="vidrio-alto flex items-center justify-between gap-4 p-6">
+      <section id="revision" className="vidrio-alto flex scroll-mt-36 items-center justify-between gap-4 p-6">
         <div>
           <h2 className="font-medium">Revisión final</h2>
           <p className="text-sm text-[var(--texto-suave)]">
