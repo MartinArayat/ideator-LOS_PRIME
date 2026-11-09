@@ -91,56 +91,62 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
   return (
     <>
       <div className="vidrio-barra sticky top-0 z-20">
-        <div className="mx-auto w-full max-w-3xl px-6">
-          <div className="flex items-center justify-between gap-4 py-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <Link
-                href="/proyectos"
-                aria-label="Volver a proyectos"
-                className="shrink-0 text-xs tracking-[0.25em] uppercase text-[var(--texto-tenue)] transition hover:text-[var(--texto)]"
-              >
-                Ideator
-              </Link>
-              <span aria-hidden className="text-[var(--texto-tenue)]">/</span>
-              <span className="truncate text-sm font-medium">{proyecto.nombre}</span>
-            </div>
-            <span className="insignia shrink-0">{rol ?? "sin acceso"}</span>
-          </div>
-
-          {/* Navegación por etapas: el proyecto es largo y antes había que
-              recorrerlo entero con la rueda para llegar a la arquitectura. */}
-          <nav aria-label="Etapas" className="flex gap-1.5 overflow-x-auto pb-3">
-            {etapas.map((etapa, i) => (
-              <a
-                key={etapa.titulo}
-                href={`#etapa-${i + 1}`}
-                className={`insignia shrink-0 gap-2 normal-case tracking-normal transition hover:border-[color-mix(in_oklab,var(--alabastro)_50%,transparent)] hover:text-[var(--texto)] ${
-                  etapa.lista ? "insignia-logro" : ""
-                }`}
-              >
-                <span className="numero-etapa">{String(i + 1).padStart(2, "0")}</span>
-                {etapa.titulo}
-                {etapa.lista && <span aria-hidden>✓</span>}
-              </a>
-            ))}
-            <a
-              href="#revision"
-              className="insignia shrink-0 normal-case tracking-normal transition hover:border-[color-mix(in_oklab,var(--alabastro)_50%,transparent)] hover:text-[var(--texto)]"
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-6 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link
+              href="/proyectos"
+              aria-label="Volver a proyectos"
+              className="shrink-0 text-xs tracking-[0.25em] uppercase text-[var(--texto-tenue)] transition hover:text-[var(--texto)]"
             >
-              Revisión final
-            </a>
-          </nav>
+              Ideator
+            </Link>
+            <span aria-hidden className="text-[var(--texto-tenue)]">/</span>
+            <span className="truncate text-sm font-medium">{proyecto.nombre}</span>
+          </div>
+          <span className="insignia shrink-0">{rol ?? "sin acceso"}</span>
         </div>
       </div>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-10">
+      <div className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+        {/* Menú al costado: la pantalla es larga y la barra de arriba, al ser
+            translúcida, tapaba el contenido cuando llevaba también las etapas. */}
+        <nav aria-label="Etapas" className="mb-6 lg:sticky lg:top-24 lg:mb-0 lg:self-start">
+          <ul className="flex gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+            {etapas.map((etapa, i) => (
+              <li key={etapa.titulo} className="shrink-0 lg:shrink">
+                <a
+                  href={`#etapa-${i + 1}`}
+                  className="flex items-center gap-2 rounded-[var(--radio-pastilla)] border border-[var(--vidrio-borde)] px-3 py-2 text-sm text-[var(--texto-suave)] transition hover:border-[color-mix(in_oklab,var(--alabastro)_45%,transparent)] hover:text-[var(--texto)] lg:rounded-[var(--radio-chico)] lg:border-transparent lg:hover:bg-[color-mix(in_oklab,var(--pizarra)_26%,transparent)]"
+                >
+                  <span className="numero-etapa">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="truncate">{etapa.titulo}</span>
+                  {etapa.lista && (
+                    <span aria-hidden className="ml-auto text-[var(--logro)]">
+                      ✓
+                    </span>
+                  )}
+                </a>
+              </li>
+            ))}
+            <li className="shrink-0 lg:shrink lg:pt-2">
+              <a
+                href="#revision"
+                className="flex items-center gap-2 rounded-[var(--radio-pastilla)] border border-[var(--vidrio-borde)] px-3 py-2 text-sm text-[var(--texto-suave)] transition hover:border-[color-mix(in_oklab,var(--alabastro)_45%,transparent)] hover:text-[var(--texto)] lg:rounded-[var(--radio-chico)] lg:border-t lg:border-r-0 lg:border-b-0 lg:border-l-0 lg:hover:bg-[color-mix(in_oklab,var(--pizarra)_26%,transparent)]"
+              >
+                Revisión final
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <main className="flex min-w-0 flex-col gap-8">
         {proyecto.descripcion && (
           <p className="max-w-xl text-[var(--texto-suave)]">{proyecto.descripcion}</p>
         )}
 
       <Bloqueantes proyectoId={id} pendientes={pendientes} soloLectura={soloLectura} />
 
-      <section id="etapa-1" className="vidrio flex scroll-mt-36 flex-col gap-4 p-6">
+      <section id="etapa-1" className="vidrio flex scroll-mt-24 flex-col gap-4 p-6">
         <h2 className="font-medium">Etapa 1 · Definición del producto</h2>
         <AvanceEtapa1
           proyectoId={id}
@@ -154,7 +160,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         />
       </section>
 
-      <section id="etapa-2" className="vidrio flex scroll-mt-36 flex-col gap-4 p-6">
+      <section id="etapa-2" className="vidrio flex scroll-mt-24 flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 2 · Modelo de datos</h2>
           {etapa2.aprobado &&
@@ -231,7 +237,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section id="etapa-3" className="vidrio flex scroll-mt-36 flex-col gap-4 p-6">
+      <section id="etapa-3" className="vidrio flex scroll-mt-24 flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 3 · Backend y API</h2>
           {etapa3.aprobado && problemasApi.length === 0 && (
@@ -289,7 +295,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section id="etapa-4" className="vidrio flex scroll-mt-36 flex-col gap-4 p-6">
+      <section id="etapa-4" className="vidrio flex scroll-mt-24 flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 4 · Frontend</h2>
           {etapa4.aprobado && problemasFrontend.length === 0 && (
@@ -335,7 +341,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section id="etapa-5" className="vidrio flex scroll-mt-36 flex-col gap-4 p-6">
+      <section id="etapa-5" className="vidrio flex scroll-mt-24 flex-col gap-4 p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-medium">Etapa 5 · Arquitectura</h2>
           {etapa5.aprobado && problemasArquitectura.length === 0 && (
@@ -393,7 +399,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
         )}
       </section>
 
-      <section id="revision" className="vidrio-alto flex scroll-mt-36 items-center justify-between gap-4 p-6">
+      <section id="revision" className="vidrio-alto flex scroll-mt-24 items-center justify-between gap-4 p-6">
         <div>
           <h2 className="font-medium">Revisión final</h2>
           <p className="text-sm text-[var(--texto-suave)]">
@@ -445,7 +451,8 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
           <EliminarProyecto proyectoId={id} nombre={proyecto.nombre} />
         </section>
       )}
-      </main>
+        </main>
+      </div>
     </>
   );
 }

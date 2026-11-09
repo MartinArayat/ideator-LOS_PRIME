@@ -52,6 +52,8 @@
 
 html {
   color-scheme: dark;
+  /* El menú lateral lleva a cada etapa: que el salto se vea. */
+  scroll-behavior: smooth;
   /* Todo el sistema está en rem, así que esto agranda la aplicación entera. */
   font-size: 17.5px;
 }
@@ -290,6 +292,10 @@ body {
 
 /* El desenfoque y los desplazamientos se apagan si el sistema lo pide. */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
