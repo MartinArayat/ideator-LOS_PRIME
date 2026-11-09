@@ -7,13 +7,14 @@ import { ErrorIA } from "@/lib/ia/proveedor";
 import { leerEstado, type EstadoProyecto } from "./estado";
 import { revisarProyecto } from "./revision";
 import { construirDocumentoProducto } from "./documento-producto";
+import { construirDocumentoArquitectura } from "./documento-arquitectura";
 import { obtenerMiRol, registrarCambio } from "./consultas";
 import { ACCIONES } from "./tipos";
 
 export type EstadoDocumentos = { error: string | null; mensaje?: string };
 
 /**
- * Genera el documento de especificación del producto.
+ * Genera los dos documentos finales: producto y arquitectura.
  *
  * Solo se permite cuando la revisión final no encuentra pendientes: el enunciado
  * exige comprobar que no queden decisiones críticas ni contradicciones antes de
@@ -64,12 +65,13 @@ export async function generarDocumentos(
   }
 
   const documento = construirDocumentoProducto(proyecto.nombre, estado, resumen);
+  const arquitectura = construirDocumentoArquitectura(proyecto.nombre, estado);
 
   const nuevoEstado: EstadoProyecto = {
     ...estado,
     documentos: {
       producto: documento,
-      arquitectura: estado.documentos?.arquitectura ?? "",
+      arquitectura,
       generadoEn: new Date().toISOString(),
     },
   };

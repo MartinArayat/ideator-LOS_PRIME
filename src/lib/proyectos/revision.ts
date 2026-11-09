@@ -3,6 +3,8 @@ import { etapa1Terminada, seccionesFaltantes } from "./cobertura";
 import { leerEtapa2, problemasDelModelo } from "./etapa2";
 import { leerEtapa3, problemasDeLaApi } from "./etapa3";
 import { leerEtapa4, problemasDelFrontend } from "./etapa4";
+import { leerEtapa5, problemasDeLaArquitectura } from "./etapa5";
+import { CATALOGO } from "./catalogo-arquitectura";
 import { buscarContradicciones } from "./contradicciones";
 
 /**
@@ -38,6 +40,7 @@ export function revisarProyecto(estado: EstadoProyecto): Revision {
   const etapa2 = leerEtapa2(estado.etapa2);
   const etapa3 = leerEtapa3(estado.etapa3);
   const etapa4 = leerEtapa4(estado.etapa4);
+  const etapa5 = leerEtapa5(estado.etapa5);
   const entidades = etapa2.entidades.map((entidad) => entidad.nombre);
   const roles = estado.etapa1.tiposDeUsuario.map((usuario) => usuario.nombre);
 
@@ -63,6 +66,12 @@ export function revisarProyecto(estado: EstadoProyecto): Revision {
     ["Etapa 2", etapa2.entidades.length > 0, problemasDelModelo(etapa2), etapa2.aprobado],
     ["Etapa 3", etapa3.endpoints.length > 0, problemasDeLaApi(etapa3, entidades), etapa3.aprobado],
     ["Etapa 4", etapa4.pantallas.length > 0, problemasDelFrontend(etapa4, etapa3, roles), etapa4.aprobado],
+    [
+      "Etapa 5",
+      Object.values(etapa5.seleccion).some(Boolean),
+      problemasDeLaArquitectura(etapa5, CATALOGO),
+      etapa5.aprobado,
+    ],
   ];
 
   for (const [titulo, existe, problemas, aprobada] of porEtapa) {
@@ -77,13 +86,6 @@ export function revisarProyecto(estado: EstadoProyecto): Revision {
       hallazgos.push({ origen: titulo, texto: "Está generada pero sin aprobar.", bloquea: true });
     }
   }
-
-  // La etapa 5 todavía no está implementada, así que solo se informa.
-  hallazgos.push({
-    origen: "Etapa 5",
-    texto: "La arquitectura aún no está definida.",
-    bloquea: false,
-  });
 
   for (const contradiccion of buscarContradicciones(estado.etapa1, etapa2, etapa3, etapa4)) {
     hallazgos.push({
