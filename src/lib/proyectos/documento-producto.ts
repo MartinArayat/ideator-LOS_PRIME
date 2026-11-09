@@ -246,6 +246,11 @@ export function construirDocumentoProducto(
 
 > Documento generado por Ideator el ${hoy}. Contiene toda la información necesaria
 > para implementar el producto sin recurrir a conversaciones previas.
+>
+> **Generado con inteligencia artificial.** Las preguntas de la entrevista y las
+> propuestas de cada etapa las produjo un modelo de lenguaje, y el equipo las
+> revisó y aprobó. Puede contener errores: lo marcado como *Pendiente* no está
+> decidido, y nada de lo que sigue debe implementarse sin leerlo.
 
 ## 1. Resumen ejecutivo
 

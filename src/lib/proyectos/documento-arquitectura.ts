@@ -174,6 +174,12 @@ export function construirDocumentoArquitectura(
     "compone de una receta por dimensión, y cada elección se justifica con este",
     "producto en particular.",
     "",
+    "> **Generado con inteligencia artificial.** Las recetas salen de un catálogo fijo,",
+    "> pero la elección y las justificaciones las escribió un modelo de lenguaje a",
+    "> partir de lo definido en las etapas anteriores.",
+    ">",
+    "> Puede contener errores: revísalo antes de construir sobre él.",
+    "",
     etapa5.aprobado
       ? "_Arquitectura aprobada por el equipo._"
       : "_Arquitectura todavía no aprobada por el equipo._",
