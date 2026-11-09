@@ -96,7 +96,8 @@ describe("construirDocumentoProducto", () => {
 
   it("construye la matriz de permisos cruzando roles con endpoints", () => {
     expect(documento).toContain("### Matriz de permisos");
-    expect(documento).toContain("| `POST /horas` | — | Sí |");
+    // Decia "—" cuando el rol no puede; ahora lo dice con palabras.
+    expect(documento).toContain("| `POST /horas` | No | Sí |");
   });
 
   it("advierte que lo excluido del MVP no debe implementarse", () => {
