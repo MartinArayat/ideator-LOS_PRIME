@@ -18,7 +18,7 @@ export function Invitar({ proyectoId }: { proyectoId: string }) {
             name="email"
             type="email"
             required
-            placeholder="correo@alumnos.uai.cl"
+            placeholder="nombre@correo.com"
             className="campo w-full"
           />
         </label>
