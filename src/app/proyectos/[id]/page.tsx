@@ -67,7 +67,11 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
     : [];
   const avisosArquitectura = hayArquitectura ? avisosDeLaArquitectura(etapa5, CATALOGO) : [];
   const problemasApi = hayApi
-    ? problemasDeLaApi(etapa3, etapa2.entidades.map((entidad) => entidad.nombre))
+    ? problemasDeLaApi(
+        etapa3,
+        etapa2.entidades.map((entidad) => entidad.nombre),
+        estado.etapa1.tiposDeUsuario.map((usuario) => usuario.nombre),
+      )
     : [];
 
   const etapa4 = leerEtapa4(estado.etapa4);

@@ -229,3 +229,44 @@ describe("avisosDeLaApi", () => {
     expect(apiAprobable(etapa3, [])).toBe(true);
   });
 });
+
+describe("el 403 y los endpoints abiertos a todos", () => {
+  const ROLES = ["Vecino", "Operador", "Jefe de zona", "Director"];
+
+  const conRoles = (rolesPermitidos: string[]) =>
+    leerEtapa3({
+      endpoints: [
+        {
+          metodo: "POST",
+          ruta: "/auth/logout",
+          operacion: "Cerrar sesión",
+          requiereAutenticacion: true,
+          rolesPermitidos,
+          respuestas: [
+            { codigo: 200, descripcion: "Sesión cerrada" },
+            { codigo: 401, descripcion: "Sin sesión" },
+          ],
+        },
+      ],
+    });
+
+  it("no exige el 403 cuando el endpoint acepta a todos los roles", () => {
+    // Caso real: el cierre de sesión nombraba los cuatro roles y la app pedía
+    // un 403 que no tiene a quién negarle el paso.
+    expect(problemasDeLaApi(conRoles(ROLES), [], ROLES)).toEqual([]);
+    expect(apiAprobable(conRoles(ROLES), [], ROLES)).toBe(true);
+  });
+
+  it("sigue exigiéndolo cuando de verdad restringe", () => {
+    expect(problemasDeLaApi(conRoles(["Jefe de zona"]), [], ROLES)).toContainEqual(
+      expect.stringContaining("403"),
+    );
+  });
+
+  it("reconoce el mismo rol nombrado distinto entre etapas", () => {
+    // La etapa 1 dijo "Jefe de zona" y la API escribió "Jefe".
+    const permitidos = ["Vecino", "Operador", "Jefe", "Director"];
+
+    expect(problemasDeLaApi(conRoles(permitidos), [], ROLES)).toEqual([]);
+  });
+});

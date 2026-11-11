@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizar } from "./texto";
+import { rolConocido } from "./roles";
 
 /**
  * Etapa 3: especificación del backend.
@@ -101,7 +102,27 @@ export function entidadesDelEndpoint(entidad: string | null): string[] {
     .filter((parte) => !NO_SON_ENTIDADES.includes(normalizar(parte)));
 }
 
-export function problemasDeLaApi(etapa3: Etapa3, entidades: string[]): string[] {
+/**
+ * Un endpoint que acepta a todos los roles no está restringiendo nada.
+ *
+ * A la instrucción se le pide que, cuando cualquiera con sesión pueda llamar
+ * un endpoint, lo diga nombrando todos los roles en vez de dejar la lista
+ * vacía. Exigirle después el 403 por "restringir por rol" se contradice con
+ * eso: en un cierre de sesión no hay ningún autenticado a quien negarle el
+ * paso. Es lo que dejó la API del caso municipal sin poder aprobarse.
+ */
+function restringePorRol(permitidos: string[], rolesDelProyecto: string[]): boolean {
+  if (permitidos.length === 0) return false;
+  if (rolesDelProyecto.length === 0) return true;
+
+  return !rolesDelProyecto.every((rol) => rolConocido(rol, permitidos));
+}
+
+export function problemasDeLaApi(
+  etapa3: Etapa3,
+  entidades: string[],
+  rolesDelProyecto: string[] = [],
+): string[] {
   const problemas: string[] = [];
 
   if (etapa3.endpoints.length === 0) {
@@ -145,7 +166,7 @@ export function problemasDeLaApi(etapa3: Etapa3, entidades: string[]): string[] 
       problemas.push(`«${clave}» requiere sesión pero no documenta el 401.`);
     }
 
-    if (endpoint.rolesPermitidos.length > 0 && !codigos.includes(403)) {
+    if (restringePorRol(endpoint.rolesPermitidos, rolesDelProyecto) && !codigos.includes(403)) {
       problemas.push(
         `«${clave}» restringe por rol pero no documenta el 403, que es distinto del 401.`,
       );
@@ -185,6 +206,10 @@ export function avisosDeLaApi(etapa3: Etapa3): string[] {
   ];
 }
 
-export function apiAprobable(etapa3: Etapa3, entidades: string[]): boolean {
-  return problemasDeLaApi(etapa3, entidades).length === 0;
+export function apiAprobable(
+  etapa3: Etapa3,
+  entidades: string[],
+  rolesDelProyecto: string[] = [],
+): boolean {
+  return problemasDeLaApi(etapa3, entidades, rolesDelProyecto).length === 0;
 }
