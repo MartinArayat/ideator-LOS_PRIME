@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { leerEtapa2 } from "./etapa2";
 import { leerEtapa3 } from "./etapa3";
 import { endpointsDelModelo } from "./etapa3-crud";
-import { frontendAprobable, leerEtapa4, problemasDelFrontend } from "./etapa4";
+import {
+  avisosDelFrontend,
+  frontendAprobable,
+  leerEtapa4,
+  problemasDelFrontend,
+} from "./etapa4";
 import {
   combinarPantallas,
   mereceInterfazPropia,
@@ -90,13 +95,15 @@ describe("problemasDelFrontend", () => {
     );
   });
 
-  it("avisa cuando un endpoint no lo usa ninguna pantalla", () => {
+  it("avisa de los endpoints sin pantalla, sin impedir aprobar", () => {
+    // Puede estar bien: el CRUD de un catálogo que nadie administra todavía.
     const etapa4 = completa();
     etapa4.pantallas[1].endpoints = [];
 
-    expect(problemasDelFrontend(etapa4, api, [])).toContainEqual(
-      expect.stringContaining("no lo usa ninguna pantalla"),
+    expect(avisosDelFrontend(etapa4, api)).toContainEqual(
+      expect.stringContaining("no los usa ninguna pantalla"),
     );
+    expect(frontendAprobable(etapa4, api, [])).toBe(true);
   });
 
   it("detecta un rol que no es un tipo de usuario definido", () => {

@@ -28,7 +28,7 @@ import { CATALOGO } from "@/lib/proyectos/catalogo-arquitectura";
 import { Arquitectura, AprobarArquitectura, Recomendar } from "./arquitectura";
 import { Endpoints } from "./endpoints";
 import { AprobarApi, GenerarApi } from "./api-acciones";
-import { leerEtapa4, problemasDelFrontend } from "@/lib/proyectos/etapa4";
+import { avisosDelFrontend, leerEtapa4, problemasDelFrontend } from "@/lib/proyectos/etapa4";
 import { Pantallas } from "./pantallas";
 import { AprobarPantallas, GenerarPantallas } from "./pantallas-acciones";
 import { etapa1Terminada } from "@/lib/proyectos/cobertura";
@@ -77,6 +77,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
 
   const etapa4 = leerEtapa4(estado.etapa4);
   const hayPantallas = etapa4.pantallas.length > 0;
+  const avisosFrontend = hayPantallas ? avisosDelFrontend(etapa4, etapa3) : [];
   const problemasFrontend = hayPantallas
     ? problemasDelFrontend(
         etapa4,
@@ -331,6 +332,19 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
             <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm text-amber-800 dark:text-amber-300">
               {problemasFrontend.map((problema) => (
                 <li key={problema}>{problema}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {avisosFrontend.length > 0 && (
+          <div className="caja-aviso">
+            <h3 className="text-sm font-medium text-[var(--texto)]">
+              Para revisar ({avisosFrontend.length})
+            </h3>
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-sm">
+              {avisosFrontend.map((aviso) => (
+                <li key={aviso}>{aviso}</li>
               ))}
             </ul>
           </div>

@@ -9,13 +9,36 @@
  * al otro. Un rol inventado como "Administrador" sigue sin coincidir con nada.
  */
 
+/**
+ * Deja una palabra en singular, a lo bruto pero suficiente para nombres de rol.
+ * "Vecinos" y "Vecino" son el mismo rol, y tratarlos como distintos dejaba la
+ * etapa 4 sin poder aprobarse porque el rol "no estaba definido".
+ */
+/** Consonantes con las que termina una palabra que hace el plural en "-es". */
+const TERMINA_EN_ES = ["r", "n", "l", "d", "z", "j"];
+
+function singular(palabra: string): string {
+  if (palabra.length < 4 || !palabra.endsWith("s")) return palabra;
+
+  // "operadores" quita "es" y queda "operador"; "jefes" quita solo la "s".
+  if (palabra.endsWith("es")) {
+    const sinEs = palabra.slice(0, -2);
+    if (TERMINA_EN_ES.includes(sinEs.slice(-1))) return sinEs;
+  }
+
+  return palabra.slice(0, -1);
+}
+
 export function normalizarRol(nombre: string): string {
   return nombre
     .trim()
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/\s+/g, " ");
+    .replace(/\s+/g, " ")
+    .split(" ")
+    .map(singular)
+    .join(" ");
 }
 
 export function mismoRol(uno: string, otro: string): boolean {

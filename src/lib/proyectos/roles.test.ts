@@ -44,3 +44,17 @@ describe("rolConocido", () => {
     expect(rolConocido("Administrador", definidos)).toBe(false);
   });
 });
+
+describe("rol en plural", () => {
+  it("reconoce el mismo rol en singular y en plural", () => {
+    // La etapa 1 definió "Vecinos" y la pantalla dice "Vecino": es el mismo.
+    expect(mismoRol("Vecinos", "Vecino")).toBe(true);
+    expect(mismoRol("Jefes de zona", "Jefe de zona")).toBe(true);
+    expect(mismoRol("Operadores", "Operador")).toBe(true);
+  });
+
+  it("no confunde roles distintos", () => {
+    expect(mismoRol("Vecino", "Director")).toBe(false);
+    expect(mismoRol("Jefe de zona", "Administrador")).toBe(false);
+  });
+});

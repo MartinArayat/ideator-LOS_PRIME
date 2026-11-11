@@ -61,6 +61,30 @@ export function clavesDeEndpoints(etapa3: Etapa3): string[] {
  * interfaz no ofrezca lo que el backend no tiene, y que ninguna operación del
  * backend quede sin pantalla.
  */
+/**
+ * Avisos del frontend: no impiden aprobar.
+ *
+ * Un endpoint sin pantalla es un hueco de cobertura, no algo que impida
+ * construir la interfaz, y muchas veces es correcto: el CRUD de un catálogo
+ * que nadie administra todavía, o el login, que la pantalla de sesión usa sin
+ * declararlo. Con 64 endpoints esto dejaba la etapa bloqueada por quince
+ * avisos de los cuales ninguno era un error.
+ */
+export function avisosDelFrontend(etapa4: Etapa4, etapa3: Etapa3): string[] {
+  if (etapa4.pantallas.length === 0) return [];
+
+  const usados = new Set(etapa4.pantallas.flatMap((pantalla) => pantalla.endpoints));
+  const huerfanos = clavesDeEndpoints(etapa3).filter((clave) => !usados.has(clave));
+
+  if (huerfanos.length === 0) return [];
+
+  return [
+    `${huerfanos.length} endpoints no los usa ninguna pantalla ` +
+      `(por ejemplo ${huerfanos.slice(0, 3).join(", ")}). Puede estar bien, pero conviene ` +
+      `mirar si falta una pantalla o sobra un endpoint.`,
+  ];
+}
+
 export function problemasDelFrontend(
   etapa4: Etapa4,
   etapa3: Etapa3,
@@ -100,12 +124,6 @@ export function problemasDelFrontend(
           `«${pantalla.nombre}» la ve el rol «${rol}», que no es un tipo de usuario definido.`,
         );
       }
-    }
-  }
-
-  for (const clave of disponibles) {
-    if (!usados.has(clave)) {
-      problemas.push(`«${clave}» no lo usa ninguna pantalla.`);
     }
   }
 
