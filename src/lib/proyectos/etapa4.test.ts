@@ -153,7 +153,7 @@ describe("navegación entre roles", () => {
   const conPantallas = (pantallas: unknown[], navegacion: unknown[]) =>
     leerEtapa4({ pantallas, navegacion });
 
-  it("detecta una transición hacia una pantalla que el rol no puede ver", () => {
+  it("avisa de una transición hacia una pantalla que el rol no puede ver", () => {
     // El caso real: "Mis solicitudes - Vecino" llevaba a la vista del funcionario.
     const etapa4 = conPantallas(
       [
@@ -163,7 +163,10 @@ describe("navegación entre roles", () => {
       [{ desde: "Mis solicitudes", hacia: "Detalle de tarea", accion: "Abrir" }],
     );
 
-    expect(problemasDelFrontend(etapa4, leerEtapa3({}), [])).toContainEqual(
+    // Avisa y no bloquea: a veces es un callejón sin salida y a veces es un
+    // traspaso de trabajo entre personas, y desde fuera no se distinguen.
+    expect(frontendAprobable(etapa4, leerEtapa3({}), [])).toBe(true);
+    expect(avisosDelFrontend(etapa4, leerEtapa3({}))).toContainEqual(
       expect.stringContaining("que ese rol no puede ver"),
     );
   });

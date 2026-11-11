@@ -158,14 +158,6 @@ export function problemasDeLaApi(etapa3: Etapa3, entidades: string[]): string[] 
       problemas.push(`«${clave}» no documenta ninguna respuesta exitosa.`);
     }
 
-    if (endpoint.requiereAutenticacion && !codigos.includes(401)) {
-      problemas.push(`«${clave}» requiere sesión pero no documenta el 401.`);
-    }
-
-    // Las rutas con parámetro pueden recibir un identificador que no existe.
-    if (endpoint.ruta.includes("{") && !codigos.includes(404)) {
-      problemas.push(`«${clave}» recibe un identificador pero no documenta el 404.`);
-    }
   }
 
   return problemas;
@@ -197,9 +189,39 @@ export function avisosDeLaApi(etapa3: Etapa3, rolesDelProyecto: string[] = []): 
     );
   }
 
-  // Falta el 403: es un hueco de la documentación, no algo que impida
-  // construir la API. Bloqueaba, y dejó sin aprobar una especificación
-  // correcta porque el cierre de sesión aceptaba a todos los roles.
+  // Códigos sin documentar. Ninguno impide construir la API: son huecos de la
+  // especificación, y con 64 endpoints basta uno olvidado para dejar la etapa
+  // entera sin poder aprobarse.
+  const resume = (lista: Endpoint[], texto: string) => {
+    if (lista.length === 0) return;
+    const ejemplos = lista
+      .slice(0, 3)
+      .map((endpoint) => `${endpoint.metodo} ${endpoint.ruta}`)
+      .join(", ");
+    avisos.push(`${lista.length} ${texto} (por ejemplo ${ejemplos}).`);
+  };
+
+  resume(
+    etapa3.endpoints.filter(
+      (endpoint) =>
+        endpoint.requiereAutenticacion &&
+        !endpoint.respuestas.some((respuesta) => respuesta.codigo === 401),
+    ),
+    "endpoints piden sesión y no documentan el 401",
+  );
+
+  resume(
+    etapa3.endpoints.filter(
+      (endpoint) =>
+        endpoint.ruta.includes("{") &&
+        !endpoint.respuestas.some((respuesta) => respuesta.codigo === 404),
+    ),
+    "endpoints reciben un identificador y no documentan el 404",
+  );
+
+  // Falta el 403: mismo caso. Bloqueaba, y dejó sin aprobar una
+  // especificación correcta porque el cierre de sesión aceptaba a todos los
+  // roles del proyecto.
   const sin403 = etapa3.endpoints.filter(
     (endpoint) =>
       restringePorRol(endpoint.rolesPermitidos, rolesDelProyecto) &&

@@ -87,7 +87,7 @@ describe("problemasDeLaApi", () => {
     expect(apiAprobable(etapa3, entidades)).toBe(true);
   });
 
-  it("detecta que falta el 401 en un endpoint que exige sesión", () => {
+  it("avisa del 401 que falta, sin impedir aprobar", () => {
     const etapa3 = leerEtapa3({
       endpoints: [
         {
@@ -99,9 +99,8 @@ describe("problemasDeLaApi", () => {
       ],
     });
 
-    expect(problemasDeLaApi(etapa3, entidades)).toContainEqual(
-      expect.stringContaining("no documenta el 401"),
-    );
+    expect(avisosDeLaApi(etapa3)).toContainEqual(expect.stringContaining("401"));
+    expect(apiAprobable(etapa3, entidades)).toBe(true);
   });
 
   it("avisa del 403 que falta, sin impedir aprobar", () => {

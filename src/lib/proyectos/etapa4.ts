@@ -73,16 +73,22 @@ export function clavesDeEndpoints(etapa3: Etapa3): string[] {
 export function avisosDelFrontend(etapa4: Etapa4, etapa3: Etapa3): string[] {
   if (etapa4.pantallas.length === 0) return [];
 
+  const avisos: string[] = [];
+
   const usados = new Set(etapa4.pantallas.flatMap((pantalla) => pantalla.endpoints));
   const huerfanos = clavesDeEndpoints(etapa3).filter((clave) => !usados.has(clave));
 
-  if (huerfanos.length === 0) return [];
+  if (huerfanos.length > 0) {
+    avisos.push(
+      `${huerfanos.length} endpoints no los usa ninguna pantalla ` +
+        `(por ejemplo ${huerfanos.slice(0, 3).join(", ")}). Puede estar bien, pero conviene ` +
+        `mirar si falta una pantalla o sobra un endpoint.`,
+    );
+  }
 
-  return [
-    `${huerfanos.length} endpoints no los usa ninguna pantalla ` +
-      `(por ejemplo ${huerfanos.slice(0, 3).join(", ")}). Puede estar bien, pero conviene ` +
-      `mirar si falta una pantalla o sobra un endpoint.`,
-  ];
+  avisos.push(...navegacionEntreRoles(etapa4));
+
+  return avisos;
 }
 
 export function problemasDelFrontend(
@@ -135,8 +141,6 @@ export function problemasDelFrontend(
     }
   }
 
-  problemas.push(...navegacionEntreRoles(etapa4));
-
   return problemas;
 }
 
@@ -154,6 +158,16 @@ export function frontendAprobable(
  * Es un error fácil de cometer y difícil de notar: una pantalla de vecino que
  * lleva a la vista operativa del funcionario. Implementado tal cual, sería una
  * fuga de permisos.
+ */
+/**
+ * Pasos que llevan a una pantalla que el rol de origen no puede ver.
+ *
+ * A veces es un callejón sin salida de verdad, y a veces el modelo está
+ * describiendo un traspaso entre personas: el operador pide el cierre y eso
+ * aparece en la bandeja del jefe de zona. Nadie navega ahí, el trabajo pasa
+ * de manos. Como no se distinguen desde fuera, avisa en vez de bloquear:
+ * bloqueando, regenerar cambiaba un caso por otro equivalente sin salir
+ * nunca del problema.
  */
 function navegacionEntreRoles(etapa4: Etapa4): string[] {
   const porNombre = new Map(etapa4.pantallas.map((pantalla) => [pantalla.nombre, pantalla]));
