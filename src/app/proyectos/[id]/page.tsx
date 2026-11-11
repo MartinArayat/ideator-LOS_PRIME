@@ -59,7 +59,12 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
 
   const etapa3 = leerEtapa3(estado.etapa3);
   const hayApi = etapa3.endpoints.length > 0;
-  const avisosApi = hayApi ? avisosDeLaApi(etapa3) : [];
+  const avisosApi = hayApi
+    ? avisosDeLaApi(
+        etapa3,
+        estado.etapa1.tiposDeUsuario.map((usuario) => usuario.nombre),
+      )
+    : [];
   const etapa5 = leerEtapa5(estado.etapa5);
   const hayArquitectura = Object.values(etapa5.seleccion).some(Boolean);
   const problemasArquitectura = hayArquitectura
@@ -67,11 +72,7 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
     : [];
   const avisosArquitectura = hayArquitectura ? avisosDeLaArquitectura(etapa5, CATALOGO) : [];
   const problemasApi = hayApi
-    ? problemasDeLaApi(
-        etapa3,
-        etapa2.entidades.map((entidad) => entidad.nombre),
-        estado.etapa1.tiposDeUsuario.map((usuario) => usuario.nombre),
-      )
+    ? problemasDeLaApi(etapa3, etapa2.entidades.map((entidad) => entidad.nombre))
     : [];
 
   const etapa4 = leerEtapa4(estado.etapa4);

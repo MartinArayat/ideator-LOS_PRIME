@@ -104,7 +104,7 @@ describe("problemasDeLaApi", () => {
     );
   });
 
-  it("exige el 403 cuando el endpoint restringe por rol", () => {
+  it("avisa del 403 que falta, sin impedir aprobar", () => {
     const etapa3 = leerEtapa3({
       endpoints: [
         {
@@ -116,9 +116,9 @@ describe("problemasDeLaApi", () => {
       ],
     });
 
-    expect(problemasDeLaApi(etapa3, entidades)).toContainEqual(
-      expect.stringContaining("no documenta el 403"),
-    );
+    // Es un hueco de documentación, no algo que impida construir la API.
+    expect(avisosDeLaApi(etapa3)).toContainEqual(expect.stringContaining("403"));
+    expect(apiAprobable(etapa3, entidades)).toBe(true);
   });
 
   it("detecta un endpoint sobre una entidad que no existe en el modelo", () => {
@@ -250,15 +250,14 @@ describe("el 403 y los endpoints abiertos a todos", () => {
       ],
     });
 
-  it("no exige el 403 cuando el endpoint acepta a todos los roles", () => {
+  it("ni siquiera avisa cuando el endpoint acepta a todos los roles", () => {
     // Caso real: el cierre de sesión nombraba los cuatro roles y la app pedía
     // un 403 que no tiene a quién negarle el paso.
-    expect(problemasDeLaApi(conRoles(ROLES), [], ROLES)).toEqual([]);
-    expect(apiAprobable(conRoles(ROLES), [], ROLES)).toBe(true);
+    expect(avisosDeLaApi(conRoles(ROLES), ROLES)).toEqual([]);
   });
 
-  it("sigue exigiéndolo cuando de verdad restringe", () => {
-    expect(problemasDeLaApi(conRoles(["Jefe de zona"]), [], ROLES)).toContainEqual(
+  it("avisa cuando de verdad restringe", () => {
+    expect(avisosDeLaApi(conRoles(["Jefe de zona"]), ROLES)).toContainEqual(
       expect.stringContaining("403"),
     );
   });
@@ -267,6 +266,10 @@ describe("el 403 y los endpoints abiertos a todos", () => {
     // La etapa 1 dijo "Jefe de zona" y la API escribió "Jefe".
     const permitidos = ["Vecino", "Operador", "Jefe", "Director"];
 
-    expect(problemasDeLaApi(conRoles(permitidos), [], ROLES)).toEqual([]);
+    expect(avisosDeLaApi(conRoles(permitidos), ROLES)).toEqual([]);
+  });
+
+  it("nada de esto impide aprobar la API", () => {
+    expect(apiAprobable(conRoles(["Jefe de zona"]), [])).toBe(true);
   });
 });
