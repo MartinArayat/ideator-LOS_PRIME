@@ -16,6 +16,8 @@ import { mismoRol, rolConocido } from "./roles";
 export type Contradiccion = {
   entre: string;
   texto: string;
+  /** Si impide generar los documentos o solo se informa. */
+  bloquea: boolean;
 };
 
 /** Palabras sin valor para comparar textos entre etapas. */
@@ -23,6 +25,9 @@ const VACIAS = new Set([
   "para","con","sin","una","uno","los","las","del","por","que","como","desde",
   "hasta","entre","sobre","cada","este","esta","estos","estas","mas","pero",
 ]);
+
+/** Qué parte de lo excluido tiene que reaparecer para contar como contradicción. */
+const COINCIDENCIA_MINIMA = 0.65;
 
 function palabrasClave(texto: string): string[] {
   return texto
@@ -50,7 +55,11 @@ export function buscarContradicciones(
       if (rolesConPantalla.length > 0 && !loVe) {
         contradicciones.push({
           entre: "Etapa 1 ↔ Etapa 4",
+          // No siempre es un error: el vecino de un municipio recibe su folio
+          // en el mesón y nunca entra a la aplicación. Es un actor del
+          // problema, no un usuario del sistema.
           texto: `El rol «${rol}» está definido pero no ve ninguna pantalla.`,
+          bloquea: false,
         });
       }
     }
@@ -63,6 +72,7 @@ export function buscarContradicciones(
         contradicciones.push({
           entre: "Etapa 1 ↔ Etapa 3",
           texto: `«${endpoint.metodo} ${endpoint.ruta}» permite el rol «${rol}», que no es un tipo de usuario definido.`,
+          bloquea: true,
         });
       }
     }
@@ -78,6 +88,7 @@ export function buscarContradicciones(
         contradicciones.push({
           entre: "Etapa 2 ↔ Etapa 3",
           texto: `La entidad «${entidad.nombre}» no tiene ningún endpoint: nada puede leerla ni modificarla.`,
+          bloquea: true,
         });
       }
     }
@@ -91,13 +102,17 @@ export function buscarContradicciones(
   const palabrasSuperficie = new Set(palabrasClave(superficie));
 
   for (const excluido of etapa1.fueraDelMvp) {
-    const coincidencias = palabrasClave(excluido).filter((palabra) =>
-      palabrasSuperficie.has(palabra),
-    );
-    if (coincidencias.length > 0) {
+    const claves = palabrasClave(excluido);
+    const coincidencias = claves.filter((palabra) => palabrasSuperficie.has(palabra));
+
+    // Una palabra suelta no es una contradicción. "Notificaciones al vecino con
+    // folio y estado" comparte "vecino", "folio" y "estado" con media
+    // aplicación, y eso bastaba para dejar sin generar los documentos.
+    if (claves.length > 0 && coincidencias.length / claves.length >= COINCIDENCIA_MINIMA) {
       contradicciones.push({
         entre: "Etapa 1 ↔ Etapas 3 y 4",
         texto: `«${excluido}» quedó fuera del MVP, pero aparece en la solución (${coincidencias.join(", ")}).`,
+        bloquea: false,
       });
     }
   }
@@ -107,12 +122,14 @@ export function buscarContradicciones(
     contradicciones.push({
       entre: "Etapa 2 ↔ Etapa 3",
       texto: "La API está aprobada pero el modelo de datos que la sostiene no.",
+      bloquea: true,
     });
   }
   if (etapa4.aprobado && !etapa3.aprobado) {
     contradicciones.push({
       entre: "Etapa 3 ↔ Etapa 4",
       texto: "Las pantallas están aprobadas pero la API que consumen no.",
+      bloquea: true,
     });
   }
 

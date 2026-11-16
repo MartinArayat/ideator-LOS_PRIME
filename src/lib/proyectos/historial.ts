@@ -37,6 +37,14 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
       return "generó los documentos finales";
     case "pantallas_aprobadas":
       return "aprobó las pantallas y la navegación";
+    case "arquitectura_recomendada": {
+      const n = detalle.recetas;
+      return typeof n === "number"
+        ? `recomendó la arquitectura con ${n} recetas`
+        : "recomendó la arquitectura";
+    }
+    case "arquitectura_aprobada":
+      return "aprobó la arquitectura";
     case "api_aprobada":
       return "aprobó la especificación de la API";
     case "modelo_editado":

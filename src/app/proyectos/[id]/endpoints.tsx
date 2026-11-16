@@ -19,12 +19,12 @@ function Parametros({ titulo, items }: { titulo: string; items: Endpoint["cuerpo
 
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-xs font-medium text-zinc-500">{titulo}</span>
+      <span className="text-xs font-medium text-[var(--texto-tenue)]">{titulo}</span>
       <ul className="flex flex-col gap-0.5 text-xs">
         {items.map((parametro) => (
           <li key={parametro.nombre} className="font-mono">
             {parametro.nombre}
-            <span className="text-zinc-500">
+            <span className="text-[var(--texto-tenue)]">
               {" "}
               {parametro.tipo}
               {parametro.obligatorio ? " · obligatorio" : " · opcional"}
@@ -56,19 +56,19 @@ export function Endpoints({ etapa3 }: { etapa3: Etapa3 }) {
           {endpoints.map((endpoint) => (
             <details
               key={`${endpoint.metodo}-${endpoint.ruta}`}
-              className="rounded-lg border border-zinc-200 px-3 py-2 dark:border-zinc-800"
+              className="vidrio-interior px-3 py-2"
             >
               <summary className="cursor-pointer text-sm">
                 <span className={`font-mono font-medium ${COLOR_METODO[endpoint.metodo] ?? ""}`}>
                   {endpoint.metodo}
                 </span>{" "}
                 <span className="font-mono">{endpoint.ruta}</span>
-                <span className="ml-2 text-zinc-500">{endpoint.operacion}</span>
+                <span className="ml-2 text-[var(--texto-tenue)]">{endpoint.operacion}</span>
               </summary>
 
               <div className="flex flex-col gap-3 pt-3">
                 {endpoint.rolesPermitidos.length > 0 && (
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-[var(--texto-tenue)]">
                     Roles permitidos: {endpoint.rolesPermitidos.join(", ")}
                   </p>
                 )}
@@ -78,14 +78,14 @@ export function Endpoints({ etapa3 }: { etapa3: Etapa3 }) {
                 <Parametros titulo="Cuerpo" items={endpoint.cuerpo} />
 
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-xs font-medium text-zinc-500">Respuestas</span>
+                  <span className="text-xs font-medium text-[var(--texto-tenue)]">Respuestas</span>
                   <ul className="flex flex-col gap-0.5 text-xs">
                     {endpoint.respuestas.map((respuesta) => (
                       <li key={respuesta.codigo}>
                         <span className={`font-mono font-medium ${colorCodigo(respuesta.codigo)}`}>
                           {respuesta.codigo}
                         </span>{" "}
-                        <span className="text-zinc-500">{respuesta.descripcion}</span>
+                        <span className="text-[var(--texto-tenue)]">{respuesta.descripcion}</span>
                       </li>
                     ))}
                   </ul>
@@ -97,7 +97,7 @@ export function Endpoints({ etapa3 }: { etapa3: Etapa3 }) {
       ))}
 
       {etapa3.notas && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{etapa3.notas}</p>
+        <p className="text-sm text-[var(--texto-suave)]">{etapa3.notas}</p>
       )}
     </div>
   );

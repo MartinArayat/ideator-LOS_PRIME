@@ -1,26 +1,327 @@
 @import "tailwindcss";
 
+/**
+ * Sistema visual de Ideator.
+ *
+ * Vidrio esmerilado sobre un fondo frío y profundo: más desenfoque que
+ * transparencia, para que el texto se lea sin pelear con lo que hay detrás.
+ * Todo sale de seis tonos y una escala de superficies; los componentes usan
+ * las clases de abajo y no colores sueltos.
+ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Obsidian Chrome: tres colores y todo lo demás sale de mezclarlos. */
+  --onix: #0a0a0a;
+  --pizarra: #536878;
+  --alabastro: #e5e4e2;
+
+  --fondo: var(--onix);
+  --texto: var(--alabastro);
+  --texto-suave: color-mix(in oklab, var(--alabastro) 78%, var(--pizarra));
+  --texto-tenue: color-mix(in oklab, var(--alabastro) 56%, var(--onix));
+
+  /* El vidrio se apoya en la pizarra: es lo que levanta los paneles del negro.
+     Menos desenfoque y algo más de transparencia que antes: se nota que es
+     cristal y no una lámina esmerilada. */
+  --vidrio-fondo: color-mix(in oklab, var(--pizarra) 22%, transparent);
+  --vidrio-fondo-alto: color-mix(in oklab, var(--pizarra) 32%, transparent);
+  --vidrio-borde: color-mix(in oklab, var(--alabastro) 22%, transparent);
+  --vidrio-brillo: color-mix(in oklab, var(--alabastro) 42%, transparent);
+  --desenfoque: 16px;
+  --desenfoque-alto: 22px;
+
+  /* La luz que cae sobre el cristal: clara arriba a la izquierda, nada abajo. */
+  --vidrio-luz: linear-gradient(
+    152deg,
+    color-mix(in oklab, var(--alabastro) 13%, transparent) 0%,
+    transparent 38%,
+    transparent 72%,
+    color-mix(in oklab, var(--pizarra) 16%, transparent) 100%
+  );
+
+  --radio: 1.25rem;
+  --radio-chico: 0.75rem;
+  --radio-pastilla: 999px;
+
+  --sombra:
+    0 1px 0 0 var(--vidrio-brillo) inset,
+    0 -1px 0 0 color-mix(in oklab, var(--onix) 50%, transparent) inset,
+    0 18px 40px -24px rgb(0 0 0 / 0.9);
+  --sombra-alta:
+    0 1px 0 0 var(--vidrio-brillo) inset,
+    0 -1px 0 0 color-mix(in oklab, var(--onix) 55%, transparent) inset,
+    0 30px 70px -30px rgb(0 0 0 / 0.95);
+
+  --acento: var(--pizarra);
+  --alerta: #d8a85f;
+  --peligro: #d98477;
+  --logro: #8fb8a8;
+
+  --transicion: 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--fondo);
+  --color-foreground: var(--texto);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
+  /* El menú lateral lleva a cada etapa: que el salto se vea. */
+  scroll-behavior: smooth;
+  /* Todo el sistema está en rem, así que esto agranda la aplicación entera. */
+  font-size: 17.5px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  /* El vidrio necesita algo que desenfocar: dos luces frías detrás de todo. */
+  background-image:
+    radial-gradient(70rem 48rem at 10% -14%, color-mix(in oklab, var(--pizarra) 62%, transparent), transparent 62%),
+    radial-gradient(58rem 42rem at 94% 4%, color-mix(in oklab, var(--pizarra) 42%, transparent), transparent 64%),
+    radial-gradient(48rem 40rem at 50% 108%, color-mix(in oklab, var(--pizarra) 34%, transparent), transparent 66%);
+  background-attachment: fixed;
+}
+
+@layer components {
+  /* Superficie de vidrio. La base de casi todo. */
+  .vidrio {
+    background: var(--vidrio-luz), var(--vidrio-fondo);
+    backdrop-filter: blur(var(--desenfoque)) saturate(140%);
+    -webkit-backdrop-filter: blur(var(--desenfoque)) saturate(140%);
+    border: 1px solid var(--vidrio-borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+  }
+
+  /* Vidrio que se levanta: para lo que tiene que leerse primero. */
+  .vidrio-alto {
+    background: var(--vidrio-luz), var(--vidrio-fondo-alto);
+    backdrop-filter: blur(var(--desenfoque-alto)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--desenfoque-alto)) saturate(150%);
+    border: 1px solid color-mix(in oklab, var(--alabastro) 30%, transparent);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra-alta);
+  }
+
+  /* Pieza interior: no levanta, solo separa. */
+  .vidrio-interior {
+    background: color-mix(in oklab, var(--onix) 40%, transparent);
+    border: 1px solid color-mix(in oklab, var(--alabastro) 12%, transparent);
+    border-radius: var(--radio-chico);
+  }
+
+  /* La barra superior, pegada arriba. */
+  .vidrio-barra {
+    background: color-mix(in oklab, var(--onix) 72%, transparent);
+    backdrop-filter: blur(var(--desenfoque-alto)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--desenfoque-alto)) saturate(150%);
+    border-bottom: 1px solid var(--vidrio-borde);
+  }
+
+  /* Tarjeta que reacciona: se aclara y sube un pelo. */
+  .vidrio-tarjeta {
+    background: var(--vidrio-luz), var(--vidrio-fondo);
+    backdrop-filter: blur(var(--desenfoque)) saturate(140%);
+    -webkit-backdrop-filter: blur(var(--desenfoque)) saturate(140%);
+    border: 1px solid var(--vidrio-borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+    transition:
+      transform var(--transicion),
+      border-color var(--transicion),
+      background var(--transicion);
+  }
+
+  .vidrio-tarjeta:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--alabastro) 38%, transparent);
+    background: var(--vidrio-fondo-alto);
+  }
+
+  /* Lo elegido o activo: borde claro y un halo frío. */
+  .vidrio-activo {
+    border-color: color-mix(in oklab, var(--alabastro) 55%, transparent);
+    background: color-mix(in oklab, var(--pizarra) 86%, transparent);
+    box-shadow:
+      0 1px 0 0 var(--vidrio-brillo) inset,
+      0 0 0 1px color-mix(in oklab, var(--alabastro) 18%, transparent),
+      0 24px 60px -30px rgb(0 0 0 / 0.95);
+  }
+
+  /* Botones. */
+  .boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radio-pastilla);
+    padding: 0.625rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    transition:
+      transform var(--transicion),
+      background var(--transicion),
+      border-color var(--transicion),
+      opacity var(--transicion);
+  }
+
+  .boton:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .boton-principal {
+    background: var(--alabastro);
+    color: var(--onix);
+    border: 1px solid transparent;
+  }
+
+  .boton-principal:hover:not(:disabled) {
+    background: #ffffff;
+    transform: translateY(-1px);
+  }
+
+  .boton-secundario {
+    background: color-mix(in oklab, var(--pizarra) 70%, transparent);
+    backdrop-filter: blur(var(--desenfoque));
+    -webkit-backdrop-filter: blur(var(--desenfoque));
+    color: var(--texto);
+    border: 1px solid var(--vidrio-borde);
+  }
+
+  .boton-secundario:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--pizarra) 60%, transparent);
+    border-color: color-mix(in oklab, var(--alabastro) 40%, transparent);
+    transform: translateY(-1px);
+  }
+
+  .boton-tenue {
+    color: var(--texto-suave);
+    padding: 0.25rem 0;
+    border-radius: 0.25rem;
+  }
+
+  .boton-tenue:hover:not(:disabled) {
+    color: var(--texto);
+  }
+
+  /* Campos de formulario. */
+  .campo {
+    background: color-mix(in oklab, var(--onix) 55%, transparent);
+    border: 1px solid var(--vidrio-borde);
+    border-radius: var(--radio-chico);
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    color: var(--texto);
+    transition: border-color var(--transicion), background var(--transicion);
+  }
+
+  .campo::placeholder {
+    color: var(--texto-tenue);
+  }
+
+  .campo:focus {
+    outline: none;
+    border-color: color-mix(in oklab, var(--alabastro) 50%, transparent);
+    background: color-mix(in oklab, var(--onix) 72%, transparent);
+  }
+
+  /* Insignias. */
+  .insignia {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: var(--radio-pastilla);
+    border: 1px solid var(--vidrio-borde);
+    padding: 0.125rem 0.625rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--texto-suave);
+  }
+
+  .insignia-fuerte {
+    background: var(--alabastro);
+    border-color: transparent;
+    color: var(--onix);
+  }
+
+  .insignia-logro {
+    border-color: color-mix(in oklab, var(--logro) 45%, transparent);
+    color: var(--logro);
+  }
+
+  .insignia-alerta {
+    border-color: color-mix(in oklab, var(--alerta) 45%, transparent);
+    color: var(--alerta);
+  }
+
+  /* Cajas de mensaje. */
+  .caja-alerta {
+    border-radius: var(--radio);
+    border: 1px solid color-mix(in oklab, var(--alerta) 40%, transparent);
+    background: color-mix(in oklab, var(--alerta) 10%, transparent);
+    padding: 0.875rem 1rem;
+    color: color-mix(in oklab, var(--alerta) 80%, var(--alabastro));
+  }
+
+  .caja-aviso {
+    border-radius: var(--radio);
+    border: 1px solid var(--vidrio-borde);
+    background: color-mix(in oklab, var(--onix) 35%, transparent);
+    padding: 0.875rem 1rem;
+    color: var(--texto-suave);
+  }
+
+  /* Un número de etapa, grande y tenue, como marca de agua. */
+  .numero-etapa {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
+    color: var(--texto-tenue);
+  }
+
+  /* Bloques técnicos: árboles de archivos, códigos, rutas. */
+  .tecnico {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    color: var(--texto-suave);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--alabastro) 70%, transparent);
+  outline-offset: 2px;
+  border-radius: 0.375rem;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--pizarra) 70%, transparent);
+  color: var(--alabastro);
+}
+
+/* El desenfoque y los desplazamientos se apagan si el sistema lo pide. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
+  .vidrio-tarjeta:hover,
+  .boton-principal:hover:not(:disabled),
+  .boton-secundario:hover:not(:disabled) {
+    transform: none;
+  }
 }

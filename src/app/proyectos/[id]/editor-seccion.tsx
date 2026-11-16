@@ -36,15 +36,15 @@ export function EditorSeccion({
 
       {campos.map((campo: CampoEditable) => (
         <label key={campo.campo} className="flex flex-col gap-1 text-sm">
-          <span className="text-zinc-600 dark:text-zinc-400">{campo.etiqueta}</span>
+          <span className="text-[var(--texto-suave)]">{campo.etiqueta}</span>
           <textarea
             name={campo.campo}
             rows={campo.tipo === "texto" ? 2 : 4}
             defaultValue={valorParaFormulario(etapa1, campo)}
-            className="rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
+            className="campo w-full"
           />
           {campo.ayuda && (
-            <span className="text-xs text-zinc-500">{campo.ayuda}</span>
+            <span className="text-xs text-[var(--texto-tenue)]">{campo.ayuda}</span>
           )}
         </label>
       ))}
@@ -57,7 +57,7 @@ export function EditorSeccion({
       <div className="flex gap-2">
         <button
           disabled={guardando}
-          className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+          className="boton boton-principal"
         >
           {guardando ? "Guardando…" : "Guardar"}
         </button>
@@ -67,7 +67,7 @@ export function EditorSeccion({
             // Cierra el <details> que contiene este formulario.
             evento.currentTarget.closest("details")?.removeAttribute("open");
           }}
-          className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          className="boton boton-secundario"
         >
           Cerrar
         </button>

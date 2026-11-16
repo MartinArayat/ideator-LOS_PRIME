@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { proponerEndpoints } from "@/lib/ia/etapa3";
 import { ErrorIA } from "@/lib/ia/proveedor";
-import { leerEstado, type EstadoProyecto } from "./estado";
+import { type EstadoProyecto } from "./estado";
+import { guardarSiNadieEscribio, leerProyecto } from "./guardado";
 import { leerEtapa2 } from "./etapa2";
 import { apiAprobable, leerEtapa3, type Etapa3 } from "./etapa3";
 import { combinarEndpoints, endpointsDelModelo } from "./etapa3-crud";
@@ -13,26 +13,18 @@ import { ACCIONES } from "./tipos";
 
 export type EstadoEtapa3 = { error: string | null; mensaje?: string };
 
-async function cargar(proyectoId: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("proyectos")
-    .select("estado")
-    .eq("id", proyectoId)
-    .maybeSingle();
 
-  if (error || !data) return null;
-  return leerEstado(data.estado);
-}
 
-async function guardar(proyectoId: string, estado: EstadoProyecto, etapa3: Etapa3, etapa?: number) {
-  const supabase = await createClient();
-  const cambios: Record<string, unknown> = {
-    estado: { ...estado, etapa3 },
-    actualizado_en: new Date().toISOString(),
-  };
+async function guardar(
+  proyectoId: string,
+  version: string | null,
+  estado: EstadoProyecto,
+  etapa3: Etapa3,
+  etapa?: number,
+) {
+  const cambios: Record<string, unknown> = { estado: { ...estado, etapa3 } };
   if (etapa) cambios.etapa_actual = etapa;
-  return supabase.from("proyectos").update(cambios).eq("id", proyectoId);
+  return guardarSiNadieEscribio(proyectoId, version, cambios);
 }
 
 /**
@@ -50,8 +42,9 @@ export async function generarApi(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const estado = await cargar(proyectoId);
-  if (!estado) return { error: "No se pudo cargar el proyecto." };
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
+  const { estado, version } = leido;
 
   const etapa2 = leerEtapa2(estado.etapa2);
   if (!etapa2.aprobado) {
@@ -76,8 +69,8 @@ export async function generarApi(
     aprobado: false,
   };
 
-  const { error } = await guardar(proyectoId, estado, etapa3, 3);
-  if (error) return { error: "No se pudo guardar la especificación." };
+  const { error } = await guardar(proyectoId, version, estado, etapa3, 3);
+  if (error) return { error };
 
   await registrarCambio(proyectoId, ACCIONES.apiGenerada, {
     endpoints: etapa3.endpoints.length,
@@ -101,8 +94,9 @@ export async function aprobarApi(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const estado = await cargar(proyectoId);
-  if (!estado) return { error: "No se pudo cargar el proyecto." };
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
+  const { estado, version } = leido;
 
   const etapa2 = leerEtapa2(estado.etapa2);
   const etapa3 = leerEtapa3(estado.etapa3);
@@ -112,8 +106,8 @@ export async function aprobarApi(
     return { error: "La especificación tiene inconsistencias que hay que resolver." };
   }
 
-  const { error } = await guardar(proyectoId, estado, { ...etapa3, aprobado: true }, 4);
-  if (error) return { error: "No se pudo aprobar la especificación." };
+  const { error } = await guardar(proyectoId, version, estado, { ...etapa3, aprobado: true }, 4);
+  if (error) return { error };
 
   await registrarCambio(proyectoId, ACCIONES.apiAprobada, {
     endpoints: etapa3.endpoints.length,

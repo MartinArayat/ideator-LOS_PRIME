@@ -41,6 +41,8 @@ export const ACCIONES = {
   apiAprobada: "api_aprobada",
   pantallasGeneradas: "pantallas_generadas",
   pantallasAprobadas: "pantallas_aprobadas",
+  arquitecturaRecomendada: "arquitectura_recomendada",
+  arquitecturaAprobada: "arquitectura_aprobada",
   documentosGenerados: "documentos_generados",
 } as const;
 

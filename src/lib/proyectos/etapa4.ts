@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Etapa3 } from "./etapa3";
 import { rolConocido } from "./roles";
+import { normalizarNombre } from "./texto";
 
 /**
  * Etapa 4: frontend.
@@ -52,6 +53,18 @@ export function leerEtapa4(valor: unknown): Etapa4 {
   return resultado.success ? resultado.data : etapa4Vacia();
 }
 
+/**
+ * Busca una pantalla por nombre sin tropezar con una mayúscula.
+ *
+ * El modelo escribió «Listado de Reclamos» en la navegación y la pantalla se
+ * llamaba «Listado de Reclamo». Son la misma: la comparación ignora
+ * mayúsculas, tildes y el plural.
+ */
+export function buscarPantalla(pantallas: Pantalla[], nombre: string): Pantalla | null {
+  const buscado = normalizarNombre(nombre);
+  return pantallas.find((pantalla) => normalizarNombre(pantalla.nombre) === buscado) ?? null;
+}
+
 export function clavesDeEndpoints(etapa3: Etapa3): string[] {
   return etapa3.endpoints.map((endpoint) => `${endpoint.metodo} ${endpoint.ruta}`);
 }
@@ -61,6 +74,36 @@ export function clavesDeEndpoints(etapa3: Etapa3): string[] {
  * interfaz no ofrezca lo que el backend no tiene, y que ninguna operación del
  * backend quede sin pantalla.
  */
+/**
+ * Avisos del frontend: no impiden aprobar.
+ *
+ * Un endpoint sin pantalla es un hueco de cobertura, no algo que impida
+ * construir la interfaz, y muchas veces es correcto: el CRUD de un catálogo
+ * que nadie administra todavía, o el login, que la pantalla de sesión usa sin
+ * declararlo. Con 64 endpoints esto dejaba la etapa bloqueada por quince
+ * avisos de los cuales ninguno era un error.
+ */
+export function avisosDelFrontend(etapa4: Etapa4, etapa3: Etapa3): string[] {
+  if (etapa4.pantallas.length === 0) return [];
+
+  const avisos: string[] = [];
+
+  const usados = new Set(etapa4.pantallas.flatMap((pantalla) => pantalla.endpoints));
+  const huerfanos = clavesDeEndpoints(etapa3).filter((clave) => !usados.has(clave));
+
+  if (huerfanos.length > 0) {
+    avisos.push(
+      `${huerfanos.length} endpoints no los usa ninguna pantalla ` +
+        `(por ejemplo ${huerfanos.slice(0, 3).join(", ")}). Puede estar bien, pero conviene ` +
+        `mirar si falta una pantalla o sobra un endpoint.`,
+    );
+  }
+
+  avisos.push(...navegacionEntreRoles(etapa4));
+
+  return avisos;
+}
+
 export function problemasDelFrontend(
   etapa4: Etapa4,
   etapa3: Etapa3,
@@ -103,21 +146,13 @@ export function problemasDelFrontend(
     }
   }
 
-  for (const clave of disponibles) {
-    if (!usados.has(clave)) {
-      problemas.push(`«${clave}» no lo usa ninguna pantalla.`);
-    }
-  }
-
   for (const paso of etapa4.navegacion) {
     for (const extremo of [paso.desde, paso.hacia]) {
-      if (!nombres.includes(extremo)) {
+      if (!buscarPantalla(etapa4.pantallas, extremo)) {
         problemas.push(`La navegación menciona «${extremo}», que no es una pantalla.`);
       }
     }
   }
-
-  problemas.push(...navegacionEntreRoles(etapa4));
 
   return problemas;
 }
@@ -137,13 +172,22 @@ export function frontendAprobable(
  * lleva a la vista operativa del funcionario. Implementado tal cual, sería una
  * fuga de permisos.
  */
+/**
+ * Pasos que llevan a una pantalla que el rol de origen no puede ver.
+ *
+ * A veces es un callejón sin salida de verdad, y a veces el modelo está
+ * describiendo un traspaso entre personas: el operador pide el cierre y eso
+ * aparece en la bandeja del jefe de zona. Nadie navega ahí, el trabajo pasa
+ * de manos. Como no se distinguen desde fuera, avisa en vez de bloquear:
+ * bloqueando, regenerar cambiaba un caso por otro equivalente sin salir
+ * nunca del problema.
+ */
 function navegacionEntreRoles(etapa4: Etapa4): string[] {
-  const porNombre = new Map(etapa4.pantallas.map((pantalla) => [pantalla.nombre, pantalla]));
   const problemas: string[] = [];
 
   for (const paso of etapa4.navegacion) {
-    const desde = porNombre.get(paso.desde);
-    const hacia = porNombre.get(paso.hacia);
+    const desde = buscarPantalla(etapa4.pantallas, paso.desde);
+    const hacia = buscarPantalla(etapa4.pantallas, paso.hacia);
     if (!desde || !hacia) continue;
 
     // Una pantalla sin roles declarados es común a todos.

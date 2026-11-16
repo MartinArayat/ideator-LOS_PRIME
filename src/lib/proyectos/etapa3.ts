@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { normalizar } from "./texto";
+import { rolConocido } from "./roles";
 
 /**
  * Etapa 3: especificación del backend.
@@ -32,6 +34,8 @@ export const esquemaEndpoint = z.object({
   rolesPermitidos: z.array(z.string()).default([]),
   parametrosRuta: z.array(esquemaParametro).default([]),
   parametrosConsulta: z.array(esquemaParametro).default([]),
+  /** Cabeceras que el endpoint espera, como la de autorización. */
+  cabeceras: z.array(esquemaParametro).default([]),
   cuerpo: z.array(esquemaParametro).default([]),
   respuestas: z.array(esquemaRespuesta).default([]),
 });
@@ -70,6 +74,52 @@ export const SIGNIFICADO_CODIGO: Record<number, string> = {
 };
 
 /** Revisa que la especificación sea coherente con el modelo de datos aprobado. */
+/**
+ * Nombres que no son entidades y aun así son respuestas válidas.
+ *
+ * Un login o una ruta pública no operan sobre una tabla del modelo. El modelo
+ * escribió «Usuario / Auth» y «Reclamo / Reporte / Reporter» en un campo que
+ * esperaba un solo nombre, y los tres endpoints quedaron marcados como
+ * inconsistentes, bloqueando la aprobación de una API que estaba bien.
+ */
+const NO_SON_ENTIDADES = [
+  "auth",
+  "autenticacion",
+  "general",
+  "sistema",
+  "transversal",
+  "publico",
+  "varias",
+  "ninguna",
+];
+
+/** Un endpoint puede tocar varias entidades, o ninguna. */
+export function entidadesDelEndpoint(entidad: string | null): string[] {
+  if (!entidad) return [];
+
+  return entidad
+    .split("/")
+    .map((parte) => parte.trim())
+    .filter((parte) => parte.length > 0)
+    .filter((parte) => !NO_SON_ENTIDADES.includes(normalizar(parte)));
+}
+
+/**
+ * Un endpoint que acepta a todos los roles no está restringiendo nada.
+ *
+ * A la instrucción se le pide que, cuando cualquiera con sesión pueda llamar
+ * un endpoint, lo diga nombrando todos los roles en vez de dejar la lista
+ * vacía. Exigirle después el 403 por "restringir por rol" se contradice con
+ * eso: en un cierre de sesión no hay ningún autenticado a quien negarle el
+ * paso. Es lo que dejó la API del caso municipal sin poder aprobarse.
+ */
+function restringePorRol(permitidos: string[], rolesDelProyecto: string[]): boolean {
+  if (permitidos.length === 0) return false;
+  if (rolesDelProyecto.length === 0) return true;
+
+  return !rolesDelProyecto.every((rol) => rolConocido(rol, permitidos));
+}
+
 export function problemasDeLaApi(etapa3: Etapa3, entidades: string[]): string[] {
   const problemas: string[] = [];
 
@@ -91,10 +141,12 @@ export function problemasDeLaApi(etapa3: Etapa3, entidades: string[]): string[] 
       problemas.push(`La ruta de «${clave}» debería empezar con «/».`);
     }
 
-    if (endpoint.entidad && !entidades.includes(endpoint.entidad)) {
-      problemas.push(
-        `«${clave}» opera sobre «${endpoint.entidad}», que no existe en el modelo de datos.`,
-      );
+    for (const nombre of entidadesDelEndpoint(endpoint.entidad)) {
+      if (!entidades.includes(nombre)) {
+        problemas.push(
+          `«${clave}» opera sobre «${nombre}», que no existe en el modelo de datos.`,
+        );
+      }
     }
 
     if (endpoint.respuestas.length === 0) {
@@ -108,23 +160,89 @@ export function problemasDeLaApi(etapa3: Etapa3, entidades: string[]): string[] 
       problemas.push(`«${clave}» no documenta ninguna respuesta exitosa.`);
     }
 
-    if (endpoint.requiereAutenticacion && !codigos.includes(401)) {
-      problemas.push(`«${clave}» requiere sesión pero no documenta el 401.`);
-    }
-
-    if (endpoint.rolesPermitidos.length > 0 && !codigos.includes(403)) {
-      problemas.push(
-        `«${clave}» restringe por rol pero no documenta el 403, que es distinto del 401.`,
-      );
-    }
-
-    // Las rutas con parámetro pueden recibir un identificador que no existe.
-    if (endpoint.ruta.includes("{") && !codigos.includes(404)) {
-      problemas.push(`«${clave}» recibe un identificador pero no documenta el 404.`);
-    }
   }
 
   return problemas;
+}
+
+/**
+ * Avisos de la API: no bloquean la aprobación.
+ *
+ * El enunciado pide que los permisos estén definidos, y en la corrida
+ * municipal los endpoints de negocio declaraban su rol pero los CRUD no
+ * decían nada. Es un hueco real, pero decidirlo es del equipo.
+ */
+export function avisosDeLaApi(etapa3: Etapa3, rolesDelProyecto: string[] = []): string[] {
+  const avisos: string[] = [];
+
+  const sinRol = etapa3.endpoints.filter(
+    (endpoint) => endpoint.requiereAutenticacion && endpoint.rolesPermitidos.length === 0,
+  );
+
+  if (sinRol.length > 0) {
+    const ejemplos = sinRol
+      .slice(0, 3)
+      .map((endpoint) => `${endpoint.metodo} ${endpoint.ruta}`)
+      .join(", ");
+
+    avisos.push(
+      `${sinRol.length} endpoints piden sesión pero no dicen qué rol puede usarlos ` +
+        `(por ejemplo ${ejemplos}). Cualquiera con cuenta podría llamarlos.`,
+    );
+  }
+
+  // Códigos sin documentar. Ninguno impide construir la API: son huecos de la
+  // especificación, y con 64 endpoints basta uno olvidado para dejar la etapa
+  // entera sin poder aprobarse.
+  const resume = (lista: Endpoint[], texto: string) => {
+    if (lista.length === 0) return;
+    const ejemplos = lista
+      .slice(0, 3)
+      .map((endpoint) => `${endpoint.metodo} ${endpoint.ruta}`)
+      .join(", ");
+    avisos.push(`${lista.length} ${texto} (por ejemplo ${ejemplos}).`);
+  };
+
+  resume(
+    etapa3.endpoints.filter(
+      (endpoint) =>
+        endpoint.requiereAutenticacion &&
+        !endpoint.respuestas.some((respuesta) => respuesta.codigo === 401),
+    ),
+    "endpoints piden sesión y no documentan el 401",
+  );
+
+  resume(
+    etapa3.endpoints.filter(
+      (endpoint) =>
+        endpoint.ruta.includes("{") &&
+        !endpoint.respuestas.some((respuesta) => respuesta.codigo === 404),
+    ),
+    "endpoints reciben un identificador y no documentan el 404",
+  );
+
+  // Falta el 403: mismo caso. Bloqueaba, y dejó sin aprobar una
+  // especificación correcta porque el cierre de sesión aceptaba a todos los
+  // roles del proyecto.
+  const sin403 = etapa3.endpoints.filter(
+    (endpoint) =>
+      restringePorRol(endpoint.rolesPermitidos, rolesDelProyecto) &&
+      !endpoint.respuestas.some((respuesta) => respuesta.codigo === 403),
+  );
+
+  if (sin403.length > 0) {
+    const ejemplos = sin403
+      .slice(0, 3)
+      .map((endpoint) => `${endpoint.metodo} ${endpoint.ruta}`)
+      .join(", ");
+
+    avisos.push(
+      `${sin403.length} endpoints se limitan a ciertos roles y no documentan el 403 ` +
+        `(por ejemplo ${ejemplos}). El 401 es no tener sesión; el 403 es tenerla y no poder.`,
+    );
+  }
+
+  return avisos;
 }
 
 export function apiAprobable(etapa3: Etapa3, entidades: string[]): boolean {

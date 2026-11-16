@@ -11,31 +11,32 @@ export function Invitar({ proyectoId }: { proyectoId: string }) {
   return (
     <form action={accion} className="flex flex-col gap-2">
       <input type="hidden" name="proyectoId" value={proyectoId} />
-      <div className="flex gap-2">
-        <input
-          name="email"
-          type="email"
-          required
-          placeholder="correo@alumnos.uai.cl"
-          className="flex-1 rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-        />
-        <select
-          name="rol"
-          defaultValue="editor"
-          className="rounded-md border border-zinc-300 px-2 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-        >
-          <option value="editor">Editor</option>
-          <option value="lector">Lector</option>
-        </select>
-        <button
-          disabled={enviando}
-          className="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white transition hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
-        >
-          {enviando ? "…" : "Invitar"}
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="flex min-w-[14rem] flex-1 flex-col gap-1 text-xs text-[var(--texto-tenue)]">
+          Correo de quien invitas
+          <input
+            name="email"
+            type="email"
+            required
+            placeholder="nombre@correo.com"
+            className="campo w-full"
+          />
+        </label>
+
+        <label className="flex w-36 flex-col gap-1 text-xs text-[var(--texto-tenue)]">
+          Con qué permiso
+          <select name="rol" defaultValue="editor" className="campo w-full">
+            <option value="editor">Editor</option>
+            <option value="lector">Lector</option>
+          </select>
+        </label>
+
+        <button disabled={enviando} className="boton boton-principal">
+          {enviando ? "Invitando…" : "Invitar"}
         </button>
       </div>
-      {estado.error && <p className="text-sm text-red-600">{estado.error}</p>}
-      {estado.mensaje && <p className="text-sm text-green-600">{estado.mensaje}</p>}
+      {estado.error && <p className="text-sm text-[var(--peligro)]">{estado.error}</p>}
+      {estado.mensaje && <p className="text-sm text-[var(--logro)]">{estado.mensaje}</p>}
     </form>
   );
 }

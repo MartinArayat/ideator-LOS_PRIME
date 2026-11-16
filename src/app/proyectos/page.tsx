@@ -5,6 +5,16 @@ import { listarProyectos } from "@/lib/proyectos/consultas";
 import { cerrarSesion } from "../login/actions";
 import { NuevoProyecto } from "./nuevo-proyecto";
 
+const NOMBRE_ETAPA = [
+  "Sin empezar",
+  "Definición del producto",
+  "Modelo de datos",
+  "Backend y API",
+  "Frontend",
+  "Arquitectura",
+  "Documentos",
+];
+
 export default async function ProyectosPage() {
   const supabase = await createClient();
   const {
@@ -15,46 +25,72 @@ export default async function ProyectosPage() {
   const proyectos = await listarProyectos();
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-12">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Proyectos</h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">{user.email}</p>
+    <>
+      <header className="vidrio-barra sticky top-0 z-20">
+        <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-6 py-3">
+          <div className="flex items-center gap-3">
+            {/* La marca: cinco trazos, uno por etapa, del tenue al claro. */}
+            <span aria-hidden className="flex items-end gap-[3px]">
+              {[0.3, 0.45, 0.6, 0.78, 1].map((opacidad) => (
+                <span
+                  key={opacidad}
+                  className="w-[3px] rounded-full bg-[var(--alabastro)]"
+                  style={{ height: `${8 + opacidad * 8}px`, opacity: opacidad }}
+                />
+              ))}
+            </span>
+            <span className="text-sm font-medium tracking-[0.22em] uppercase">Ideator</span>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <span className="hidden text-xs text-[var(--texto-tenue)] sm:block">
+              {user.email}
+            </span>
+            <form action={cerrarSesion}>
+              <button className="boton boton-tenue text-sm">Cerrar sesión</button>
+            </form>
+          </div>
         </div>
-        <form action={cerrarSesion}>
-          <button className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900">
-            Cerrar sesión
-          </button>
-        </form>
       </header>
 
-      <NuevoProyecto />
-
-      <section className="flex flex-col gap-2">
-        {proyectos.length === 0 ? (
-          <p className="rounded-md border border-dashed border-zinc-300 px-4 py-8 text-center text-sm text-zinc-500 dark:border-zinc-700">
-            Todavía no participas en ningún proyecto.
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-6 py-12">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-4xl font-semibold tracking-tight">Tus proyectos</h1>
+          <p className="max-w-lg text-sm text-[var(--texto-suave)]">
+            Cada proyecto recorre cinco etapas y termina en dos documentos listos para
+            que otra persona, o una IA, construya el producto.
           </p>
-        ) : (
-          proyectos.map((proyecto) => (
-            <Link
-              key={proyecto.id}
-              href={`/proyectos/${proyecto.id}`}
-              className="rounded-lg border border-zinc-200 px-4 py-3 transition hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-medium">{proyecto.nombre}</span>
-                <span className="text-xs text-zinc-500">Etapa {proyecto.etapa_actual}</span>
-              </div>
-              {proyecto.descripcion && (
-                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                  {proyecto.descripcion}
-                </p>
-              )}
-            </Link>
-          ))
-        )}
-      </section>
-    </main>
+        </div>
+
+        <NuevoProyecto />
+
+        <section className="flex flex-col gap-3">
+          {proyectos.length === 0 ? (
+            <p className="vidrio px-6 py-12 text-center text-sm text-[var(--texto-tenue)]">
+              Todavía no participas en ningún proyecto.
+            </p>
+          ) : (
+            proyectos.map((proyecto) => (
+              <Link
+                key={proyecto.id}
+                href={`/proyectos/${proyecto.id}`}
+                className="vidrio-tarjeta flex flex-col gap-1 px-6 py-5"
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-lg font-medium tracking-tight">{proyecto.nombre}</span>
+                  <span className="numero-etapa shrink-0">
+                    {String(proyecto.etapa_actual).padStart(2, "0")} ·{" "}
+                    {NOMBRE_ETAPA[proyecto.etapa_actual] ?? "En curso"}
+                  </span>
+                </div>
+                {proyecto.descripcion && (
+                  <p className="text-sm text-[var(--texto-suave)]">{proyecto.descripcion}</p>
+                )}
+              </Link>
+            ))
+          )}
+        </section>
+      </main>
+    </>
   );
 }

@@ -29,6 +29,16 @@ export function aRuta(nombre: string): string {
   return `/${base}s`;
 }
 
+/** Todo endpoint con sesión viaja con su token en la cabecera. */
+const CABECERA_SESION: Parametro[] = [
+  {
+    nombre: "Authorization",
+    tipo: "texto",
+    obligatorio: true,
+    descripcion: "Token de sesión, con el prefijo Bearer",
+  },
+];
+
 function respuestas(...codigos: number[]): RespuestaEndpoint[] {
   return codigos.map((codigo) => ({
     codigo,
@@ -52,8 +62,18 @@ function cuerpoDesdeEntidad(entidad: Entidad): Parametro[] {
     }));
 }
 
+/**
+ * Una restricción de unicidad compuesta también produce un 409.
+ *
+ * Si no se mira, la regla "un vecino no puede tener dos solicitudes abiertas
+ * del mismo tipo en la misma dirección" llega al modelo de datos y se pierde
+ * otra vez en la API, que es donde tiene que rechazarse el duplicado.
+ */
 function tieneUnicos(entidad: Entidad): boolean {
-  return entidad.atributos.some((atributo) => atributo.unico);
+  return (
+    entidad.atributos.some((atributo) => atributo.unico) ||
+    entidad.restricciones.length > 0
+  );
 }
 
 export function endpointsDeEntidad(entidad: Entidad): Endpoint[] {
@@ -82,6 +102,7 @@ export function endpointsDeEntidad(entidad: Entidad): Endpoint[] {
         { nombre: "pagina", tipo: "entero", obligatorio: false, descripcion: "Número de página" },
         { nombre: "limite", tipo: "entero", obligatorio: false, descripcion: "Elementos por página" },
       ],
+      cabeceras: CABECERA_SESION,
       cuerpo: [],
       respuestas: respuestas(200, 401, 403, 500),
     },
@@ -94,6 +115,7 @@ export function endpointsDeEntidad(entidad: Entidad): Endpoint[] {
       rolesPermitidos: [],
       parametrosRuta: [],
       parametrosConsulta: [],
+      cabeceras: CABECERA_SESION,
       cuerpo,
       respuestas: respuestas(201, 400, 401, 403, ...conflicto, 422, 500),
     },
@@ -106,6 +128,7 @@ export function endpointsDeEntidad(entidad: Entidad): Endpoint[] {
       rolesPermitidos: [],
       parametrosRuta: [identificador],
       parametrosConsulta: [],
+      cabeceras: CABECERA_SESION,
       cuerpo: [],
       respuestas: respuestas(200, 401, 403, 404, 500),
     },
@@ -118,6 +141,7 @@ export function endpointsDeEntidad(entidad: Entidad): Endpoint[] {
       rolesPermitidos: [],
       parametrosRuta: [identificador],
       parametrosConsulta: [],
+      cabeceras: CABECERA_SESION,
       cuerpo: cuerpo.map((campo) => ({ ...campo, obligatorio: false })),
       respuestas: respuestas(200, 400, 401, 403, 404, ...conflicto, 422, 500),
     },
@@ -130,6 +154,7 @@ export function endpointsDeEntidad(entidad: Entidad): Endpoint[] {
       rolesPermitidos: [],
       parametrosRuta: [identificador],
       parametrosConsulta: [],
+      cabeceras: CABECERA_SESION,
       cuerpo: [],
       respuestas: respuestas(204, 401, 403, 404, 500),
     },

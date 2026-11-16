@@ -15,7 +15,12 @@ const etapa1Completa = {
   reglasDeNegocio: ["No se puede agendar con menos de 2 horas"],
   restriccionesTecnicas: ["Debe funcionar en móvil"],
   integracionesExternas: ["WhatsApp"],
-  casosBorde: ["El paciente no tiene teléfono registrado"],
+  casosBorde: [
+    "Si falta el teléfono del paciente, la hora se agenda igual y se avisa en el mesón",
+    "Si el usuario no tiene permiso para anular, no ve el botón",
+    "Si la hora no existe o ya fue anulada, se muestra que no se encontró",
+    "Si WhatsApp no responde, se reintenta y se avisa por correo",
+  ],
   completa: false,
 };
 
@@ -36,7 +41,11 @@ describe("cobertura de la etapa 1", () => {
 
   it("cuenta el avance a medida que se completan secciones", () => {
     const estado = leerEstado({
-      etapa1: { problema: "Un problema", contexto: "Un contexto" },
+      etapa1: {
+        problema: "Un problema",
+        contexto: "Un contexto",
+        situacionAMejorar: "Algo que mejorar",
+      },
     });
 
     expect(avanceEtapa1(estado.etapa1)).toBe(13);
@@ -60,5 +69,32 @@ describe("cobertura de la etapa 1", () => {
     };
 
     expect(etapa1Terminada(estado.etapa1, [bloqueante])).toBe(false);
+  });
+});
+
+describe("secciones que exigen sus dos campos", () => {
+  it("no da por cubiertos los requisitos si faltan las reglas de negocio", () => {
+    const estado = leerEstado({
+      etapa1: { requisitosFuncionales: ["Enviar recordatorio"] },
+    });
+
+    expect(seccionesFaltantes(estado.etapa1).map((s) => s.clave)).toContain("requisitos");
+  });
+
+  it("no da por cubierto el problema si falta la situación a mejorar", () => {
+    const estado = leerEstado({
+      etapa1: { problema: "Algo duele", contexto: "En algún lado" },
+    });
+
+    expect(seccionesFaltantes(estado.etapa1).map((s) => s.clave)).toContain("problema");
+  });
+
+  it("no acepta una política general como casos borde", () => {
+    // La corrida municipal cerró la sección con un solo elemento.
+    const estado = leerEstado({
+      etapa1: { casosBorde: ["Política mixta ante errores"] },
+    });
+
+    expect(seccionesFaltantes(estado.etapa1).map((s) => s.clave)).toContain("casosBorde");
   });
 });

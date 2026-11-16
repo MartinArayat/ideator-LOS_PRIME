@@ -20,7 +20,10 @@ export default async function RevisionPage({
   const puedeEditar = rol === "propietario" || rol === "editor";
 
   const documentoProducto = estado.documentos.producto;
-  const nombreArchivo = `${proyecto.nombre.toLowerCase().replace(/[^a-z0-9]+/gi, "-")}-producto.md`;
+  const documentoArquitectura = estado.documentos.arquitectura;
+  const base = proyecto.nombre.toLowerCase().replace(/[^a-z0-9]+/gi, "-");
+  const nombreArchivo = `${base}-producto.md`;
+  const nombreArquitectura = `${base}-arquitectura.md`;
 
   const pendientes = revision.hallazgos.filter((hallazgo) => hallazgo.bloquea);
   const avisos = revision.hallazgos.filter((hallazgo) => !hallazgo.bloquea);
@@ -28,11 +31,11 @@ export default async function RevisionPage({
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-12">
       <header className="flex flex-col gap-1">
-        <Link href={`/proyectos/${id}`} className="text-sm text-zinc-500 hover:underline">
+        <Link href={`/proyectos/${id}`} className="text-sm text-[var(--texto-suave)] transition hover:text-[var(--texto)]">
           ← {proyecto.nombre}
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">Revisión final</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-[var(--texto-suave)]">
           Antes de generar los documentos, se comprueba que no queden decisiones
           pendientes ni contradicciones entre etapas.
         </p>
@@ -40,14 +43,14 @@ export default async function RevisionPage({
 
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Estado de las etapas</h2>
-        <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-900">
+        <ul className="flex flex-col divide-y divide-[var(--vidrio-borde)]">
           {revision.etapas.map((etapa) => (
             <li key={etapa.numero} className="flex items-baseline justify-between gap-3 py-2">
               <span className="text-sm">
                 <span aria-hidden="true">{etapa.completa ? "✓" : "○"}</span> Etapa{" "}
                 {etapa.numero} · {etapa.titulo}
               </span>
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-[var(--texto-tenue)]">
                 {etapa.resumen}
                 {etapa.aprobada === true && " · aprobada"}
                 {etapa.aprobada === false && etapa.completa && " · sin aprobar"}
@@ -91,10 +94,10 @@ export default async function RevisionPage({
       {avisos.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="font-medium">Avisos</h2>
-          <ul className="flex flex-col gap-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <ul className="flex flex-col gap-1 text-sm text-[var(--texto-suave)]">
             {avisos.map((hallazgo, i) => (
               <li key={`${hallazgo.origen}-${i}`}>
-                <span className="text-zinc-900 dark:text-zinc-100">{hallazgo.origen}:</span>{" "}
+                <span className="text-[var(--texto)]">{hallazgo.origen}:</span>{" "}
                 {hallazgo.texto}
               </li>
             ))}
@@ -102,10 +105,10 @@ export default async function RevisionPage({
         </section>
       )}
 
-      <section className="flex flex-col gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+      <section className="flex flex-col gap-3 border-t border-[var(--vidrio-borde)] pt-6">
         <div>
           <h2 className="font-medium">Documentos finales</h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-[var(--texto-suave)]">
             Pensados para entregárselos a otra Inteligencia Artificial: contienen
             toda la información necesaria sin depender de esta conversación.
           </p>
@@ -127,15 +130,15 @@ export default async function RevisionPage({
                 contenido={documentoProducto}
                 etiqueta="Descargar especificación del producto"
               />
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-[var(--texto-tenue)]">
                 {documentoProducto.length.toLocaleString("es-CL")} caracteres
                 {estado.documentos.generadoEn &&
                   ` · generado el ${new Date(estado.documentos.generadoEn).toLocaleString("es-CL")}`}
               </span>
             </div>
 
-            <details className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
-              <summary className="cursor-pointer text-sm text-zinc-600 dark:text-zinc-400">
+            <details className="vidrio-interior p-3">
+              <summary className="cursor-pointer text-sm text-[var(--texto-suave)] transition hover:text-[var(--texto)]">
                 Ver el documento
               </summary>
               <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap text-xs">
@@ -145,9 +148,33 @@ export default async function RevisionPage({
           </div>
         )}
 
-        <p className="text-sm text-zinc-500">
-          El documento de arquitectura se genera cuando la etapa 5 esté definida.
-        </p>
+        {documentoArquitectura.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <DescargarDocumento
+                nombreArchivo={nombreArquitectura}
+                contenido={documentoArquitectura}
+                etiqueta="Descargar especificación de arquitectura"
+              />
+              <span className="text-xs text-[var(--texto-tenue)]">
+                {documentoArquitectura.length.toLocaleString("es-CL")} caracteres
+              </span>
+            </div>
+
+            <details className="vidrio-interior p-3">
+              <summary className="cursor-pointer text-sm text-[var(--texto-suave)] transition hover:text-[var(--texto)]">
+                Ver el documento
+              </summary>
+              <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap text-xs">
+                {documentoArquitectura}
+              </pre>
+            </details>
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--texto-tenue)]">
+            El documento de arquitectura aparece acá en cuanto se generen los documentos.
+          </p>
+        )}
       </section>
     </main>
   );

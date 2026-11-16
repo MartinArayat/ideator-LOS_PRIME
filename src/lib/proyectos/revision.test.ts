@@ -32,17 +32,24 @@ describe("revisarProyecto", () => {
     );
   });
 
-  it("avisa de la arquitectura pendiente sin impedir por eso la generación", () => {
+  it("la arquitectura sin definir impide generar los documentos", () => {
+    // Mientras no estuvo implementada era solo un aviso. Ahora que existe, un
+    // proyecto sin arquitectura generaria un documento de arquitectura vacio,
+    // y el enunciado pide los dos.
     const aviso = revisarProyecto(leerEstado({})).hallazgos.find(
       (hallazgo) => hallazgo.origen === "Etapa 5",
     );
 
-    expect(aviso?.bloquea).toBe(false);
+    expect(aviso?.bloquea).toBe(true);
   });
 
   it("resume el avance de cada etapa", () => {
     const estado = leerEstado({
-      etapa1: { problema: "Un problema", contexto: "Un contexto" },
+      etapa1: {
+        problema: "Un problema",
+        contexto: "Un contexto",
+        situacionAMejorar: "Algo que mejorar",
+      },
       etapa2: { entidades: [{ nombre: "Hora", atributos: [] }] },
     });
 

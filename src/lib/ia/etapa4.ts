@@ -25,6 +25,10 @@ Las pantallas básicas de cada entidad (listado, detalle y formulario) YA ESTÁN
 
 Indica también cómo se pasa de una pantalla a otra, usando exactamente los nombres de las pantallas. Debe poder seguirse el recorrido principal de principio a fin.
 
+La navegación es UNA MISMA PERSONA pasando de una pantalla a otra. Si la pantalla de destino no la ve el mismo rol que la de origen, eso no es navegación.
+
+Cuando el trabajo pasa de una persona a otra —un operador solicita algo y aparece en la bandeja de un jefe— no lo pongas como navegación: el operador nunca llega a esa bandeja. Esa entrega se describe en el propósito de las pantallas, no en el mapa.
+
 ## Formato
 
 Respondes SIEMPRE con un único objeto JSON:
@@ -58,7 +62,7 @@ export const esquemaRespuestaEtapa4 = z.object({
 
 export async function proponerPantallas(etapa1: Etapa1, etapa3: Etapa3) {
   const endpoints = etapa3.endpoints
-    .map((endpoint) => `${endpoint.metodo} ${endpoint.ruta} — ${endpoint.operacion}`)
+    .map((endpoint) => `${endpoint.metodo} ${endpoint.ruta}: ${endpoint.operacion}`)
     .join("\n");
 
   return generarEstructurado({

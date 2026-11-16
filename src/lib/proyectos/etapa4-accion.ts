@@ -1,13 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { proponerPantallas } from "@/lib/ia/etapa4";
 import { ErrorIA } from "@/lib/ia/proveedor";
-import { leerEstado, type EstadoProyecto } from "./estado";
+import { type EstadoProyecto } from "./estado";
+import { guardarSiNadieEscribio, leerProyecto } from "./guardado";
 import { leerEtapa3 } from "./etapa3";
 import { frontendAprobable, leerEtapa4, type Etapa4 } from "./etapa4";
 import {
+  ajustarNombres,
   combinarNavegacion,
   combinarPantallas,
   navegacionBasica,
@@ -18,26 +19,18 @@ import { ACCIONES } from "./tipos";
 
 export type EstadoEtapa4 = { error: string | null; mensaje?: string };
 
-async function cargar(proyectoId: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("proyectos")
-    .select("estado")
-    .eq("id", proyectoId)
-    .maybeSingle();
 
-  if (error || !data) return null;
-  return leerEstado(data.estado);
-}
 
-async function guardar(proyectoId: string, estado: EstadoProyecto, etapa4: Etapa4, etapa?: number) {
-  const supabase = await createClient();
-  const cambios: Record<string, unknown> = {
-    estado: { ...estado, etapa4 },
-    actualizado_en: new Date().toISOString(),
-  };
+async function guardar(
+  proyectoId: string,
+  version: string | null,
+  estado: EstadoProyecto,
+  etapa4: Etapa4,
+  etapa?: number,
+) {
+  const cambios: Record<string, unknown> = { estado: { ...estado, etapa4 } };
   if (etapa) cambios.etapa_actual = etapa;
-  return supabase.from("proyectos").update(cambios).eq("id", proyectoId);
+  return guardarSiNadieEscribio(proyectoId, version, cambios);
 }
 
 /** Deriva las pantallas de la API y pide a la IA las del recorrido. */
@@ -52,8 +45,9 @@ export async function generarPantallas(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const estado = await cargar(proyectoId);
-  if (!estado) return { error: "No se pudo cargar el proyecto." };
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
+  const { estado, version } = leido;
 
   const etapa3 = leerEtapa3(estado.etapa3);
   if (!etapa3.aprobado) {
@@ -77,11 +71,14 @@ export async function generarPantallas(
   const pantallas = combinarPantallas(base, extras.pantallas);
   const etapa4: Etapa4 = {
     pantallas,
-    navegacion: combinarNavegacion(navegacionBasica(pantallas), extras.navegacion),
+    navegacion: ajustarNombres(
+      combinarNavegacion(navegacionBasica(pantallas), extras.navegacion),
+      pantallas,
+    ),
     aprobado: false,
   };
 
-  const { error } = await guardar(proyectoId, estado, etapa4, 4);
+  const { error } = await guardar(proyectoId, version, estado, etapa4, 4);
   if (error) return { error: "No se pudieron guardar las pantallas." };
 
   await registrarCambio(proyectoId, ACCIONES.pantallasGeneradas, {
@@ -106,8 +103,9 @@ export async function aprobarPantallas(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const estado = await cargar(proyectoId);
-  if (!estado) return { error: "No se pudo cargar el proyecto." };
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
+  const { estado, version } = leido;
 
   const etapa3 = leerEtapa3(estado.etapa3);
   const etapa4 = leerEtapa4(estado.etapa4);
@@ -117,7 +115,7 @@ export async function aprobarPantallas(
     return { error: "Las pantallas tienen inconsistencias que hay que resolver." };
   }
 
-  const { error } = await guardar(proyectoId, estado, { ...etapa4, aprobado: true }, 5);
+  const { error } = await guardar(proyectoId, version, estado, { ...etapa4, aprobado: true }, 5);
   if (error) return { error: "No se pudieron aprobar las pantallas." };
 
   await registrarCambio(proyectoId, ACCIONES.pantallasAprobadas, {

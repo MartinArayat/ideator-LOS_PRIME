@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { leerEtapa2 } from "./etapa2";
 import { leerEtapa3 } from "./etapa3";
 import { endpointsDelModelo } from "./etapa3-crud";
-import { frontendAprobable, leerEtapa4, problemasDelFrontend } from "./etapa4";
+import {
+  avisosDelFrontend,
+  frontendAprobable,
+  leerEtapa4,
+  problemasDelFrontend,
+} from "./etapa4";
 import {
   combinarPantallas,
   mereceInterfazPropia,
@@ -90,13 +95,15 @@ describe("problemasDelFrontend", () => {
     );
   });
 
-  it("avisa cuando un endpoint no lo usa ninguna pantalla", () => {
+  it("avisa de los endpoints sin pantalla, sin impedir aprobar", () => {
+    // Puede estar bien: el CRUD de un catálogo que nadie administra todavía.
     const etapa4 = completa();
     etapa4.pantallas[1].endpoints = [];
 
-    expect(problemasDelFrontend(etapa4, api, [])).toContainEqual(
-      expect.stringContaining("no lo usa ninguna pantalla"),
+    expect(avisosDelFrontend(etapa4, api)).toContainEqual(
+      expect.stringContaining("no los usa ninguna pantalla"),
     );
+    expect(frontendAprobable(etapa4, api, [])).toBe(true);
   });
 
   it("detecta un rol que no es un tipo de usuario definido", () => {
@@ -146,7 +153,7 @@ describe("navegación entre roles", () => {
   const conPantallas = (pantallas: unknown[], navegacion: unknown[]) =>
     leerEtapa4({ pantallas, navegacion });
 
-  it("detecta una transición hacia una pantalla que el rol no puede ver", () => {
+  it("avisa de una transición hacia una pantalla que el rol no puede ver", () => {
     // El caso real: "Mis solicitudes - Vecino" llevaba a la vista del funcionario.
     const etapa4 = conPantallas(
       [
@@ -156,7 +163,10 @@ describe("navegación entre roles", () => {
       [{ desde: "Mis solicitudes", hacia: "Detalle de tarea", accion: "Abrir" }],
     );
 
-    expect(problemasDelFrontend(etapa4, leerEtapa3({}), [])).toContainEqual(
+    // Avisa y no bloquea: a veces es un callejón sin salida y a veces es un
+    // traspaso de trabajo entre personas, y desde fuera no se distinguen.
+    expect(frontendAprobable(etapa4, leerEtapa3({}), [])).toBe(true);
+    expect(avisosDelFrontend(etapa4, leerEtapa3({}))).toContainEqual(
       expect.stringContaining("que ese rol no puede ver"),
     );
   });
@@ -186,6 +196,37 @@ describe("navegación entre roles", () => {
 
     expect(problemasDelFrontend(etapa4, leerEtapa3({}), [])).not.toContainEqual(
       expect.stringContaining("no puede ver"),
+    );
+  });
+});
+
+describe("nombres de pantalla escritos distinto", () => {
+  const conPantallas = (pantallas: unknown[], navegacion: unknown[]) =>
+    leerEtapa4({ pantallas, navegacion });
+
+  it("no reclama por una mayúscula de diferencia", () => {
+    // El modelo escribió «Listado de Reclamos» y la pantalla era
+    // «Listado de Reclamo»: la etapa entera quedó sin poder aprobarse.
+    const etapa4 = conPantallas(
+      [
+        { nombre: "Listado de Reclamo", esInicio: true, rolesQueLaVen: [] },
+        { nombre: "Detalle del reclamo", rolesQueLaVen: [] },
+      ],
+      [{ desde: "Listado de Reclamos", hacia: "Detalle del reclamo", accion: "Abrir" }],
+    );
+
+    expect(problemasDelFrontend(etapa4, leerEtapa3({}), [])).toEqual([]);
+    expect(frontendAprobable(etapa4, leerEtapa3({}), [])).toBe(true);
+  });
+
+  it("sigue reclamando por una pantalla que no existe", () => {
+    const etapa4 = conPantallas(
+      [{ nombre: "Listado de Reclamo", esInicio: true, rolesQueLaVen: [] }],
+      [{ desde: "Listado de Reclamo", hacia: "Pantalla fantasma", accion: "Abrir" }],
+    );
+
+    expect(problemasDelFrontend(etapa4, leerEtapa3({}), [])).toContainEqual(
+      expect.stringContaining("Pantalla fantasma"),
     );
   });
 });

@@ -1,3 +1,5 @@
+import { normalizarNombre } from "./texto";
+
 /**
  * Comparación de nombres de rol entre etapas.
  *
@@ -9,13 +11,13 @@
  * al otro. Un rol inventado como "Administrador" sigue sin coincidir con nada.
  */
 
+/**
+ * Deja una palabra en singular, a lo bruto pero suficiente para nombres de rol.
+ * "Vecinos" y "Vecino" son el mismo rol, y tratarlos como distintos dejaba la
+ * etapa 4 sin poder aprobarse porque el rol "no estaba definido".
+ */
 export function normalizarRol(nombre: string): string {
-  return nombre
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/\s+/g, " ");
+  return normalizarNombre(nombre);
 }
 
 export function mismoRol(uno: string, otro: string): boolean {

@@ -29,7 +29,7 @@ export function GenerarPantallas({
       <input type="hidden" name="proyectoId" value={proyectoId} />
       <button
         disabled={generando}
-        className="self-start rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+        className="boton boton-principal self-start"
       >
         {generando ? "Generando…" : yaExiste ? "Volver a generar las pantallas" : "Definir las pantallas"}
       </button>
@@ -52,7 +52,7 @@ export function AprobarPantallas({
       <input type="hidden" name="proyectoId" value={proyectoId} />
       <button
         disabled={aprobando || !puedeAprobar}
-        className="self-start rounded-md border border-zinc-900 px-3 py-1.5 text-sm font-medium transition hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-100 dark:hover:bg-zinc-900"
+        className="boton boton-secundario self-start"
       >
         {aprobando ? "Aprobando…" : "Aprobar pantallas"}
       </button>

@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { etapa1Terminada } from "./cobertura";
 import { CAMPOS_EDITABLES, valorParaEstado } from "./edicion";
-import { leerEstado, type EstadoProyecto } from "./estado";
+import { type EstadoProyecto } from "./estado";
+import { guardarSiNadieEscribio, leerProyecto } from "./guardado";
 import { obtenerMiRol, registrarCambio } from "./consultas";
 import { ACCIONES } from "./tipos";
 import { SECCIONES_ETAPA1, type ClaveSeccion } from "./cobertura";
@@ -35,18 +35,10 @@ export async function guardarSeccion(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const supabase = await createClient();
-  const { data: proyecto, error: errorLectura } = await supabase
-    .from("proyectos")
-    .select("estado")
-    .eq("id", proyectoId)
-    .maybeSingle();
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
 
-  if (errorLectura || !proyecto) {
-    return { error: "No se pudo cargar el proyecto." };
-  }
-
-  const estado = leerEstado(proyecto.estado);
+  const estado = leido.estado;
   const etapa1 = { ...estado.etapa1 };
 
   for (const campo of CAMPOS_EDITABLES[seccion]) {
@@ -59,14 +51,11 @@ export async function guardarSeccion(
     etapa1: { ...etapa1, completa: etapa1Terminada(etapa1, estado.bloqueantes) },
   };
 
-  const { error } = await supabase
-    .from("proyectos")
-    .update({ estado: nuevoEstado, actualizado_en: new Date().toISOString() })
-    .eq("id", proyectoId);
+  const { error } = await guardarSiNadieEscribio(proyectoId, leido.version, {
+    estado: nuevoEstado,
+  });
 
-  if (error) {
-    return { error: "No se pudo guardar el cambio." };
-  }
+  if (error) return { error };
 
   const titulo = SECCIONES_ETAPA1.find((s) => s.clave === seccion)?.titulo ?? seccion;
   await registrarCambio(proyectoId, ACCIONES.etapa1Editada, { seccion: titulo });

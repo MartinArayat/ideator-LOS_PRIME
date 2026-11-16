@@ -1,4 +1,4 @@
-import type { Atributo, Entidad, Relacion } from "./etapa2";
+import type { Atributo, Entidad, Relacion, Restriccion } from "./etapa2";
 
 /**
  * Representación en texto del modelo, para poder editarlo a mano.
@@ -7,6 +7,7 @@ import type { Atributo, Entidad, Relacion } from "./etapa2";
  *   # Paciente: persona que agenda horas
  *   id | uuid | pk, obligatorio
  *   email | texto | unico, obligatorio
+ *   @unico: medico_id, fecha | un paciente no repite médico el mismo día
  *
  * Relaciones:
  *   Paciente -> Hora | 1-N | un paciente puede tener muchas horas
@@ -34,7 +35,12 @@ export function entidadesATexto(entidades: Entidad[]): string {
       const lineas = entidad.atributos.map(
         (atributo) => `${atributo.nombre} | ${atributo.tipo} | ${marcasDeAtributo(atributo)}`,
       );
-      return [encabezado, ...lineas].join("\n");
+      const restricciones = entidad.restricciones.map((restriccion) =>
+        restriccion.descripcion
+          ? `@unico: ${restriccion.atributos.join(", ")} | ${restriccion.descripcion}`
+          : `@unico: ${restriccion.atributos.join(", ")}`,
+      );
+      return [encabezado, ...lineas, ...restricciones].join("\n");
     })
     .join("\n\n");
 }
@@ -68,6 +74,19 @@ function leerAtributo(linea: string): Atributo | null {
   };
 }
 
+/** "@unico: medico_id, fecha | un paciente no repite médico el mismo día" */
+function leerRestriccion(linea: string): Restriccion | null {
+  const [cabeza, ...resto] = linea.split("|");
+  const atributos = cabeza
+    .slice(cabeza.indexOf(":") + 1)
+    .split(",")
+    .map((nombre) => nombre.trim())
+    .filter(Boolean);
+
+  if (atributos.length === 0) return null;
+  return { atributos, descripcion: resto.join("|").trim() };
+}
+
 function capitalizar(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
@@ -87,6 +106,7 @@ export function textoAEntidades(texto: string): Entidad[] {
         nombre: nombre.trim(),
         descripcion: resto.join(":").trim(),
         atributos: [],
+        restricciones: [],
       };
       entidades.push(actual);
       continue;
@@ -94,6 +114,13 @@ export function textoAEntidades(texto: string): Entidad[] {
 
     // Una línea de atributo sin entidad abierta se ignora: no hay dónde ponerla.
     if (!actual) continue;
+
+    if (linea.toLowerCase().startsWith("@unico")) {
+      const restriccion = leerRestriccion(linea);
+      if (restriccion) actual.restricciones.push(restriccion);
+      continue;
+    }
+
     const atributo = leerAtributo(linea);
     if (atributo) actual.atributos.push(atributo);
   }

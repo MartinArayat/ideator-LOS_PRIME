@@ -1,20 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { avanzarEtapa1 } from "@/lib/ia/etapa1";
 import { ErrorIA } from "@/lib/ia/proveedor";
-import { leerEstado, type EstadoProyecto } from "./estado";
+import { type EstadoProyecto } from "./estado";
+import { guardarSiNadieEscribio, leerProyecto } from "./guardado";
 import { etapa1Terminada, type ClaveSeccion } from "./cobertura";
 import { capturarRespuesta } from "./captura";
 import {
   agregarTurno,
   fusionarBloqueantes,
-  limitarSeccionesNuevas,
   normalizarBloqueantes,
   resolverPreguntado,
   siguienteMensaje,
 } from "./turno";
+import { descartarSinRespaldo, loDicho } from "./respaldo";
 import { obtenerMiRol, registrarCambio } from "./consultas";
 import { ACCIONES } from "./tipos";
 
@@ -39,18 +39,10 @@ export async function responderEtapa1(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const supabase = await createClient();
-  const { data: proyecto, error: errorLectura } = await supabase
-    .from("proyectos")
-    .select("estado")
-    .eq("id", proyectoId)
-    .maybeSingle();
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
 
-  if (errorLectura || !proyecto) {
-    return { error: "No se pudo cargar el proyecto." };
-  }
-
-  const estadoGuardado = leerEstado(proyecto.estado);
+  const estadoGuardado = leido.estado;
 
   // Si el turno anterior terminó preguntando un bloqueante, este mensaje es su
   // respuesta. Se marca aquí y no se espera a que el modelo lo reconozca.
@@ -80,9 +72,12 @@ export async function responderEtapa1(
   // El modelo puede declararse listo antes de tiempo. La verificación real la
   // hace el servidor revisando que las 8 secciones tengan contenido y que no
   // queden bloqueantes sin resolver.
-  // Se descarta lo que el modelo haya rellenado de más: solo puede avanzar un
-  // par de secciones por turno, con lo que el usuario realmente respondió.
-  const depurada = limitarSeccionesNuevas(estado.etapa1, respuesta.etapa1);
+  // Se descarta lo que el modelo agregó sin apoyo en lo que el equipo escribió.
+  const dicho = loDicho(
+    estado.conversacion.filter((m) => m.rol === "usuario").map((m) => m.contenido),
+    mensaje,
+  );
+  const depurada = descartarSinRespaldo(estado.etapa1, respuesta.etapa1, dicho);
 
   // Si la pregunta anterior la hizo la aplicación, sabe a qué sección pertenece
   // esta respuesta y la guarda aunque el modelo la haya ignorado.
@@ -96,7 +91,12 @@ export async function responderEtapa1(
     completa: etapa1Terminada(conRespuesta, bloqueantes),
   };
 
-  const siguiente = siguienteMensaje(respuesta.preguntaSiguiente, etapa1, bloqueantes);
+  const siguiente = siguienteMensaje(
+    respuesta.preguntaSiguiente,
+    etapa1,
+    bloqueantes,
+    respuesta.seccionSiguiente,
+  );
 
   const nuevoEstado: EstadoProyecto = {
     ...estado,
@@ -107,18 +107,19 @@ export async function responderEtapa1(
     conversacion: agregarTurno(estado.conversacion, mensaje, siguiente.mensaje, ahora),
   };
 
-  const { error: errorGuardado } = await supabase
-    .from("proyectos")
-    .update({ estado: nuevoEstado, actualizado_en: ahora })
-    .eq("id", proyectoId);
+  const { error: errorGuardado } = await guardarSiNadieEscribio(proyectoId, leido.version, {
+    estado: nuevoEstado,
+  });
 
   if (errorGuardado) {
-    return { error: "No se pudo guardar el avance." };
+    return { error: errorGuardado };
   }
 
   await registrarCambio(proyectoId, ACCIONES.etapa1Actualizada, {
     resumen: respuesta.resumen,
-    bloqueantes: respuesta.bloqueantes.length,
+    // Solo los que siguen abiertos: el historial arrastraba el total y seguía
+    // diciendo "4 bloqueantes" cuando ya estaban todos resueltos.
+    bloqueantes: bloqueantes.filter((pregunta) => !pregunta.resuelta).length,
   });
 
   revalidatePath(`/proyectos/${proyectoId}`);

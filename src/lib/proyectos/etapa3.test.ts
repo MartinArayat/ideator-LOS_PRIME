@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { leerEtapa2 } from "./etapa2";
-import { apiAprobable, leerEtapa3, problemasDeLaApi } from "./etapa3";
+import { apiAprobable, avisosDeLaApi, leerEtapa3, problemasDeLaApi } from "./etapa3";
 import { aRuta, combinarEndpoints, endpointsDeEntidad, endpointsDelModelo } from "./etapa3-crud";
 
 const modelo = leerEtapa2({
@@ -87,7 +87,7 @@ describe("problemasDeLaApi", () => {
     expect(apiAprobable(etapa3, entidades)).toBe(true);
   });
 
-  it("detecta que falta el 401 en un endpoint que exige sesión", () => {
+  it("avisa del 401 que falta, sin impedir aprobar", () => {
     const etapa3 = leerEtapa3({
       endpoints: [
         {
@@ -99,12 +99,11 @@ describe("problemasDeLaApi", () => {
       ],
     });
 
-    expect(problemasDeLaApi(etapa3, entidades)).toContainEqual(
-      expect.stringContaining("no documenta el 401"),
-    );
+    expect(avisosDeLaApi(etapa3)).toContainEqual(expect.stringContaining("401"));
+    expect(apiAprobable(etapa3, entidades)).toBe(true);
   });
 
-  it("exige el 403 cuando el endpoint restringe por rol", () => {
+  it("avisa del 403 que falta, sin impedir aprobar", () => {
     const etapa3 = leerEtapa3({
       endpoints: [
         {
@@ -116,9 +115,9 @@ describe("problemasDeLaApi", () => {
       ],
     });
 
-    expect(problemasDeLaApi(etapa3, entidades)).toContainEqual(
-      expect.stringContaining("no documenta el 403"),
-    );
+    // Es un hueco de documentación, no algo que impida construir la API.
+    expect(avisosDeLaApi(etapa3)).toContainEqual(expect.stringContaining("403"));
+    expect(apiAprobable(etapa3, entidades)).toBe(true);
   });
 
   it("detecta un endpoint sobre una entidad que no existe en el modelo", () => {
@@ -149,5 +148,127 @@ describe("problemasDeLaApi", () => {
     expect(problemasDeLaApi(etapa3, entidades)).toContainEqual(
       expect.stringContaining("más de una vez"),
     );
+  });
+});
+
+describe("conflicto por unicidad compuesta", () => {
+  it("el POST responde 409 cuando la entidad tiene una restricción compuesta", () => {
+    const entidad = leerEtapa2({
+      entidades: [
+        {
+          nombre: "Solicitud",
+          atributos: [
+            { nombre: "id", tipo: "uuid", esClavePrimaria: true },
+            { nombre: "vecino_id", tipo: "uuid" },
+            { nombre: "tipo", tipo: "texto" },
+          ],
+          restricciones: [
+            { atributos: ["vecino_id", "tipo"], descripcion: "No se repite por vecino y tipo" },
+          ],
+        },
+      ],
+    }).entidades[0];
+
+    const post = endpointsDeEntidad(entidad).find((endpoint) => endpoint.metodo === "POST");
+
+    expect(post?.respuestas.map((respuesta) => respuesta.codigo)).toContain(409);
+  });
+});
+
+describe("endpoints que no operan sobre una sola entidad", () => {
+  const conEntidad = (entidad: string | null) =>
+    leerEtapa3({
+      endpoints: [
+        {
+          metodo: "POST",
+          ruta: "/auth/login",
+          operacion: "Iniciar sesión",
+          entidad,
+          requiereAutenticacion: false,
+          respuestas: [{ codigo: 200, descripcion: "Sesión iniciada" }],
+        },
+      ],
+    });
+
+  it("acepta un endpoint que toca varias entidades que sí existen", () => {
+    // El modelo escribió "Reclamo / Reporte" en un campo de un solo nombre.
+    expect(problemasDeLaApi(conEntidad("Reclamo / Reporte"), ["Reclamo", "Reporte"])).toEqual([]);
+  });
+
+  it("acepta los nombres que no son entidades, como Auth", () => {
+    expect(problemasDeLaApi(conEntidad("Usuario / Auth"), ["Usuario"])).toEqual([]);
+  });
+
+  it("sigue detectando una entidad que no existe", () => {
+    expect(problemasDeLaApi(conEntidad("Pedido"), ["Reclamo"])).toContainEqual(
+      expect.stringContaining("Pedido"),
+    );
+  });
+});
+
+describe("avisosDeLaApi", () => {
+  it("avisa cuando un endpoint con sesión no declara roles", () => {
+    const etapa3 = leerEtapa3({
+      endpoints: [
+        {
+          metodo: "GET",
+          ruta: "/usuarios",
+          operacion: "Listar usuarios",
+          requiereAutenticacion: true,
+          rolesPermitidos: [],
+          respuestas: [
+            { codigo: 200, descripcion: "Listado" },
+            { codigo: 401, descripcion: "Sin sesión" },
+          ],
+        },
+      ],
+    });
+
+    expect(avisosDeLaApi(etapa3)).toHaveLength(1);
+    expect(apiAprobable(etapa3, [])).toBe(true);
+  });
+});
+
+describe("el 403 y los endpoints abiertos a todos", () => {
+  const ROLES = ["Vecino", "Operador", "Jefe de zona", "Director"];
+
+  const conRoles = (rolesPermitidos: string[]) =>
+    leerEtapa3({
+      endpoints: [
+        {
+          metodo: "POST",
+          ruta: "/auth/logout",
+          operacion: "Cerrar sesión",
+          requiereAutenticacion: true,
+          rolesPermitidos,
+          respuestas: [
+            { codigo: 200, descripcion: "Sesión cerrada" },
+            { codigo: 401, descripcion: "Sin sesión" },
+          ],
+        },
+      ],
+    });
+
+  it("ni siquiera avisa cuando el endpoint acepta a todos los roles", () => {
+    // Caso real: el cierre de sesión nombraba los cuatro roles y la app pedía
+    // un 403 que no tiene a quién negarle el paso.
+    expect(avisosDeLaApi(conRoles(ROLES), ROLES)).toEqual([]);
+  });
+
+  it("avisa cuando de verdad restringe", () => {
+    expect(avisosDeLaApi(conRoles(["Jefe de zona"]), ROLES)).toContainEqual(
+      expect.stringContaining("403"),
+    );
+  });
+
+  it("reconoce el mismo rol nombrado distinto entre etapas", () => {
+    // La etapa 1 dijo "Jefe de zona" y la API escribió "Jefe".
+    const permitidos = ["Vecino", "Operador", "Jefe", "Director"];
+
+    expect(avisosDeLaApi(conRoles(permitidos), ROLES)).toEqual([]);
+  });
+
+  it("nada de esto impide aprobar la API", () => {
+    expect(apiAprobable(conRoles(["Jefe de zona"]), [])).toBe(true);
   });
 });

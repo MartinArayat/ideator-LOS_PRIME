@@ -1,3 +1,4 @@
+import { situacionesCubiertas, SITUACIONES_MINIMAS } from "./casos-borde";
 import type { Etapa1, PreguntaBloqueante } from "./estado";
 
 /**
@@ -17,6 +18,11 @@ export const SECCIONES_ETAPA1 = [
 ] as const;
 
 export type ClaveSeccion = (typeof SECCIONES_ETAPA1)[number]["clave"];
+
+/** El modelo declara a qué sección apunta su pregunta; puede equivocarse de nombre. */
+export function esClaveSeccion(valor: string | null): valor is ClaveSeccion {
+  return SECCIONES_ETAPA1.some((seccion) => seccion.clave === valor);
+}
 
 /** Qué campos del estado alimenta cada sección. */
 export const CAMPOS_POR_SECCION: Record<ClaveSeccion, (keyof Etapa1)[]> = {
@@ -39,11 +45,22 @@ export type EstadoSeccion = {
 const hayTexto = (valor: string) => valor.trim().length > 0;
 const hayLista = (valor: unknown[]) => valor.length > 0;
 
-/** Una sección está cubierta cuando tiene información real, no solo el campo creado. */
+
+/**
+ * Una sección está cubierta cuando tiene información real, no solo el campo creado.
+ *
+ * Las secciones con dos campos exigen los dos: con un `||`, la etapa llegaba
+ * al 100% con la mitad de los campos vacíos y el documento final salía sin
+ * reglas de negocio.
+ */
 function estaCubierta(etapa1: Etapa1, clave: ClaveSeccion): boolean {
   switch (clave) {
     case "problema":
-      return hayTexto(etapa1.problema) && hayTexto(etapa1.contexto);
+      return (
+        hayTexto(etapa1.problema) &&
+        hayTexto(etapa1.contexto) &&
+        hayTexto(etapa1.situacionAMejorar)
+      );
     case "usuarios":
       return hayLista(etapa1.tiposDeUsuario);
     case "resultados":
@@ -53,11 +70,15 @@ function estaCubierta(etapa1: Etapa1, clave: ClaveSeccion): boolean {
     case "recorrido":
       return hayLista(etapa1.recorridoPrincipal);
     case "requisitos":
-      return hayLista(etapa1.requisitosFuncionales) || hayLista(etapa1.reglasDeNegocio);
+      return hayLista(etapa1.requisitosFuncionales) && hayLista(etapa1.reglasDeNegocio);
+    // Las integraciones externas pueden no existir; las restricciones técnicas
+    // siempre existen, aunque sea el navegador en el que corre.
     case "restricciones":
-      return hayLista(etapa1.restriccionesTecnicas) || hayLista(etapa1.integracionesExternas);
+      return hayLista(etapa1.restriccionesTecnicas);
+    // No basta con tener varios casos: tienen que ser situaciones distintas.
+    // Una sola respuesta sobre errores en general cubría la sección entera.
     case "casosBorde":
-      return hayLista(etapa1.casosBorde);
+      return situacionesCubiertas(etapa1.casosBorde).length >= SITUACIONES_MINIMAS;
   }
 }
 

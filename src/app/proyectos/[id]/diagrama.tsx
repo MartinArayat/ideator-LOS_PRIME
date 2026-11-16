@@ -1,9 +1,10 @@
 import type { Etapa2 } from "@/lib/proyectos/etapa2";
 
-const FLECHAS: Record<string, string> = {
-  "1-1": "1 ──── 1",
-  "1-N": "1 ───< N",
-  "N-M": "N >──< M",
+/** Cómo se lee la cardinalidad, en palabras cortas y no en arte ASCII. */
+const CARDINALIDAD: Record<string, string> = {
+  "1-1": "uno a uno",
+  "1-N": "uno a muchos",
+  "N-M": "muchos a muchos",
 };
 
 /**
@@ -20,17 +21,17 @@ export function Diagrama({ etapa2 }: { etapa2: Etapa2 }) {
         {etapa2.entidades.map((entidad) => (
           <article
             key={entidad.nombre}
-            className="overflow-hidden rounded-lg border border-zinc-300 dark:border-zinc-700"
+            className="vidrio-interior overflow-hidden"
           >
-            <header className="bg-zinc-100 px-3 py-2 dark:bg-zinc-900">
+            <header className="bg-[color-mix(in_oklab,var(--onix)_45%,transparent)] px-3 py-2">
               <h4 className="font-medium">{entidad.nombre}</h4>
               {entidad.descripcion && (
-                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                <p className="text-xs text-[var(--texto-suave)]">
                   {entidad.descripcion}
                 </p>
               )}
             </header>
-            <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-900">
+            <ul className="divide-y divide-[var(--vidrio-borde)] text-sm">
               {entidad.atributos.map((atributo) => (
                 <li
                   key={atributo.nombre}
@@ -49,7 +50,7 @@ export function Diagrama({ etapa2 }: { etapa2: Etapa2 }) {
                     )}
                     {atributo.nombre}
                   </span>
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-[var(--texto-tenue)]">
                     {atributo.tipo}
                     {atributo.obligatorio && " · obligatorio"}
                     {atributo.unico && " · único"}
@@ -63,16 +64,27 @@ export function Diagrama({ etapa2 }: { etapa2: Etapa2 }) {
       </div>
 
       {etapa2.relaciones.length > 0 && (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <h4 className="text-sm font-medium">Relaciones</h4>
-          <ul className="flex flex-col gap-1 text-sm">
+
+          {/* Cada relación en su propia fila alineada: entidad, cardinalidad,
+              entidad. Antes era una línea de texto corrida y la descripción se
+              iba al renglón siguiente, así que nada quedaba en columna. */}
+          <ul className="flex flex-col gap-1.5">
             {etapa2.relaciones.map((relacion, i) => (
-              <li key={`${relacion.desde}-${relacion.hacia}-${i}`} className="flex flex-wrap gap-2">
-                <span className="font-mono text-xs">
-                  {relacion.desde} {FLECHAS[relacion.cardinalidad]} {relacion.hacia}
-                </span>
+              <li
+                key={`${relacion.desde}-${relacion.hacia}-${i}`}
+                className="vidrio-interior flex flex-col gap-1 px-3 py-2"
+              >
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="truncate font-medium">{relacion.desde}</span>
+                  <span className="insignia shrink-0 tracking-normal">
+                    {CARDINALIDAD[relacion.cardinalidad]}
+                  </span>
+                  <span className="truncate font-medium">{relacion.hacia}</span>
+                </div>
                 {relacion.descripcion && (
-                  <span className="text-xs text-zinc-500">{relacion.descripcion}</span>
+                  <p className="text-xs text-[var(--texto-tenue)]">{relacion.descripcion}</p>
                 )}
               </li>
             ))}
