@@ -3,7 +3,7 @@ import { etapa1Terminada, seccionesFaltantes } from "./cobertura";
 import { leerEtapa2, problemasDelModelo } from "./etapa2";
 import { leerEtapa3, problemasDeLaApi } from "./etapa3";
 import { leerEtapa4, problemasDelFrontend } from "./etapa4";
-import { leerEtapa5, problemasDeLaArquitectura } from "./etapa5";
+import { DIMENSIONES, leerEtapa5, problemasDeLaArquitectura } from "./etapa5";
 import { CATALOGO } from "./catalogo-arquitectura";
 import { buscarContradicciones } from "./contradicciones";
 
@@ -95,6 +95,8 @@ export function revisarProyecto(estado: EstadoProyecto): Revision {
     });
   }
 
+  const elegidas = Object.values(etapa5.seleccion).filter(Boolean).length;
+
   const etapas: EstadoEtapa[] = [
     {
       numero: 1,
@@ -127,9 +129,9 @@ export function revisarProyecto(estado: EstadoProyecto): Revision {
     {
       numero: 5,
       titulo: "Arquitectura",
-      completa: false,
-      aprobada: null,
-      resumen: "Pendiente",
+      completa: elegidas === DIMENSIONES.length,
+      aprobada: etapa5.aprobado,
+      resumen: `${elegidas} de ${DIMENSIONES.length} recetas elegidas`,
     },
   ];
 

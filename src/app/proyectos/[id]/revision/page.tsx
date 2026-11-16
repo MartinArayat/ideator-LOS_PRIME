@@ -20,7 +20,10 @@ export default async function RevisionPage({
   const puedeEditar = rol === "propietario" || rol === "editor";
 
   const documentoProducto = estado.documentos.producto;
-  const nombreArchivo = `${proyecto.nombre.toLowerCase().replace(/[^a-z0-9]+/gi, "-")}-producto.md`;
+  const documentoArquitectura = estado.documentos.arquitectura;
+  const base = proyecto.nombre.toLowerCase().replace(/[^a-z0-9]+/gi, "-");
+  const nombreArchivo = `${base}-producto.md`;
+  const nombreArquitectura = `${base}-arquitectura.md`;
 
   const pendientes = revision.hallazgos.filter((hallazgo) => hallazgo.bloquea);
   const avisos = revision.hallazgos.filter((hallazgo) => !hallazgo.bloquea);
@@ -145,9 +148,33 @@ export default async function RevisionPage({
           </div>
         )}
 
-        <p className="text-sm text-[var(--texto-tenue)]">
-          El documento de arquitectura se genera cuando la etapa 5 esté definida.
-        </p>
+        {documentoArquitectura.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <DescargarDocumento
+                nombreArchivo={nombreArquitectura}
+                contenido={documentoArquitectura}
+                etiqueta="Descargar especificación de arquitectura"
+              />
+              <span className="text-xs text-[var(--texto-tenue)]">
+                {documentoArquitectura.length.toLocaleString("es-CL")} caracteres
+              </span>
+            </div>
+
+            <details className="vidrio-interior p-3">
+              <summary className="cursor-pointer text-sm text-[var(--texto-suave)] transition hover:text-[var(--texto)]">
+                Ver el documento
+              </summary>
+              <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap text-xs">
+                {documentoArquitectura}
+              </pre>
+            </details>
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--texto-tenue)]">
+            El documento de arquitectura aparece acá en cuanto se generen los documentos.
+          </p>
+        )}
       </section>
     </main>
   );
