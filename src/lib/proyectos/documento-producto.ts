@@ -102,6 +102,7 @@ function seccionApi(etapa3: Etapa3): string {
     const grupos = [
       ["Parámetros de ruta", endpoint.parametrosRuta],
       ["Parámetros de consulta", endpoint.parametrosConsulta],
+      ["Cabeceras", endpoint.cabeceras],
       ["Cuerpo", endpoint.cuerpo],
     ] as const;
 

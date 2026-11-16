@@ -34,6 +34,8 @@ export const esquemaEndpoint = z.object({
   rolesPermitidos: z.array(z.string()).default([]),
   parametrosRuta: z.array(esquemaParametro).default([]),
   parametrosConsulta: z.array(esquemaParametro).default([]),
+  /** Cabeceras que el endpoint espera, como la de autorización. */
+  cabeceras: z.array(esquemaParametro).default([]),
   cuerpo: z.array(esquemaParametro).default([]),
   respuestas: z.array(esquemaRespuesta).default([]),
 });

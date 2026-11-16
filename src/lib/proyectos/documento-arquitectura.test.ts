@@ -98,3 +98,64 @@ describe("cuando el equipo se aparta de la recomendación", () => {
     expect(documento).toContain("PostgreSQL relacional");
   });
 });
+
+describe("la sección de acceso", () => {
+  const conApi = leerEstado({
+    etapa1: {
+      tiposDeUsuario: [
+        { nombre: "Operador", caracteristicas: "Registra", queEspera: "Rapidez" },
+        { nombre: "Jefe de zona", caracteristicas: "Asigna", queEspera: "Su zona" },
+      ],
+    },
+    etapa3: {
+      endpoints: [
+        {
+          metodo: "POST",
+          ruta: "/reclamos/{id}/cerrar",
+          operacion: "Cerrar un reclamo",
+          requiereAutenticacion: true,
+          rolesPermitidos: ["Jefe de zona"],
+          respuestas: [{ codigo: 200, descripcion: "Cerrado" }],
+        },
+        {
+          metodo: "GET",
+          ruta: "/reclamos/folio/{folio}",
+          operacion: "Consulta pública por folio",
+          requiereAutenticacion: false,
+          rolesPermitidos: [],
+          respuestas: [{ codigo: 200, descripcion: "Estado del reclamo" }],
+        },
+      ],
+    },
+    etapa5: {
+      seleccion: {
+        datos: "datos-postgres",
+        backend: "backend-django",
+        frontend: "frontend-next",
+        operacion: "operacion-compose",
+      },
+    },
+  });
+
+  const documento = construirDocumentoArquitectura("Municipio", conApi);
+
+  it("explica cómo se valida la identidad y dónde", () => {
+    // El enunciado lo pide como parte explícita de la arquitectura.
+    expect(documento).toContain("Acceso: identidad, sesión y permisos");
+    expect(documento).toContain("Python + Django REST Framework");
+  });
+
+  it("distingue el 401 del 403 y nombra la cabecera", () => {
+    expect(documento).toContain("Authorization");
+    expect(documento).toContain("**401**");
+    expect(documento).toContain("**403**");
+  });
+
+  it("cruza cada operación con el rol que puede usarla", () => {
+    expect(documento).toContain("| `POST /reclamos/{id}/cerrar` | No | Sí |");
+  });
+
+  it("deja listados los endpoints públicos", () => {
+    expect(documento).toContain("/reclamos/folio/{folio}");
+  });
+});

@@ -1,5 +1,7 @@
 import type { EstadoProyecto } from "./estado";
 import { leerEtapa2 } from "./etapa2";
+import { leerEtapa3 } from "./etapa3";
+import { rolConocido } from "./roles";
 import { CATALOGO } from "./catalogo-arquitectura";
 import { avisosDeLaArquitectura, DIMENSIONES, leerEtapa5, recetaElegida } from "./etapa5";
 
@@ -147,6 +149,103 @@ function seccionReglasEnLaBase(estado: EstadoProyecto): string {
   ].join("\n");
 }
 
+/**
+ * Autenticación, sesión y autorización.
+ *
+ * El enunciado la pide como parte explícita de la arquitectura, y es lo
+ * primero que una IA tiene que decidir al empezar a construir. Todo sale de
+ * lo ya definido: los roles de la etapa 1 y los permisos por endpoint de la
+ * etapa 3. Si no se escribe acá, quien reciba el documento lo inventa.
+ */
+function seccionAcceso(estado: EstadoProyecto): string {
+  const etapa3 = leerEtapa3(estado.etapa3);
+  const roles = estado.etapa1.tiposDeUsuario;
+  const etapa5 = leerEtapa5(estado.etapa5);
+  const backend = recetaElegida(etapa5, "backend", CATALOGO);
+
+  const conSesion = etapa3.endpoints.filter((endpoint) => endpoint.requiereAutenticacion);
+  const publicos = etapa3.endpoints.filter((endpoint) => !endpoint.requiereAutenticacion);
+
+  const partes: string[] = [];
+
+  partes.push(
+    "### Cómo se valida la identidad",
+    "",
+    backend
+      ? `La identidad la valida el backend (${backend.nombre}). El frontend nunca decide ` +
+        "permisos por su cuenta: solo esconde lo que la persona no puede hacer, y el backend " +
+        "lo vuelve a comprobar en cada llamada."
+      : "_Falta elegir la receta de backend para definir dónde se valida la identidad._",
+    "",
+    `De los ${etapa3.endpoints.length} endpoints, ${conSesion.length} exigen sesión y ` +
+      `${publicos.length} son públicos.`,
+  );
+
+  if (publicos.length > 0) {
+    partes.push(
+      "",
+      "Los públicos no pueden exponer datos personales ni permitir escrituras sin control:",
+      "",
+      lista(publicos.slice(0, 8).map((e) => `\`${e.metodo} ${e.ruta}\` — ${e.operacion}`)),
+    );
+  }
+
+  partes.push(
+    "",
+    "### Cómo se establece la sesión",
+    "",
+    "- Al iniciar sesión, el backend entrega un token firmado con vencimiento.",
+    "- El cliente lo manda en la cabecera `Authorization` de cada llamada.",
+    "- Sin token válido la respuesta es **401**. Con token válido pero sin permiso, **403**.",
+    "- Al cerrar sesión el token se invalida; un token vencido devuelve 401 y la interfaz vuelve al inicio.",
+  );
+
+  partes.push("", "### Quién puede qué", "");
+
+  if (roles.length === 0) {
+    partes.push("_No se definieron tipos de usuario._");
+    return partes.join("\n");
+  }
+
+  const conRoles = conSesion.filter((endpoint) => endpoint.rolesPermitidos.length > 0);
+
+  if (conRoles.length === 0) {
+    partes.push(
+      "_Ningún endpoint declara qué rol puede usarlo. Antes de construir hay que decidirlo: " +
+        "tal como está, cualquiera con una cuenta podría llamarlos todos._",
+    );
+    return partes.join("\n");
+  }
+
+  const encabezado = `| Operación | ${roles.map((rol) => rol.nombre).join(" | ")} |`;
+  const separador = `|---|${roles.map(() => "---").join("|")}|`;
+  const filas = conRoles.map((endpoint) => {
+    const celdas = roles.map((rol) =>
+      rolConocido(rol.nombre, endpoint.rolesPermitidos) ? "Sí" : "No",
+    );
+    return `| \`${endpoint.metodo} ${endpoint.ruta}\` | ${celdas.join(" | ")} |`;
+  });
+
+  partes.push(
+    "El backend comprueba esta tabla en cada llamada, no la interfaz.",
+    "",
+    encabezado,
+    separador,
+    ...filas,
+  );
+
+  const sinRol = conSesion.length - conRoles.length;
+  if (sinRol > 0) {
+    partes.push(
+      "",
+      `Quedan ${sinRol} endpoints que exigen sesión y no dicen qué rol puede usarlos. ` +
+        "Hay que decidirlo antes de construir.",
+    );
+  }
+
+  return partes.join("\n");
+}
+
 function seccionPendientes(estado: EstadoProyecto): string {
   const etapa5 = leerEtapa5(estado.etapa5);
   const avisos = avisosDeLaArquitectura(etapa5, CATALOGO);
@@ -203,6 +302,10 @@ export function construirDocumentoArquitectura(
     seccionDimension(estado, "frontend", "Frontend"),
     "",
     seccionDimension(estado, "operacion", "Operación"),
+    "",
+    "## Acceso: identidad, sesión y permisos",
+    "",
+    seccionAcceso(estado),
     "",
     "## Antes de empezar a construir",
     "",
