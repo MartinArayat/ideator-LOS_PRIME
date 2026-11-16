@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { recomendarArquitectura, recetaValida } from "@/lib/ia/etapa5";
 import { ErrorIA } from "@/lib/ia/proveedor";
-import { leerEstado, type EstadoProyecto } from "./estado";
+import { type EstadoProyecto } from "./estado";
+import { guardarSiNadieEscribio, leerProyecto } from "./guardado";
 import { leerEtapa4 } from "./etapa4";
 import {
   arquitecturaAprobable,
@@ -19,31 +19,18 @@ import { ACCIONES } from "./tipos";
 
 export type EstadoEtapa5 = { error: string | null; mensaje?: string };
 
-async function cargar(proyectoId: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("proyectos")
-    .select("estado")
-    .eq("id", proyectoId)
-    .maybeSingle();
 
-  if (error || !data) return null;
-  return leerEstado(data.estado);
-}
 
 async function guardar(
   proyectoId: string,
+  version: string | null,
   estado: EstadoProyecto,
   etapa5: Etapa5,
   etapa?: number,
 ) {
-  const supabase = await createClient();
-  const cambios: Record<string, unknown> = {
-    estado: { ...estado, etapa5 },
-    actualizado_en: new Date().toISOString(),
-  };
+  const cambios: Record<string, unknown> = { estado: { ...estado, etapa5 } };
   if (etapa) cambios.etapa_actual = etapa;
-  return supabase.from("proyectos").update(cambios).eq("id", proyectoId);
+  return guardarSiNadieEscribio(proyectoId, version, cambios);
 }
 
 async function permiteEditar(proyectoId: string): Promise<boolean> {
@@ -69,8 +56,9 @@ export async function recomendarArquitecturaAccion(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const estado = await cargar(proyectoId);
-  if (!estado) return { error: "No se pudo cargar el proyecto." };
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
+  const { estado, version } = leido;
 
   const etapa4 = leerEtapa4(estado.etapa4);
   if (!etapa4.aprobado) {
@@ -103,8 +91,8 @@ export async function recomendarArquitecturaAccion(
     aprobado: false,
   });
 
-  const { error } = await guardar(proyectoId, estado, etapa5, 5);
-  if (error) return { error: "No se pudo guardar la arquitectura." };
+  const { error } = await guardar(proyectoId, version, estado, etapa5, 5);
+  if (error) return { error };
 
   await registrarCambio(proyectoId, ACCIONES.arquitecturaRecomendada, {
     recetas: Object.values(recomendadas).filter(Boolean).length,
@@ -134,8 +122,9 @@ export async function elegirReceta(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const estado = await cargar(proyectoId);
-  if (!estado) return { error: "No se pudo cargar el proyecto." };
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
+  const { estado, version } = leido;
 
   const previa = leerEtapa5(estado.etapa5);
   const etapa5 = leerEtapa5({
@@ -145,8 +134,8 @@ export async function elegirReceta(
     aprobado: false,
   });
 
-  const { error } = await guardar(proyectoId, estado, etapa5);
-  if (error) return { error: "No se pudo guardar la elección." };
+  const { error } = await guardar(proyectoId, version, estado, etapa5);
+  if (error) return { error };
 
   revalidatePath(`/proyectos/${proyectoId}`);
   return { error: null, mensaje: `${elegida.nombre} elegida.` };
@@ -162,16 +151,17 @@ export async function aprobarArquitectura(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const estado = await cargar(proyectoId);
-  if (!estado) return { error: "No se pudo cargar el proyecto." };
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
+  const { estado, version } = leido;
 
   const etapa5 = leerEtapa5(estado.etapa5);
   if (!arquitecturaAprobable(etapa5, CATALOGO)) {
     return { error: "Todavía hay problemas que resolver en la arquitectura." };
   }
 
-  const { error } = await guardar(proyectoId, estado, { ...etapa5, aprobado: true }, 6);
-  if (error) return { error: "No se pudo aprobar la arquitectura." };
+  const { error } = await guardar(proyectoId, version, estado, { ...etapa5, aprobado: true }, 6);
+  if (error) return { error };
 
   await registrarCambio(proyectoId, ACCIONES.arquitecturaAprobada, {});
 

@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { avanzarEtapa1 } from "@/lib/ia/etapa1";
 import { ErrorIA } from "@/lib/ia/proveedor";
-import { leerEstado, type EstadoProyecto } from "./estado";
+import { type EstadoProyecto } from "./estado";
+import { guardarSiNadieEscribio, leerProyecto } from "./guardado";
 import { etapa1Terminada, type ClaveSeccion } from "./cobertura";
 import { capturarRespuesta } from "./captura";
 import {
@@ -39,18 +39,10 @@ export async function responderEtapa1(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const supabase = await createClient();
-  const { data: proyecto, error: errorLectura } = await supabase
-    .from("proyectos")
-    .select("estado")
-    .eq("id", proyectoId)
-    .maybeSingle();
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
 
-  if (errorLectura || !proyecto) {
-    return { error: "No se pudo cargar el proyecto." };
-  }
-
-  const estadoGuardado = leerEstado(proyecto.estado);
+  const estadoGuardado = leido.estado;
 
   // Si el turno anterior terminó preguntando un bloqueante, este mensaje es su
   // respuesta. Se marca aquí y no se espera a que el modelo lo reconozca.
@@ -115,13 +107,12 @@ export async function responderEtapa1(
     conversacion: agregarTurno(estado.conversacion, mensaje, siguiente.mensaje, ahora),
   };
 
-  const { error: errorGuardado } = await supabase
-    .from("proyectos")
-    .update({ estado: nuevoEstado, actualizado_en: ahora })
-    .eq("id", proyectoId);
+  const { error: errorGuardado } = await guardarSiNadieEscribio(proyectoId, leido.version, {
+    estado: nuevoEstado,
+  });
 
   if (errorGuardado) {
-    return { error: "No se pudo guardar el avance." };
+    return { error: errorGuardado };
   }
 
   await registrarCambio(proyectoId, ACCIONES.etapa1Actualizada, {

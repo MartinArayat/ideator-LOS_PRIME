@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { proponerModeloDeDatos } from "@/lib/ia/etapa2";
 import { ErrorIA } from "@/lib/ia/proveedor";
-import { bloqueantesPendientes, leerEstado, type EstadoProyecto } from "./estado";
+import { bloqueantesPendientes, type EstadoProyecto } from "./estado";
+import { guardarSiNadieEscribio, leerProyecto } from "./guardado";
 import { etapa1Terminada } from "./cobertura";
 import { decisiones } from "./certeza";
 import { leerEtapa2, modeloAprobable, type Etapa2 } from "./etapa2";
@@ -14,32 +14,17 @@ import { ACCIONES } from "./tipos";
 
 export type EstadoEtapa2 = { error: string | null; mensaje?: string };
 
-async function cargarEstado(proyectoId: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("proyectos")
-    .select("estado")
-    .eq("id", proyectoId)
-    .maybeSingle();
-
-  if (error || !data) return null;
-  return { supabase, estado: leerEstado(data.estado) };
-}
-
 async function guardar(
   proyectoId: string,
+  version: string | null,
   estado: EstadoProyecto,
   etapa2: Etapa2,
   etapaActual?: number,
 ) {
-  const supabase = await createClient();
-  const cambios: Record<string, unknown> = {
-    estado: { ...estado, etapa2 },
-    actualizado_en: new Date().toISOString(),
-  };
+  const cambios: Record<string, unknown> = { estado: { ...estado, etapa2 } };
   if (etapaActual) cambios.etapa_actual = etapaActual;
 
-  return supabase.from("proyectos").update(cambios).eq("id", proyectoId);
+  return guardarSiNadieEscribio(proyectoId, version, cambios);
 }
 
 /** Pide a la IA una propuesta de modelo a partir de la etapa 1 ya definida. */
@@ -54,9 +39,9 @@ export async function proponerModelo(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const cargado = await cargarEstado(proyectoId);
-  if (!cargado) return { error: "No se pudo cargar el proyecto." };
-  const { estado } = cargado;
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
+  const { estado, version } = leido;
 
   // El enunciado pide proponer el modelo recién cuando la definición funcional
   // está suficientemente clara.
@@ -79,8 +64,8 @@ export async function proponerModelo(
   }
 
   const etapa2: Etapa2 = { ...propuesta, aprobado: false };
-  const { error } = await guardar(proyectoId, estado, etapa2, 2);
-  if (error) return { error: "No se pudo guardar el modelo propuesto." };
+  const { error } = await guardar(proyectoId, version, estado, etapa2, 2);
+  if (error) return { error };
 
   await registrarCambio(proyectoId, ACCIONES.modeloPropuesto, {
     entidades: etapa2.entidades.length,
@@ -102,9 +87,9 @@ export async function guardarModelo(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const cargado = await cargarEstado(proyectoId);
-  if (!cargado) return { error: "No se pudo cargar el proyecto." };
-  const { estado } = cargado;
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
+  const { estado, version } = leido;
 
   const etapa2: Etapa2 = {
     explicacion: String(formData.get("explicacion") ?? "").trim(),
@@ -114,7 +99,7 @@ export async function guardarModelo(
     aprobado: false,
   };
 
-  const { error } = await guardar(proyectoId, estado, etapa2);
+  const { error } = await guardar(proyectoId, version, estado, etapa2);
   if (error) return { error: "No se pudieron guardar los cambios." };
 
   await registrarCambio(proyectoId, ACCIONES.modeloEditado, {
@@ -137,17 +122,17 @@ export async function aprobarModelo(
     return { error: "No tienes permisos para modificar este proyecto." };
   }
 
-  const cargado = await cargarEstado(proyectoId);
-  if (!cargado) return { error: "No se pudo cargar el proyecto." };
-  const { estado } = cargado;
+  const leido = await leerProyecto(proyectoId);
+  if (!leido) return { error: "No se pudo cargar el proyecto." };
+  const { estado, version } = leido;
 
   const etapa2 = leerEtapa2(estado.etapa2);
   if (!modeloAprobable(etapa2)) {
     return { error: "El modelo tiene inconsistencias que hay que resolver antes de aprobarlo." };
   }
 
-  const { error } = await guardar(proyectoId, estado, { ...etapa2, aprobado: true }, 3);
-  if (error) return { error: "No se pudo aprobar el modelo." };
+  const { error } = await guardar(proyectoId, version, estado, { ...etapa2, aprobado: true }, 3);
+  if (error) return { error };
 
   await registrarCambio(proyectoId, ACCIONES.modeloAprobado, {
     entidades: etapa2.entidades.length,
