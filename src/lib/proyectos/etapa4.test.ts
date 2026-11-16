@@ -206,10 +206,10 @@ describe("nombres de pantalla escritos distinto", () => {
 
   it("no reclama por una mayúscula de diferencia", () => {
     // El modelo escribió «Listado de Reclamos» y la pantalla era
-    // «Listado de reclamos»: la etapa entera quedó sin poder aprobarse.
+    // «Listado de Reclamo»: la etapa entera quedó sin poder aprobarse.
     const etapa4 = conPantallas(
       [
-        { nombre: "Listado de reclamos", esInicio: true, rolesQueLaVen: [] },
+        { nombre: "Listado de Reclamo", esInicio: true, rolesQueLaVen: [] },
         { nombre: "Detalle del reclamo", rolesQueLaVen: [] },
       ],
       [{ desde: "Listado de Reclamos", hacia: "Detalle del reclamo", accion: "Abrir" }],
@@ -221,8 +221,8 @@ describe("nombres de pantalla escritos distinto", () => {
 
   it("sigue reclamando por una pantalla que no existe", () => {
     const etapa4 = conPantallas(
-      [{ nombre: "Listado de reclamos", esInicio: true, rolesQueLaVen: [] }],
-      [{ desde: "Listado de reclamos", hacia: "Pantalla fantasma", accion: "Abrir" }],
+      [{ nombre: "Listado de Reclamo", esInicio: true, rolesQueLaVen: [] }],
+      [{ desde: "Listado de Reclamo", hacia: "Pantalla fantasma", accion: "Abrir" }],
     );
 
     expect(problemasDelFrontend(etapa4, leerEtapa3({}), [])).toContainEqual(

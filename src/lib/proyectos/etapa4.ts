@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Etapa3 } from "./etapa3";
 import { rolConocido } from "./roles";
-import { normalizar } from "./texto";
+import { normalizarNombre } from "./texto";
 
 /**
  * Etapa 4: frontend.
@@ -57,12 +57,12 @@ export function leerEtapa4(valor: unknown): Etapa4 {
  * Busca una pantalla por nombre sin tropezar con una mayúscula.
  *
  * El modelo escribió «Listado de Reclamos» en la navegación y la pantalla se
- * llamaba «Listado de reclamos». Son la misma, y esa diferencia dejó la etapa
- * entera sin poder aprobarse.
+ * llamaba «Listado de Reclamo». Son la misma: la comparación ignora
+ * mayúsculas, tildes y el plural.
  */
 export function buscarPantalla(pantallas: Pantalla[], nombre: string): Pantalla | null {
-  const buscado = normalizar(nombre);
-  return pantallas.find((pantalla) => normalizar(pantalla.nombre) === buscado) ?? null;
+  const buscado = normalizarNombre(nombre);
+  return pantallas.find((pantalla) => normalizarNombre(pantalla.nombre) === buscado) ?? null;
 }
 
 export function clavesDeEndpoints(etapa3: Etapa3): string[] {
