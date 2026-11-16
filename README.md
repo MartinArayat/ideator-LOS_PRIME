@@ -85,12 +85,23 @@ Los proyectos son privados: solo se acceden si existe una fila en
 | `npm run build` | Build de producción |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Chequeo de tipos de TypeScript |
-| `npm test` | Ejecuta las pruebas con Vitest |
+| `npm test` | Pruebas unitarias con Vitest |
+| `npm run test:e2e` | Pruebas funcionales con Playwright |
 | `npm run test:watch` | Pruebas en modo interactivo |
 
 ## Pruebas
 
-Las pruebas usan [Vitest](https://vitest.dev) y viven junto al código que prueban, con extensión `.test.ts`.
+Hay dos tipos y corren por separado.
+
+Las **unitarias** usan [Vitest](https://vitest.dev) y viven junto al código que prueban, con extensión `.test.ts`. Cubren la lógica de negocio: la cobertura de la entrevista, las validaciones de cada etapa, la composición de la arquitectura y la construcción de los documentos.
+
+Las **funcionales** usan [Playwright](https://playwright.dev), viven en `e2e/` y recorren la aplicación levantada como lo haría una persona. Hoy cubren el control de acceso: que un proyecto no se abra con un identificador conocido, que sin sesión todo lleve al login, y que el inicio de sesión ofrezca correo y SSO.
+
+```bash
+npm run test:e2e
+```
+
+La primera vez hay que bajar el navegador con `npx playwright install chromium`.
 
 ```bash
 npm test          # una pasada
