@@ -177,8 +177,9 @@ function seccionAcceso(estado: EstadoProyecto): string {
         "lo vuelve a comprobar en cada llamada."
       : "_Falta elegir la receta de backend para definir dónde se valida la identidad._",
     "",
-    `De los ${etapa3.endpoints.length} endpoints, ${conSesion.length} exigen sesión y ` +
-      `${publicos.length} son públicos.`,
+    `De los ${etapa3.endpoints.length} endpoints, ${conSesion.length} ` +
+      `${conSesion.length === 1 ? "exige" : "exigen"} sesión y ${publicos.length} ` +
+      `${publicos.length === 1 ? "es público" : "son públicos"}.`,
   );
 
   if (publicos.length > 0) {
