@@ -199,3 +199,34 @@ describe("navegación entre roles", () => {
     );
   });
 });
+
+describe("nombres de pantalla escritos distinto", () => {
+  const conPantallas = (pantallas: unknown[], navegacion: unknown[]) =>
+    leerEtapa4({ pantallas, navegacion });
+
+  it("no reclama por una mayúscula de diferencia", () => {
+    // El modelo escribió «Listado de Reclamos» y la pantalla era
+    // «Listado de reclamos»: la etapa entera quedó sin poder aprobarse.
+    const etapa4 = conPantallas(
+      [
+        { nombre: "Listado de reclamos", esInicio: true, rolesQueLaVen: [] },
+        { nombre: "Detalle del reclamo", rolesQueLaVen: [] },
+      ],
+      [{ desde: "Listado de Reclamos", hacia: "Detalle del reclamo", accion: "Abrir" }],
+    );
+
+    expect(problemasDelFrontend(etapa4, leerEtapa3({}), [])).toEqual([]);
+    expect(frontendAprobable(etapa4, leerEtapa3({}), [])).toBe(true);
+  });
+
+  it("sigue reclamando por una pantalla que no existe", () => {
+    const etapa4 = conPantallas(
+      [{ nombre: "Listado de reclamos", esInicio: true, rolesQueLaVen: [] }],
+      [{ desde: "Listado de reclamos", hacia: "Pantalla fantasma", accion: "Abrir" }],
+    );
+
+    expect(problemasDelFrontend(etapa4, leerEtapa3({}), [])).toContainEqual(
+      expect.stringContaining("Pantalla fantasma"),
+    );
+  });
+});

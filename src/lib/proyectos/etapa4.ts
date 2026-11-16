@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Etapa3 } from "./etapa3";
 import { rolConocido } from "./roles";
+import { normalizar } from "./texto";
 
 /**
  * Etapa 4: frontend.
@@ -50,6 +51,18 @@ export function etapa4Vacia(): Etapa4 {
 export function leerEtapa4(valor: unknown): Etapa4 {
   const resultado = esquemaEtapa4.safeParse(valor ?? {});
   return resultado.success ? resultado.data : etapa4Vacia();
+}
+
+/**
+ * Busca una pantalla por nombre sin tropezar con una mayúscula.
+ *
+ * El modelo escribió «Listado de Reclamos» en la navegación y la pantalla se
+ * llamaba «Listado de reclamos». Son la misma, y esa diferencia dejó la etapa
+ * entera sin poder aprobarse.
+ */
+export function buscarPantalla(pantallas: Pantalla[], nombre: string): Pantalla | null {
+  const buscado = normalizar(nombre);
+  return pantallas.find((pantalla) => normalizar(pantalla.nombre) === buscado) ?? null;
 }
 
 export function clavesDeEndpoints(etapa3: Etapa3): string[] {
@@ -135,7 +148,7 @@ export function problemasDelFrontend(
 
   for (const paso of etapa4.navegacion) {
     for (const extremo of [paso.desde, paso.hacia]) {
-      if (!nombres.includes(extremo)) {
+      if (!buscarPantalla(etapa4.pantallas, extremo)) {
         problemas.push(`La navegación menciona «${extremo}», que no es una pantalla.`);
       }
     }
@@ -170,12 +183,11 @@ export function frontendAprobable(
  * nunca del problema.
  */
 function navegacionEntreRoles(etapa4: Etapa4): string[] {
-  const porNombre = new Map(etapa4.pantallas.map((pantalla) => [pantalla.nombre, pantalla]));
   const problemas: string[] = [];
 
   for (const paso of etapa4.navegacion) {
-    const desde = porNombre.get(paso.desde);
-    const hacia = porNombre.get(paso.hacia);
+    const desde = buscarPantalla(etapa4.pantallas, paso.desde);
+    const hacia = buscarPantalla(etapa4.pantallas, paso.hacia);
     if (!desde || !hacia) continue;
 
     // Una pantalla sin roles declarados es común a todos.

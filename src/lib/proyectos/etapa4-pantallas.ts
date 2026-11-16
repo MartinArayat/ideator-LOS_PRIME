@@ -1,5 +1,5 @@
 import type { Endpoint, Etapa3 } from "./etapa3";
-import type { Navegacion, Pantalla } from "./etapa4";
+import { buscarPantalla, type Navegacion, type Pantalla } from "./etapa4";
 
 /**
  * Deriva las pantallas básicas desde la API ya especificada.
@@ -161,4 +161,19 @@ export function combinarNavegacion(base: Navegacion[], extras: Navegacion[]): Na
   const id = (paso: Navegacion) => `${paso.desde}->${paso.hacia}`;
   const vistos = new Set(base.map(id));
   return [...base, ...extras.filter((paso) => !vistos.has(id(paso)))];
+}
+
+/**
+ * Deja los nombres de la navegación escritos igual que las pantallas.
+ *
+ * Así la diferencia de una mayúscula no llega al documento final ni al mapa.
+ */
+export function ajustarNombres(navegacion: Navegacion[], pantallas: Pantalla[]): Navegacion[] {
+  const canonico = (nombre: string) => buscarPantalla(pantallas, nombre)?.nombre ?? nombre;
+
+  return navegacion.map((paso) => ({
+    ...paso,
+    desde: canonico(paso.desde),
+    hacia: canonico(paso.hacia),
+  }));
 }

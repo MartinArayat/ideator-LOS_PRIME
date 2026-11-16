@@ -8,6 +8,7 @@ import { leerEstado, type EstadoProyecto } from "./estado";
 import { leerEtapa3 } from "./etapa3";
 import { frontendAprobable, leerEtapa4, type Etapa4 } from "./etapa4";
 import {
+  ajustarNombres,
   combinarNavegacion,
   combinarPantallas,
   navegacionBasica,
@@ -77,7 +78,10 @@ export async function generarPantallas(
   const pantallas = combinarPantallas(base, extras.pantallas);
   const etapa4: Etapa4 = {
     pantallas,
-    navegacion: combinarNavegacion(navegacionBasica(pantallas), extras.navegacion),
+    navegacion: ajustarNombres(
+      combinarNavegacion(navegacionBasica(pantallas), extras.navegacion),
+      pantallas,
+    ),
     aprobado: false,
   };
 
