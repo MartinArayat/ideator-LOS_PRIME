@@ -91,7 +91,7 @@ export function revisarProyecto(estado: EstadoProyecto): Revision {
     hallazgos.push({
       origen: contradiccion.entre,
       texto: contradiccion.texto,
-      bloquea: true,
+      bloquea: contradiccion.bloquea,
     });
   }
 

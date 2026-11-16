@@ -77,3 +77,47 @@ describe("buscarContradicciones", () => {
     );
   });
 });
+
+describe("falsos positivos de la corrida municipal", () => {
+  const base = leerEstado({
+    etapa1: {
+      tiposDeUsuario: [
+        { nombre: "Vecinos", caracteristicas: "Reclaman", queEspera: "Su folio" },
+        { nombre: "Operador", caracteristicas: "Registra", queEspera: "No tipear dos veces" },
+      ],
+      fueraDelMvp: [
+        "Notificaciones automáticas al vecino por SMS/WhatsApp con folio y estado.",
+        "Posibilidad de que el vecino adjunte fotos al hacer el reclamo.",
+      ],
+    },
+  });
+
+  const etapa4 = leerEtapa4({
+    pantallas: [
+      {
+        nombre: "Cola de reclamos",
+        proposito: "El operador registra el reclamo del vecino y entrega el folio con su estado",
+        esInicio: true,
+        rolesQueLaVen: ["Operador"],
+      },
+    ],
+  });
+
+  const encontradas = () =>
+    buscarContradicciones(base.etapa1, leerEtapa2({}), leerEtapa3({}), etapa4);
+
+  it("un rol que no ve pantallas se informa, pero no impide generar", () => {
+    // El vecino recibe su folio en el mesón y nunca entra a la aplicación.
+    const sobreElRol = encontradas().find((c) => c.texto.includes("Vecinos"));
+
+    expect(sobreElRol).toBeDefined();
+    expect(sobreElRol?.bloquea).toBe(false);
+  });
+
+  it("compartir una palabra suelta no es una contradicción", () => {
+    // "vecino", "folio" y "estado" aparecen en media aplicación.
+    const sobreElMvp = encontradas().filter((c) => c.texto.includes("fuera del MVP"));
+
+    expect(sobreElMvp).toEqual([]);
+  });
+});
