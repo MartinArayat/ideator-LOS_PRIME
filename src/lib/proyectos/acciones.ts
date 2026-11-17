@@ -98,7 +98,7 @@ export async function invitarMiembro(
 
   if (!perfil) {
     return {
-      error: "No existe un usuario con ese correo. Debe registrarse en Ideator primero.",
+      error: "No existe un usuario con ese correo. Debe registrarse en casAIdea primero.",
     };
   }
 

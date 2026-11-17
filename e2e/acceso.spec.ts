@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
  * sesión, que es justo el caso que no se puede probar con pruebas unitarias.
  */
 
-test("la portada explica qué hace Ideator y avisa que trabaja con IA", async ({ page }) => {
+test("la portada explica qué hace casAIdea y avisa que trabaja con IA", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("especificación");

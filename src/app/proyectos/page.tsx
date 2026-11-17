@@ -39,7 +39,7 @@ export default async function ProyectosPage() {
                 />
               ))}
             </span>
-            <span className="text-sm font-medium tracking-[0.22em] uppercase">Ideator</span>
+            <span className="text-sm font-medium tracking-[0.12em]">casAIdea</span>
           </div>
 
           <div className="flex items-center gap-4">

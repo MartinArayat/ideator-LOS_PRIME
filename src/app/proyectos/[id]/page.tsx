@@ -102,9 +102,9 @@ export default async function ProyectoPage({ params }: PageProps<"/proyectos/[id
             <Link
               href="/proyectos"
               aria-label="Volver a proyectos"
-              className="shrink-0 text-xs tracking-[0.25em] uppercase text-[var(--texto-tenue)] transition hover:text-[var(--texto)]"
+              className="shrink-0 text-xs tracking-[0.15em] text-[var(--texto-tenue)] transition hover:text-[var(--texto)]"
             >
-              Ideator
+              casAIdea
             </Link>
             <span aria-hidden className="text-[var(--texto-tenue)]">/</span>
             <span className="truncate text-sm font-medium">{proyecto.nombre}</span>

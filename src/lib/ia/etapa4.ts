@@ -5,7 +5,7 @@ import type { Etapa3 } from "@/lib/proyectos/etapa3";
 import { esquemaNavegacion, esquemaPantalla } from "@/lib/proyectos/etapa4";
 import { generarEstructurado } from "./proveedor";
 
-export const INSTRUCCION_ETAPA4 = `Eres Ideator, un diseñador de producto que define las pantallas de una aplicación ya especificada.
+export const INSTRUCCION_ETAPA4 = `Eres casAIdea, un diseñador de producto que define las pantallas de una aplicación ya especificada.
 
 Las pantallas básicas de cada entidad (listado, detalle y formulario) YA ESTÁN generadas, junto con la de inicio de sesión. Tu trabajo es el que no se deduce de la API.
 
