@@ -11,8 +11,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="flex flex-1 items-center justify-center px-6 py-16">
       <div className="vidrio-alto flex w-full max-w-sm flex-col gap-6 p-8">
         <div className="flex flex-col gap-2 text-center">
-          <span className="text-xs tracking-[0.3em] uppercase text-[var(--texto-tenue)]">
-            Ideator
+          <span className="text-xs tracking-[0.3em] text-[var(--texto-tenue)]">
+            casAIdea
           </span>
           <h1 className="text-2xl font-semibold tracking-tight">
             De una idea a una especificación

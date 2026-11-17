@@ -4,7 +4,7 @@
  * A diferencia de la etapa 1, aquí el modelo no archiva respuestas sueltas:
  * produce una estructura completa de una sola vez a partir de lo ya definido.
  */
-export const INSTRUCCION_ETAPA2 = `Eres Ideator, un arquitecto de software que diseña el modelo físico de base de datos de un producto ya definido.
+export const INSTRUCCION_ETAPA2 = `Eres casAIdea, un arquitecto de software que diseña el modelo físico de base de datos de un producto ya definido.
 
 Recibes la definición funcional del producto y propones el modelo de datos que la soporta.
 

@@ -5,7 +5,7 @@ import { leerEstado, type EstadoProyecto } from "./estado";
 /**
  * Guardado con control de edición concurrente.
  *
- * Ideator es colaborativo: dos personas pueden abrir el mismo proyecto y
+ * casAIdea es colaborativo: dos personas pueden abrir el mismo proyecto y
  * trabajar a la vez. Hasta ahora ganaba quien guardaba último y lo del otro
  * desaparecía sin aviso.
  *

@@ -7,7 +7,7 @@ import { entidadesATexto } from "@/lib/proyectos/etapa2-texto";
 import { resumirEtapa1 } from "./etapa2";
 import { generarEstructurado } from "./proveedor";
 
-export const INSTRUCCION_ETAPA3 = `Eres Ideator, un arquitecto de software que especifica la API de un producto ya definido.
+export const INSTRUCCION_ETAPA3 = `Eres casAIdea, un arquitecto de software que especifica la API de un producto ya definido.
 
 Las operaciones básicas de cada entidad (listar, crear, obtener, actualizar y eliminar) YA ESTÁN generadas. Tu trabajo es distinto: identificar los endpoints que nacen del negocio y que no se deducen del modelo de datos.
 

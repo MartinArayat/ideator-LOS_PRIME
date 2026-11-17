@@ -15,7 +15,7 @@ import { resumirEtapa1 } from "./etapa2";
  * calza con ESTE producto y por qué, en palabras del caso y no del manual.
  */
 
-export const INSTRUCCION_ETAPA5 = `Eres Ideator, un arquitecto de software que recomienda cómo construir un producto ya definido.
+export const INSTRUCCION_ETAPA5 = `Eres casAIdea, un arquitecto de software que recomienda cómo construir un producto ya definido.
 
 No inventas tecnologías: eliges de un catálogo cerrado que te entregan. Tu trabajo es decidir cuál de las recetas disponibles calza con este producto en particular, y explicar por qué.
 

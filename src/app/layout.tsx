@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ideator",
+  title: "casAIdea",
   description: "Convierte una idea en una especificación técnica lista para implementar.",
 };
 

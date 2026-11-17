@@ -1,8 +1,8 @@
-# Ideator
+# casAIdea
 
 Proyecto semestral de **Programación Profesional (TICS420)** — grupo **LOS_PRIME**.
 
-Ideator es una aplicación web que acompaña a una persona o equipo a transformar una idea inicial en una
+casAIdea es una aplicación web que acompaña a una persona o equipo a transformar una idea inicial en una
 especificación de software completa. A través de un proceso guiado por etapas, formula preguntas, detecta
 ambigüedades y decisiones bloqueantes, y al final genera dos documentos Markdown pensados para que otra
 Inteligencia Artificial pueda implementar el producto sin necesidad de más contexto:

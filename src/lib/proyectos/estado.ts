@@ -5,7 +5,7 @@ import { esquemaEtapa4 } from "./etapa4";
 import { esquemaEtapa5 } from "./etapa5";
 
 /**
- * Estado estructurado de un proyecto de Ideator.
+ * Estado estructurado de un proyecto de casAIdea.
  *
  * Cada etapa escribe su parte y las siguientes la reciben como contexto. Por eso
  * el avance se guarda como datos validados y no como una conversación suelta:

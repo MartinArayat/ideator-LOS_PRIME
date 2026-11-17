@@ -245,7 +245,7 @@ export function construirDocumentoProducto(
 
   return `# Especificación del producto · ${nombreProyecto}
 
-> Documento generado por Ideator el ${hoy}. Contiene toda la información necesaria
+> Documento generado por casAIdea el ${hoy}. Contiene toda la información necesaria
 > para implementar el producto sin recurrir a conversaciones previas.
 >
 > **Generado con inteligencia artificial.** Las preguntas de la entrevista y las
@@ -264,7 +264,7 @@ ${resumen.resumenEjecutivo}
 Cada afirmación de este documento tiene uno de tres niveles:
 
 - ${marcar("confirmado")}: el equipo lo definió explícitamente durante la entrevista.
-- ${marcar("propuesto")}: lo propuso Ideator a partir de lo anterior y el equipo lo aprobó.
+- ${marcar("propuesto")}: lo propuso casAIdea a partir de lo anterior y el equipo lo aprobó.
 - ${marcar("pendiente")}: falta una decisión del equipo. **No debe asumirse una respuesta.**
 
 ## 3. Problema ${marcar("confirmado")}

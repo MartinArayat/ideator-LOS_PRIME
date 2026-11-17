@@ -12,7 +12,7 @@ import { resumirEtapa1 } from "./etapa2";
  * Aquí solo se le pide lo que sí requiere síntesis.
  */
 
-export const INSTRUCCION_RESUMEN = `Eres Ideator y estás cerrando la especificación de un producto ya definido.
+export const INSTRUCCION_RESUMEN = `Eres casAIdea y estás cerrando la especificación de un producto ya definido.
 
 Escribe dos cosas, en español, para que las lea alguien que no participó en la definición:
 

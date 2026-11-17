@@ -4,7 +4,7 @@ import type { EstadoProyecto, PreguntaBloqueante } from "./estado";
 /**
  * Nivel de certeza de cada afirmación del documento.
  *
- * Es la distinción más importante que puede ofrecer Ideator: separar lo que el
+ * Es la distinción más importante que puede ofrecer casAIdea: separar lo que el
  * equipo afirmó de lo que la herramienta propuso. Sin esto, la IA que reciba el
  * documento trata una suposición como si fuera un requisito.
  */

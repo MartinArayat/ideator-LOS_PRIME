@@ -18,8 +18,8 @@ export default async function Home() {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-12 px-6 py-20">
       <div className="flex flex-col gap-5">
-        <span className="text-xs tracking-[0.3em] uppercase text-[var(--texto-tenue)]">
-          Ideator
+        <span className="text-xs tracking-[0.3em] text-[var(--texto-tenue)]">
+          casAIdea
         </span>
         <h1 className="max-w-2xl text-5xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">
           De una idea suelta a una especificación que otra IA puede construir.
