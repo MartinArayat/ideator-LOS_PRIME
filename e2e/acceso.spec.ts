@@ -88,3 +88,21 @@ test("el aviso de que trabaja con IA acompaña todas las pantallas públicas", a
     await expect(page.getByText(/pueden contener errores/i)).toBeVisible();
   }
 });
+
+test("ninguna pantalla del proyecto se abre sin sesión", async ({ page }) => {
+  // Una por cada ruta nueva: el proyecto se reparte en varias pantallas y
+  // todas tienen que estar protegidas, no solo la primera.
+  const proyecto = "/proyectos/0e6b2f31-0e98-4072-b4a5-e5f00e91c534";
+
+  for (const ruta of [
+    proyecto,
+    `${proyecto}/etapa/1`,
+    `${proyecto}/etapa/3`,
+    `${proyecto}/etapa/5`,
+    `${proyecto}/revision`,
+    `${proyecto}/ajustes`,
+  ]) {
+    await page.goto(ruta);
+    await expect(page).toHaveURL(/\/login/);
+  }
+});

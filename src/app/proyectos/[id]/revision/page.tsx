@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerProyecto } from "@/lib/proyectos/consultas";
 import { leerEstado } from "@/lib/proyectos/estado";
@@ -29,11 +28,8 @@ export default async function RevisionPage({
   const avisos = revision.hallazgos.filter((hallazgo) => !hallazgo.bloquea);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-12">
+    <>
       <header className="flex flex-col gap-1">
-        <Link href={`/proyectos/${id}`} className="text-sm text-[var(--texto-suave)] transition hover:text-[var(--texto)]">
-          ← {proyecto.nombre}
-        </Link>
         <h1 className="text-2xl font-semibold tracking-tight">Revisión final</h1>
         <p className="text-sm text-[var(--texto-suave)]">
           Antes de generar los documentos, se comprueba que no queden decisiones
@@ -176,6 +172,6 @@ export default async function RevisionPage({
           </p>
         )}
       </section>
-    </main>
+    </>
   );
 }
