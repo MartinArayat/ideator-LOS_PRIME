@@ -4,6 +4,7 @@ import { leerEtapa2, problemasDelModelo } from "./etapa2";
 import { leerEtapa3, problemasDeLaApi } from "./etapa3";
 import { leerEtapa4, problemasDelFrontend } from "./etapa4";
 import { DIMENSIONES, leerEtapa5, problemasDeLaArquitectura } from "./etapa5";
+import { leerEtapa6, problemasDeLasPruebas } from "./etapa6";
 import { CATALOGO } from "./catalogo-arquitectura";
 import { buscarContradicciones } from "./contradicciones";
 
@@ -41,6 +42,7 @@ export function revisarProyecto(estado: EstadoProyecto): Revision {
   const etapa3 = leerEtapa3(estado.etapa3);
   const etapa4 = leerEtapa4(estado.etapa4);
   const etapa5 = leerEtapa5(estado.etapa5);
+  const etapa6 = leerEtapa6(estado.etapa6);
   const entidades = etapa2.entidades.map((entidad) => entidad.nombre);
   const roles = estado.etapa1.tiposDeUsuario.map((usuario) => usuario.nombre);
 
@@ -71,6 +73,12 @@ export function revisarProyecto(estado: EstadoProyecto): Revision {
       Object.values(etapa5.seleccion).some(Boolean),
       problemasDeLaArquitectura(etapa5, CATALOGO),
       etapa5.aprobado,
+    ],
+    [
+      "Etapa 6",
+      etapa6.casos.length > 0,
+      problemasDeLasPruebas(etapa6, etapa2, etapa3),
+      etapa6.aprobado,
     ],
   ];
 
@@ -132,6 +140,13 @@ export function revisarProyecto(estado: EstadoProyecto): Revision {
       completa: elegidas === DIMENSIONES.length,
       aprobada: etapa5.aprobado,
       resumen: `${elegidas} de ${DIMENSIONES.length} recetas elegidas`,
+    },
+    {
+      numero: 6,
+      titulo: "Pruebas y datos de prueba",
+      completa: etapa6.casos.length > 0,
+      aprobada: etapa6.aprobado,
+      resumen: `${etapa6.casos.length} casos, ${etapa6.datos.length} conjuntos de datos`,
     },
   ];
 

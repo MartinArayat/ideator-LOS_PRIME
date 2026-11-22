@@ -153,7 +153,7 @@ export function Navegacion({
                 className="flex"
               >
                 <Enlace href={href} activo={ruta === href} clase="proceso-paso">
-                  <span>{etapa.titulo}</span>
+                  <span>{etapa.corto}</span>
                   <span
                     aria-hidden
                     title={etapa.lista ? "Etapa lista" : "Etapa pendiente"}

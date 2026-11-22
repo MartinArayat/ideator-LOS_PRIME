@@ -21,6 +21,7 @@ const TITULOS: Record<number, string> = {
   3: "Backend y API",
   4: "Frontend",
   5: "Arquitectura",
+  6: "Pruebas y datos",
 };
 
 /**
@@ -71,6 +72,7 @@ export function etapasQueSeDesactualizan(estado: EstadoProyecto): EtapaAfectada[
     estado.etapa3.aprobado,
     estado.etapa4.aprobado,
     estado.etapa5.aprobado,
+    estado.etapa6.aprobado,
   ];
 
   return aprobadas.flatMap((aprobada, indice) => {
@@ -101,6 +103,7 @@ export function aplicarCascada(estado: EstadoProyecto): EstadoProyecto {
     etapa3: { ...estado.etapa3, aprobado: false },
     etapa4: { ...estado.etapa4, aprobado: false },
     etapa5: { ...estado.etapa5, aprobado: false },
+    etapa6: { ...estado.etapa6, aprobado: false },
     documentos: { producto: "", arquitectura: "", generadoEn: null },
   };
 }

@@ -8,7 +8,7 @@ describe("revisarProyecto", () => {
 
     expect(revision.listoParaGenerar).toBe(false);
     expect(revision.hallazgos.some((h) => h.texto.includes("Falta definir"))).toBe(true);
-    expect(revision.etapas).toHaveLength(5);
+    expect(revision.etapas).toHaveLength(6);
   });
 
   it("informa las decisiones bloqueantes sin resolver", () => {

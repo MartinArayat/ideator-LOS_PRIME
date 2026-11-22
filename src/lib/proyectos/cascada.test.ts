@@ -21,6 +21,7 @@ function proyectoTerminado() {
     etapa3: { ...estado.etapa3, aprobado: true },
     etapa4: { ...estado.etapa4, aprobado: true },
     etapa5: { ...estado.etapa5, aprobado: true },
+    etapa6: { ...estado.etapa6, aprobado: true },
     documentos: {
       producto: "# Producto",
       arquitectura: "# Arquitectura",
@@ -83,7 +84,7 @@ describe("etapasQueSeDesactualizan", () => {
   test("lista las etapas aprobadas, en orden", () => {
     const afectadas = etapasQueSeDesactualizan(proyectoTerminado());
 
-    expect(afectadas.map((etapa) => etapa.numero)).toEqual([2, 3, 4, 5]);
+    expect(afectadas.map((etapa) => etapa.numero)).toEqual([2, 3, 4, 5, 6]);
     expect(afectadas[0].titulo).toBe("Modelo de datos");
   });
 
@@ -106,13 +107,14 @@ describe("etapasQueSeDesactualizan", () => {
 });
 
 describe("aplicarCascada", () => {
-  test("quita la aprobación de las cuatro etapas de abajo", () => {
+  test("quita la aprobación de las cinco etapas de abajo", () => {
     const despues = aplicarCascada(proyectoTerminado());
 
     expect(despues.etapa2.aprobado).toBe(false);
     expect(despues.etapa3.aprobado).toBe(false);
     expect(despues.etapa4.aprobado).toBe(false);
     expect(despues.etapa5.aprobado).toBe(false);
+    expect(despues.etapa6.aprobado).toBe(false);
   });
 
   test("borra los documentos, porque se generaron con la definición anterior", () => {
@@ -179,7 +181,8 @@ describe("listarEtapas", () => {
 
     expect(frase).toBe(
       "la etapa 2 (Modelo de datos), la etapa 3 (Backend y API), " +
-        "la etapa 4 (Frontend) y la etapa 5 (Arquitectura)",
+        "la etapa 4 (Frontend), la etapa 5 (Arquitectura) y " +
+        "la etapa 6 (Pruebas y datos)",
     );
   });
 });
