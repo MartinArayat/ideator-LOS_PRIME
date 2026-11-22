@@ -13,9 +13,13 @@
 -- UUID opaco que no dice nada de quién es la persona.
 --
 -- Esta función es un Custom Access Token Hook. No basta con crearla: hay que
--- activarla en el panel de Supabase, en Authentication → Hooks → Customize
--- Access Token, apuntando a `public.token_sin_datos_personales`. Mientras no
--- esté activada, la función existe pero no se ejecuta.
+-- activarla en el panel de Supabase, en Authentication → Auth Hooks →
+-- Customize Access Token, apuntando a `public.token_sin_datos_personales`.
+-- Mientras no esté activada, la función existe pero no se ejecuta.
+--
+-- OJO: esta versión borraba las claves y eso rompe el inicio de sesión. La
+-- corrige la 0007, que las vacía en vez de borrarlas. Si estás montando el
+-- proyecto desde cero, ejecuta las dos en orden.
 
 create or replace function public.token_sin_datos_personales(event jsonb)
 returns jsonb

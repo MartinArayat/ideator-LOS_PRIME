@@ -142,19 +142,28 @@ menor a mayor:
 | `0004_permisos_funciones.sql` | Quita de la API REST las funciones que no deben llamarse desde fuera |
 | `0005_relacion_con_perfiles.sql` | Relación entre membresías, historial y perfiles |
 | `0006_token_sin_datos_personales.sql` | Saca el correo y los datos del proveedor del token de sesión |
+| `0007_token_vacia_en_vez_de_borrar.sql` | Corrige la anterior: vacía las claves en vez de borrarlas |
 
 Los proyectos son privados: solo se acceden si existe una fila en
 `proyecto_miembros`, y eso lo verifica la base de datos, no la interfaz.
 
-**La última necesita un paso extra.** El token de sesión es un JWT: viaja en
-cada petición y su contenido está firmado, no cifrado, así que cualquiera que
-lo copie del navegador y lo pegue en un decodificador lee el payload entero.
-Por defecto Supabase mete ahí el correo de la persona y lo que mande el
-proveedor de identidad. La migración crea la función que lo limpia, pero no
-basta con crearla: hay que activarla en el panel, en **Authentication →
-Hooks → Customize Access Token**, apuntando a
-`public.token_sin_datos_personales`. Mientras no esté activada, la función
-existe y no se ejecuta.
+**Las dos últimas necesitan un paso extra.** El token de sesión es un JWT:
+viaja en cada petición y su contenido está firmado, no cifrado, así que
+cualquiera que lo copie del navegador y lo pegue en un decodificador lee el
+payload entero. Por defecto Supabase mete ahí el correo de la persona y lo que
+mande el proveedor de identidad. Las migraciones crean la función que lo
+limpia, pero no basta con crearla: hay que activarla en el panel, en
+**Authentication → Auth Hooks → Customize Access Token (JWT) Claims**,
+apuntando a `public.token_sin_datos_personales`. Mientras no esté activada, la
+función existe y no se ejecuta.
+
+La 0007 corrige un error de la 0006 que valía caro: borrar las claves `email`
+y `phone` del token deja el inicio de sesión inservible. El servicio de
+autenticación valida lo que devuelve el hook contra un esquema que exige que
+existan, así que al faltar no emite ningún token y nadie puede entrar. Se
+vacían, no se borran. Si el login deja de funcionar después de activar el
+hook, apaga el toggle en el panel para volver a entrar y revisa que la función
+sea la de la 0007.
 
 Nada se rompe al sacarlo: las políticas se apoyan solo en `auth.uid()`, y el
 correo, cuando hace falta para invitar a alguien o para decir quién hizo un
