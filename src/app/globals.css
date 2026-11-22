@@ -286,7 +286,7 @@ body {
   }
 
 
-  /* Riel de proceso: las cinco etapas como una secuencia, no como un menu.
+  /* Riel de proceso: las etapas como una secuencia, no como un menu.
      La marca del paso activo es una sola pieza que se desliza de un paso a
      otro, en vez de un fondo que se apaga aqui y se enciende alla: asi el
      movimiento cuenta que te moviste dentro de la misma secuencia. */

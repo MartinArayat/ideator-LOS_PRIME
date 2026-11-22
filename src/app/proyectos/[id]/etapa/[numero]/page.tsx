@@ -7,6 +7,7 @@ import { Etapa2 } from "../../etapas/etapa2";
 import { Etapa3 } from "../../etapas/etapa3";
 import { Etapa4 } from "../../etapas/etapa4";
 import { Etapa5 } from "../../etapas/etapa5";
+import { Etapa6 } from "../../etapas/etapa6";
 
 /**
  * Una etapa por pantalla.
@@ -20,7 +21,7 @@ export default async function EtapaPage({
   const { id, numero } = await params;
   const n = Number(numero);
 
-  if (!Number.isInteger(n) || n < 1 || n > 5) notFound();
+  if (!Number.isInteger(n) || n < 1 || n > 6) notFound();
 
   const proyecto = await obtenerProyecto(id);
   if (!proyecto) notFound();
@@ -40,8 +41,8 @@ export default async function EtapaPage({
     );
   }
 
-  const porNumero = { 2: Etapa2, 3: Etapa3, 4: Etapa4, 5: Etapa5 } as const;
-  const Contenido = porNumero[n as 2 | 3 | 4 | 5];
+  const porNumero = { 2: Etapa2, 3: Etapa3, 4: Etapa4, 5: Etapa5, 6: Etapa6 } as const;
+  const Contenido = porNumero[n as 2 | 3 | 4 | 5 | 6];
 
   return <Contenido proyectoId={id} estado={estado} soloLectura={soloLectura} />;
 }

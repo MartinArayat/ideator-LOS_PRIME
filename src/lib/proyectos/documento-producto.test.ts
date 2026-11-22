@@ -158,3 +158,93 @@ describe("construirDocumentoProducto", () => {
     expect(vacio).toContain("_Sin definir._");
   });
 });
+
+describe("plan de pruebas y datos de prueba en el documento", () => {
+  const conPruebas = leerEstado({
+    etapa2: {
+      entidades: [
+        {
+          nombre: "Paciente",
+          descripcion: "Quien se atiende",
+          atributos: [
+            { nombre: "id", tipo: "uuid", esClavePrimaria: true, obligatorio: true },
+            { nombre: "nombre", tipo: "texto", obligatorio: true },
+          ],
+        },
+      ],
+    },
+    etapa6: {
+      marco: "Vitest",
+      comando: "npm test",
+      ubicacion: "tests/, junto al codigo",
+      opciones: [
+        { nombre: "Vitest", porQue: "Ya viene con el proyecto", recomendada: true },
+        { nombre: "Jest", porQue: "Mas conocido pero mas lento", recomendada: false },
+      ],
+      casos: [
+        {
+          tipo: "integracion",
+          titulo: "Rechaza una hora con menos de 2 horas de anticipacion",
+          queVerifica: "Responde 409",
+          porQue: "Es la regla que protege a la secretaria",
+          endpoint: "POST /horas",
+        },
+      ],
+      datos: [
+        {
+          entidad: "Paciente",
+          nota: "Dos pacientes para ver el listado",
+          filas: [
+            { id: "p-1", nombre: "Ana Soto" },
+            { id: "p-2", nombre: "Luis Vega" },
+          ],
+        },
+      ],
+    },
+  });
+
+  it("dice con que comando se corren y donde viven los archivos", () => {
+    const texto = construirDocumentoProducto("Prueba", conPruebas, resumen);
+
+    expect(texto).toContain("## 14. Plan de pruebas");
+    expect(texto).toContain("npm test");
+    expect(texto).toContain("tests/, junto al codigo");
+  });
+
+  it("agrupa los casos por tipo y dice por que importa cada uno", () => {
+    const texto = construirDocumentoProducto("Prueba", conPruebas, resumen);
+
+    expect(texto).toContain("### Integración");
+    expect(texto).toContain("Rechaza una hora con menos de 2 horas de anticipacion");
+    expect(texto).toContain("Es la regla que protege a la secretaria");
+  });
+
+  it("deja por escrito las alternativas que se descartaron", () => {
+    const texto = construirDocumentoProducto("Prueba", conPruebas, resumen);
+
+    expect(texto).toContain("Alternativas consideradas");
+    expect(texto).toContain("Jest");
+  });
+
+  it("escribe los datos como tabla, con las columnas del modelo", () => {
+    const texto = construirDocumentoProducto("Prueba", conPruebas, resumen);
+
+    expect(texto).toContain("## 15. Datos de prueba");
+    expect(texto).toContain("| id | nombre |");
+    expect(texto).toContain("| p-1 | Ana Soto |");
+  });
+
+  it("avisa en el documento que los datos son inventados", () => {
+    const texto = construirDocumentoProducto("Prueba", conPruebas, resumen);
+
+    expect(texto).toContain("No corresponden a ninguna persona");
+    expect(texto).toContain("no deben cargarse en un ambiente de producción");
+  });
+
+  it("un proyecto sin etapa 6 lo dice en vez de dejar la seccion en blanco", () => {
+    const texto = construirDocumentoProducto("Vacio", leerEstado({}), resumen);
+
+    expect(texto).toContain("_La etapa de pruebas no se completó._");
+    expect(texto).toContain("_No se definieron datos de prueba._");
+  });
+});

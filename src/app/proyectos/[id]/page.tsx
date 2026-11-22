@@ -49,7 +49,7 @@ export default async function ResumenProyecto({ params }: PageProps<"/proyectos/
           </span>
           <p className="text-lg font-medium tracking-tight">
             {terminado
-              ? "Las cinco etapas están listas"
+              ? `Las ${etapas.length} etapas están listas`
               : `Vas en la etapa ${enCurso.numero}: ${enCurso.titulo}`}
           </p>
           <p className="text-sm text-[var(--texto-suave)]">
@@ -68,8 +68,8 @@ export default async function ResumenProyecto({ params }: PageProps<"/proyectos/
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium">Las cinco etapas</h2>
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <h2 className="text-sm font-medium">Las {etapas.length} etapas</h2>
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {etapas.map((etapa) => (
             <li key={etapa.numero}>
               <Link

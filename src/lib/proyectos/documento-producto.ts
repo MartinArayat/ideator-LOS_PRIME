@@ -2,6 +2,7 @@ import type { EstadoProyecto } from "./estado";
 import { leerEtapa2, type Etapa2 } from "./etapa2";
 import { leerEtapa3, SIGNIFICADO_CODIGO, type Etapa3 } from "./etapa3";
 import { leerEtapa4, type Etapa4 } from "./etapa4";
+import { leerEtapa6, TIPOS_DE_PRUEBA, type Etapa6 } from "./etapa6";
 import { decisiones, marcar } from "./certeza";
 import { rolConocido } from "./roles";
 
@@ -226,6 +227,115 @@ function seccionDecisiones(estado: EstadoProyecto): string {
   return `${tabla}${aviso}`;
 }
 
+/**
+ * Plan de pruebas.
+ *
+ * Va con el comando y la ubicación arriba y los casos agrupados por tipo:
+ * quien recibe el documento primero quiere saber cómo correrlas, y recién
+ * después qué cubren.
+ */
+function seccionPruebas(etapa6: Etapa6): string {
+  if (etapa6.casos.length === 0) {
+    return "_La etapa de pruebas no se completó._";
+  }
+
+  const como = [
+    etapa6.marco ? `**Marco:** ${etapa6.marco}` : null,
+    etapa6.comando ? `**Cómo se corren:** \`${etapa6.comando}\`` : null,
+    etapa6.ubicacion ? `**Dónde viven los archivos:** ${etapa6.ubicacion}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const porTipo = TIPOS_DE_PRUEBA.map((tipo) => {
+    const casos = etapa6.casos.filter((caso) => caso.tipo === tipo.clave);
+    if (casos.length === 0) return null;
+
+    const filas = casos
+      .map((caso) => {
+        const endpoint = caso.endpoint ? `\`${caso.endpoint}\`` : "—";
+        const verifica = caso.queVerifica || "—";
+        const porQue = caso.porQue || "—";
+        return `| ${caso.titulo} | ${endpoint} | ${verifica} | ${porQue} |`;
+      })
+      .join("\n");
+
+    return [
+      `### ${tipo.titulo} (${casos.length})`,
+      "",
+      "| Caso | Endpoint | Qué verifica | Por qué importa |",
+      "| --- | --- | --- | --- |",
+      filas,
+    ].join("\n");
+  }).filter(Boolean);
+
+  const alternativas =
+    etapa6.opciones.length > 1
+      ? [
+          "### Alternativas consideradas",
+          "",
+          etapa6.opciones
+            .map(
+              (opcion) =>
+                `- **${opcion.nombre}**${opcion.recomendada ? " _(recomendada)_" : ""}: ${
+                  opcion.porQue || "sin detalle"
+                }`,
+            )
+            .join("\n"),
+        ].join("\n")
+      : null;
+
+  return [como, ...porTipo, alternativas].filter(Boolean).join("\n\n");
+}
+
+/**
+ * Datos de prueba.
+ *
+ * Una tabla por entidad, lista para cargar. El aviso de que son inventados
+ * va en el documento y no solo en la aplicación: el documento viaja solo, y
+ * quien lo reciba tiene que saber que ninguna de esas filas es de alguien.
+ */
+function seccionDatosDePrueba(etapa6: Etapa6, etapa2: Etapa2): string {
+  if (etapa6.datos.length === 0) {
+    return "_No se definieron datos de prueba._";
+  }
+
+  const tablas = etapa6.datos.map((conjunto) => {
+    const entidad = etapa2.entidades.find(
+      (otra) => otra.nombre.toLowerCase() === conjunto.entidad.toLowerCase(),
+    );
+    const columnas = entidad
+      ? entidad.atributos.map((atributo) => atributo.nombre)
+      : [...new Set(conjunto.filas.flatMap((fila) => Object.keys(fila)))];
+
+    if (columnas.length === 0 || conjunto.filas.length === 0) {
+      return `### ${conjunto.entidad}\n\n_Sin filas._`;
+    }
+
+    const filas = conjunto.filas
+      .map((fila) => `| ${columnas.map((columna) => fila[columna] ?? "").join(" | ")} |`)
+      .join("\n");
+
+    return [
+      `### ${conjunto.entidad}`,
+      conjunto.nota ? `\n${conjunto.nota}\n` : "",
+      `| ${columnas.join(" | ")} |`,
+      `| ${columnas.map(() => "---").join(" | ")} |`,
+      filas,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  });
+
+  return [
+    "> Datos inventados para poder levantar la aplicación y recorrerla. No " +
+      "corresponden a ninguna persona, dirección ni documento real, y no deben " +
+      "cargarse en un ambiente de producción.",
+    "",
+    ...tablas,
+  ].join("\n\n");
+}
+
 export type ResumenGenerado = { resumenEjecutivo: string; propuestaDeValor: string };
 
 /** Arma el documento completo. El resumen lo redacta la IA; el resto es derivado. */
@@ -237,6 +347,7 @@ export function construirDocumentoProducto(
   const etapa2 = leerEtapa2(estado.etapa2);
   const etapa3 = leerEtapa3(estado.etapa3);
   const etapa4 = leerEtapa4(estado.etapa4);
+  const etapa6 = leerEtapa6(estado.etapa6);
   const hoy = new Date().toISOString().slice(0, 10);
 
   const recorrido =
@@ -335,7 +446,15 @@ ${seccionPantallas(etapa4)}
 
 ${seccionCriterios(estado)}
 
-## 14. Decisiones pendientes ${marcar("pendiente")}
+## 14. Plan de pruebas ${marcar("propuesto")}
+
+${seccionPruebas(etapa6)}
+
+## 15. Datos de prueba ${marcar("propuesto")}
+
+${seccionDatosDePrueba(etapa6, etapa2)}
+
+## 16. Decisiones pendientes ${marcar("pendiente")}
 
 ${seccionDecisiones(estado)}
 `;

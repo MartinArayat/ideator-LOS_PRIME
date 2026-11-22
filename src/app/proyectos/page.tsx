@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { listarProyectos } from "@/lib/proyectos/consultas";
+import { listarProyectos, obtenerMiNombre } from "@/lib/proyectos/consultas";
 import { cerrarSesion } from "../login/actions";
 import { NuevoProyecto } from "./nuevo-proyecto";
 
+/** El nombre de `etapa_actual`. El último es el estado final, no una etapa. */
 const NOMBRE_ETAPA = [
   "Sin empezar",
   "Definición del producto",
@@ -12,6 +13,7 @@ const NOMBRE_ETAPA = [
   "Backend y API",
   "Frontend",
   "Arquitectura",
+  "Pruebas y datos",
   "Documentos",
 ];
 
@@ -22,7 +24,7 @@ export default async function ProyectosPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const proyectos = await listarProyectos();
+  const [proyectos, nombre] = await Promise.all([listarProyectos(), obtenerMiNombre()]);
 
   return (
     <>
@@ -43,9 +45,13 @@ export default async function ProyectosPage() {
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="hidden text-xs text-[var(--texto-tenue)] sm:block">
-              {user.email}
-            </span>
+            {/* El nombre y no el correo: dice en qué cuenta estás sin dejar
+                una dirección a la vista en cada captura de pantalla. */}
+            {nombre && (
+              <span className="hidden text-xs text-[var(--texto-tenue)] sm:block">
+                {nombre}
+              </span>
+            )}
             <form action={cerrarSesion}>
               <button className="boton boton-tenue text-sm">Cerrar sesión</button>
             </form>
@@ -57,7 +63,7 @@ export default async function ProyectosPage() {
         <div className="flex flex-col gap-2">
           <h1 className="text-4xl font-semibold tracking-tight">Tus proyectos</h1>
           <p className="max-w-lg text-sm text-[var(--texto-suave)]">
-            Cada proyecto recorre cinco etapas y termina en dos documentos listos para
+            Cada proyecto recorre seis etapas y termina en dos documentos listos para
             que otra persona, o una IA, construya el producto.
           </p>
         </div>

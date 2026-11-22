@@ -35,6 +35,14 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
     }
     case "documentos_generados":
       return "generó los documentos finales";
+    case "pruebas_propuestas": {
+      const casos = detalle.casos;
+      return typeof casos === "number"
+        ? `propuso el plan de pruebas con ${casos} casos`
+        : "propuso el plan de pruebas";
+    }
+    case "pruebas_aprobadas":
+      return "aprobó el plan de pruebas y los datos de prueba";
     case "etapas_desactualizadas": {
       const etapas = texto("etapas");
       return etapas
