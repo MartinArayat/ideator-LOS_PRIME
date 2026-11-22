@@ -50,8 +50,11 @@ export default async function Home() {
             <Link href="/proyectos" className="boton boton-principal">
               Ir a mis proyectos
             </Link>
+            {/* Sin el correo a propósito: confirmar que hay sesión es el
+                objetivo, y escribirlo en pantalla lo deja en cualquier
+                captura o pantalla compartida. */}
             <span className="text-xs text-[var(--texto-tenue)]">
-              Sesión iniciada como {user.email}
+              Sesión iniciada
             </span>
           </>
         ) : (

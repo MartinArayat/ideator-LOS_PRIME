@@ -43,9 +43,6 @@ export default async function ProyectosPage() {
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="hidden text-xs text-[var(--texto-tenue)] sm:block">
-              {user.email}
-            </span>
             <form action={cerrarSesion}>
               <button className="boton boton-tenue text-sm">Cerrar sesión</button>
             </form>
