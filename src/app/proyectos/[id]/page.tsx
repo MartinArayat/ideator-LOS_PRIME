@@ -69,7 +69,7 @@ export default async function ResumenProyecto({ params }: PageProps<"/proyectos/
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-medium">Las cinco etapas</h2>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {etapas.map((etapa) => (
             <li key={etapa.numero}>
               <Link

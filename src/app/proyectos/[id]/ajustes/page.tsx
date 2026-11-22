@@ -49,7 +49,7 @@ export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]
               >
                 <span
                   aria-hidden
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--pizarra)_55%,transparent)] text-xs uppercase"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--artico)_30%,transparent)] text-xs uppercase"
                 >
                   {correo.slice(0, 1)}
                 </span>
