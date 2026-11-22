@@ -30,7 +30,7 @@ export function Etapa1({
         soloLectura={soloLectura}
       />
 
-      <AvanceEtapa1 proyectoId={proyectoId} etapa1={estado.etapa1} soloLectura={soloLectura} />
+      <AvanceEtapa1 proyectoId={proyectoId} estado={estado} soloLectura={soloLectura} />
 
       <Conversacion
         proyectoId={proyectoId}

@@ -1,6 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  aplicarCascada,
+  cambioLaDefinicion,
+  etapasQueSeDesactualizan,
+  listarEtapas,
+} from "./cascada";
 import { etapa1Terminada } from "./cobertura";
 import { CAMPOS_EDITABLES, valorParaEstado } from "./edicion";
 import { type EstadoProyecto } from "./estado";
@@ -9,7 +15,12 @@ import { obtenerMiRol, registrarCambio } from "./consultas";
 import { ACCIONES } from "./tipos";
 import { SECCIONES_ETAPA1, type ClaveSeccion } from "./cobertura";
 
-export type EstadoEdicion = { error: string | null; guardado?: boolean };
+export type EstadoEdicion = {
+  error: string | null;
+  guardado?: boolean;
+  /** Etapas que quedaron pendientes otra vez por este cambio. */
+  desactualizadas?: string[];
+};
 
 function esSeccionValida(valor: string): valor is ClaveSeccion {
   return SECCIONES_ETAPA1.some((seccion) => seccion.clave === valor);
@@ -46,10 +57,17 @@ export async function guardarSeccion(
     Object.assign(etapa1, { [campo.campo]: valorParaEstado(campo, texto) });
   }
 
-  const nuevoEstado: EstadoProyecto = {
+  const conLaEdicion: EstadoProyecto = {
     ...estado,
     etapa1: { ...etapa1, completa: etapa1Terminada(etapa1, estado.bloqueantes) },
   };
+
+  // Las etapas 2 a 5 se derivan de esta definición, así que si cambió dejan
+  // de corresponder con ella y hay que volver a mirarlas. Se calcula antes
+  // de aplicar la cascada, porque después ya no hay nada aprobado que contar.
+  const cambio = cambioLaDefinicion(estado.etapa1, conLaEdicion.etapa1);
+  const afectadas = cambio ? etapasQueSeDesactualizan(estado) : [];
+  const nuevoEstado = cambio ? aplicarCascada(conLaEdicion) : conLaEdicion;
 
   const { error } = await guardarSiNadieEscribio(proyectoId, leido.version, {
     estado: nuevoEstado,
@@ -60,6 +78,16 @@ export async function guardarSeccion(
   const titulo = SECCIONES_ETAPA1.find((s) => s.clave === seccion)?.titulo ?? seccion;
   await registrarCambio(proyectoId, ACCIONES.etapa1Editada, { seccion: titulo });
 
+  if (afectadas.length > 0) {
+    await registrarCambio(proyectoId, ACCIONES.etapasDesactualizadas, {
+      etapas: listarEtapas(afectadas),
+    });
+  }
+
   revalidatePath(`/proyectos/${proyectoId}`);
-  return { error: null, guardado: true };
+  return {
+    error: null,
+    guardado: true,
+    desactualizadas: afectadas.map((etapa) => `${etapa.numero}. ${etapa.titulo}`),
+  };
 }

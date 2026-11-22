@@ -1,6 +1,7 @@
+import { etapasQueSeDesactualizan } from "@/lib/proyectos/cascada";
 import { avanceEtapa1, revisarCobertura } from "@/lib/proyectos/cobertura";
 import { situacionesCubiertas, SITUACIONES_BORDE } from "@/lib/proyectos/casos-borde";
-import type { Etapa1 } from "@/lib/proyectos/estado";
+import type { EstadoProyecto } from "@/lib/proyectos/estado";
 import { EditorSeccion } from "./editor-seccion";
 
 /**
@@ -9,15 +10,20 @@ import { EditorSeccion } from "./editor-seccion";
  */
 export function AvanceEtapa1({
   proyectoId,
-  etapa1,
+  estado,
   soloLectura,
 }: {
   proyectoId: string;
-  etapa1: Etapa1;
+  estado: EstadoProyecto;
   soloLectura: boolean;
 }) {
+  const etapa1 = estado.etapa1;
   const secciones = revisarCobertura(etapa1);
   const porcentaje = avanceEtapa1(etapa1);
+
+  // Qué perdería el proyecto si se corrige la definición ahora.
+  const afectadas = etapasQueSeDesactualizan(estado);
+  const hayDocumentos = estado.documentos.generadoEn !== null;
 
   // Los casos borde son seis situaciones y el porcentaje no se mueve hasta que
   // hay suficientes. Sin este detalle, cinco turnos seguidos parecen trabados.
@@ -73,6 +79,8 @@ export function AvanceEtapa1({
                   seccion={seccion.clave}
                   titulo={seccion.titulo}
                   etapa1={etapa1}
+                  afectadas={afectadas}
+                  hayDocumentos={hayDocumentos}
                 />
               </details>
             )}

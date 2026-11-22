@@ -11,6 +11,7 @@ import {
   type CampoEditable,
 } from "@/lib/proyectos/edicion";
 import type { ClaveSeccion } from "@/lib/proyectos/cobertura";
+import type { EtapaAfectada } from "@/lib/proyectos/cascada";
 import type { Etapa1 } from "@/lib/proyectos/estado";
 
 const INICIAL: EstadoEdicion = { error: null };
@@ -20,11 +21,16 @@ export function EditorSeccion({
   seccion,
   titulo,
   etapa1,
+  afectadas,
+  hayDocumentos,
 }: {
   proyectoId: string;
   seccion: ClaveSeccion;
   titulo: string;
   etapa1: Etapa1;
+  /** Etapas aprobadas que volverían a quedar pendientes si se guarda. */
+  afectadas: EtapaAfectada[];
+  hayDocumentos: boolean;
 }) {
   const [estado, accion, guardando] = useActionState(guardarSeccion, INICIAL);
   const campos = CAMPOS_EDITABLES[seccion];
@@ -49,9 +55,37 @@ export function EditorSeccion({
         </label>
       ))}
 
-      {estado.error && <p className="text-sm text-red-600">{estado.error}</p>}
+      {/* El aviso va antes del botón, no después de guardar: la idea es que
+          se pueda decidir con la consecuencia a la vista. */}
+      {(afectadas.length > 0 || hayDocumentos) && !estado.guardado && (
+        <div className="caja-alerta text-sm">
+          <p className="font-medium">Esto desactualiza lo que viene después.</p>
+          <p className="mt-1">
+            Las etapas de abajo se derivan de esta definición, así que si cambia
+            dejan de corresponder con ella. Al guardar
+            {afectadas.length > 0 && (
+              <>
+                {" "}vuelven a quedar pendientes de aprobación{" "}
+                {afectadas.map((etapa) => `${etapa.numero}. ${etapa.titulo}`).join(", ")}
+              </>
+            )}
+            {afectadas.length > 0 && hayDocumentos && " y"}
+            {hayDocumentos && " se borran los documentos generados"}. Lo que ya
+            está hecho no se pierde: hay que volver a revisarlo, no a crearlo.
+          </p>
+        </div>
+      )}
+
+      {estado.error && <p className="text-sm text-[var(--peligro)]">{estado.error}</p>}
       {estado.guardado && !estado.error && (
-        <p className="text-sm text-green-600">Cambios guardados en «{titulo}».</p>
+        <div className="text-sm text-[var(--logro)]">
+          <p>Cambios guardados en «{titulo}».</p>
+          {estado.desactualizadas && estado.desactualizadas.length > 0 && (
+            <p className="mt-1 text-[var(--texto-suave)]">
+              Quedaron pendientes otra vez: {estado.desactualizadas.join(", ")}.
+            </p>
+          )}
+        </div>
       )}
 
       <div className="flex gap-2">
