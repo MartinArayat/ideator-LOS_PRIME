@@ -34,7 +34,7 @@ export default async function ProyectosPage() {
               {[0.3, 0.45, 0.6, 0.78, 1].map((opacidad) => (
                 <span
                   key={opacidad}
-                  className="w-[3px] rounded-full bg-[var(--alabastro)]"
+                  className="w-[3px] rounded-full bg-[var(--blanco)]"
                   style={{ height: `${8 + opacidad * 8}px`, opacity: opacidad }}
                 />
               ))}

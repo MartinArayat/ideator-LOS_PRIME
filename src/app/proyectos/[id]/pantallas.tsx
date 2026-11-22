@@ -11,10 +11,10 @@ const ESTILO_ELEMENTO: Record<string, string> = {
 function Mockup({ pantalla }: { pantalla: Pantalla }) {
   return (
     <article className="vidrio-interior overflow-hidden">
-      <header className="flex items-center gap-1.5 border-b border-[var(--vidrio-borde)] bg-[color-mix(in_oklab,var(--onix)_45%,transparent)] px-3 py-2">
-        <span className="h-2 w-2 rounded-full bg-[var(--pizarra)]" aria-hidden="true" />
-        <span className="h-2 w-2 rounded-full bg-[var(--pizarra)]" aria-hidden="true" />
-        <span className="h-2 w-2 rounded-full bg-[var(--pizarra)]" aria-hidden="true" />
+      <header className="flex items-center gap-1.5 border-b border-[var(--vidrio-borde)] bg-[color-mix(in_oklab,var(--medianoche)_45%,transparent)] px-3 py-2">
+        <span className="h-2 w-2 rounded-full bg-[var(--artico)]" aria-hidden="true" />
+        <span className="h-2 w-2 rounded-full bg-[var(--artico)]" aria-hidden="true" />
+        <span className="h-2 w-2 rounded-full bg-[var(--artico)]" aria-hidden="true" />
         <h4 className="ml-2 text-sm font-medium">{pantalla.nombre}</h4>
         {pantalla.esInicio && (
           <span className="ml-auto text-xs text-[var(--texto-tenue)]">entrada</span>
