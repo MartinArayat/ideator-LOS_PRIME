@@ -18,7 +18,8 @@ Inteligencia Artificial pueda implementar el producto sin necesidad de más cont
 | 2. Modelo de datos | Entidades, atributos, claves, relaciones y restricciones, editable por el equipo |
 | 3. Backend y API | Endpoints con método, ruta, parámetros, cuerpo, respuestas y códigos de error |
 | 4. Frontend | Pantallas, mockups y mapa de navegación |
-| 5. Arquitectura | Selección justificada entre cinco arquitecturas base |
+| 5. Arquitectura | Una receta por dimensión (datos, backend, frontend, operación), elegida del catálogo y justificada contra este producto |
+| 6. Pruebas y datos | Casos de prueba por tipo, comando para correrlas y datos inventados para levantar la aplicación |
 | Revisión final | Validación de consistencia y generación de los dos documentos |
 
 ## Stack
@@ -27,8 +28,88 @@ Inteligencia Artificial pueda implementar el producto sin necesidad de más cont
 |---|---|
 | Frontend y backend | Next.js (App Router) + TypeScript |
 | Estilos | Tailwind CSS |
-| Base de datos y autenticación | Supabase (PostgreSQL, Auth, SSO con Google) |
-| Motor conversacional | Claude API |
+| Base de datos y autenticación | Supabase (PostgreSQL, Auth, SSO con GitHub) |
+| Motor conversacional | Un único gateway, intercambiable por variable de entorno |
+| Pruebas | Vitest (unitarias) y Playwright (funcionales) |
+
+## Mapa del código
+
+Lo que cuesta entender al llegar no es dónde están los archivos sino por dónde pasa una petición, así que el mapa va por ahí.
+
+```mermaid
+flowchart TD
+    Navegador["Navegador<br/><i>componentes cliente</i>"]
+    Proxy["proxy.ts<br/><i>sesión en cada petición</i>"]
+    Pantalla["app/proyectos/[id]<br/><i>componentes servidor</i>"]
+    Accion["*-accion.ts<br/><i>Server Actions</i>"]
+    Dominio["lib/proyectos<br/><i>reglas y validaciones</i>"]
+    Gateway["lib/ia/proveedor.ts<br/><i>gateway del modelo</i>"]
+    Modelo[("Modelo de lenguaje")]
+    Guardado["guardado.ts<br/><i>escritura con versión</i>"]
+    BD[("Supabase<br/>PostgreSQL + RLS")]
+    Doc["documento-*.ts<br/><i>los dos Markdown</i>"]
+
+    Navegador -->|petición| Proxy
+    Proxy --> Pantalla
+    Pantalla -->|lee| BD
+    Navegador -->|formulario| Accion
+    Accion -->|valida permisos| BD
+    Accion --> Gateway
+    Gateway --> Modelo
+    Modelo -->|JSON| Gateway
+    Gateway -->|Zod| Accion
+    Accion -->|revisa| Dominio
+    Accion --> Guardado
+    Guardado --> BD
+    Dominio --> Doc
+    Doc --> BD
+```
+
+Tres cosas que explican casi todo el resto:
+
+**No hay API propia.** Next.js corre el servidor y el cliente en el mismo proyecto, así que los formularios llaman Server Actions directamente. No existe una carpeta de endpoints porque no hace falta inventar un protocolo entre dos mitades del mismo programa.
+
+**Nada de lo que devuelve el modelo entra sin pasar por Zod.** El gateway valida la forma y el dominio valida el contenido contra lo ya aprobado. Un endpoint inventado o una entidad que no existe se bloquean ahí, no en la pantalla.
+
+**La base también decide.** Las políticas de Row Level Security viven en PostgreSQL, así que un proyecto ajeno devuelve vacío aunque el código se equivoque. El permiso no depende solo de que la aplicación se acuerde de revisarlo.
+
+### Dónde vive cada cosa
+
+```
+src/
+├── app/                        rutas y pantallas (App Router)
+│   ├── login/                  correo y SSO
+│   ├── proyectos/              listado y creación
+│   │   └── [id]/               el proyecto
+│   │       ├── layout.tsx      barra y riel de etapas, compartidos
+│   │       ├── page.tsx        resumen: por dónde seguir
+│   │       ├── etapa/[numero]/ una etapa por pantalla
+│   │       ├── etapas/         el contenido de cada una
+│   │       ├── revision/       consistencia y documentos
+│   │       └── ajustes/        participantes, historial, eliminar
+│   └── globals.css             el sistema visual entero
+│
+├── lib/
+│   ├── proyectos/              el dominio: reglas, validaciones, documentos
+│   │   ├── estado.ts           el estado del proyecto, en Zod
+│   │   ├── etapa1..6.ts        qué es válido en cada etapa
+│   │   ├── *-accion.ts         Server Actions: permisos, IA, guardado
+│   │   ├── cascada.ts          qué se desactualiza al cambiar la definición
+│   │   ├── contradicciones.ts  choques entre etapas
+│   │   ├── guardado.ts         escritura con control de versión
+│   │   └── documento-*.ts      los dos Markdown finales
+│   │
+│   ├── ia/                     todo lo que habla con el modelo
+│   │   ├── proveedor.ts        gateway único, intercambiable
+│   │   ├── instruccion-*.ts    las instrucciones largas, aparte
+│   │   └── etapa1..6.ts        qué se le pide y qué se acepta
+│   │
+│   └── supabase/               clientes de servidor, de cliente y el proxy
+│
+└── e2e/                        pruebas funcionales con Playwright
+```
+
+Las pruebas unitarias viven junto al archivo que prueban, con extensión `.test.ts`, para que se note cuando un módulo no tiene ninguna.
 
 ## Requisitos
 
