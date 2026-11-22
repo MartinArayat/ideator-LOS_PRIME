@@ -78,7 +78,7 @@ export async function generarDocumentos(
 
   const { error } = await supabase
     .from("proyectos")
-    .update({ estado: nuevoEstado, etapa_actual: 6, actualizado_en: new Date().toISOString() })
+    .update({ estado: nuevoEstado, etapa_actual: 7, actualizado_en: new Date().toISOString() })
     .eq("id", proyectoId);
 
   if (error) return { error: "No se pudo guardar el documento." };

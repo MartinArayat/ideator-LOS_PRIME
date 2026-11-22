@@ -11,7 +11,7 @@ function definicion(cambios: Partial<Etapa1> = {}): Etapa1 {
   return { ...estadoInicial().etapa1, problema: "Los reclamos se pierden", ...cambios };
 }
 
-/** Un proyecto con las cinco etapas hechas y los documentos generados. */
+/** Un proyecto con todas las etapas hechas y los documentos generados. */
 function proyectoTerminado() {
   const estado = estadoInicial();
   return {

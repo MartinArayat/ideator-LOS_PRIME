@@ -1,7 +1,7 @@
 /**
  * Bloque que se abre cuando hace falta.
  *
- * La pantalla del proyecto muestra cinco etapas completas y, con todo
+ * La pantalla del proyecto mostraba las etapas completas y, con todo
  * desplegado, recorrerla con la rueda tomaba demasiado. Lo pesado (el
  * diagrama, los endpoints, las pantallas, las recetas) queda cerrado con un
  * resumen de qué hay dentro, y se abre solo lo que se está mirando.

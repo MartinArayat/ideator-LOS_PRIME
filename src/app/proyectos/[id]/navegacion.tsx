@@ -12,7 +12,7 @@ import type { ResumenEtapa } from "./etapas-resumen";
  * etapa tiene su propia dirección. Por eso marca dónde estás, el botón de
  * atrás funciona y se puede compartir el enlace de una etapa concreta.
  *
- * Las cinco etapas van dentro de un riel porque son una secuencia y se leen
+ * Las etapas van dentro de un riel porque son una secuencia y se leen
  * de izquierda a derecha. Resumen, revisión y ajustes quedan fuera, como
  * botones blancos: no son pasos del proceso y conviene que se distingan por
  * ser otra cosa, no por ser más tenues.

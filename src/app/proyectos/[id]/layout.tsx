@@ -8,7 +8,7 @@ import { Navegacion } from "./navegacion";
 /**
  * Marco del proyecto: barra superior con el nombre y el proceso.
  *
- * Se comparte entre el resumen, las cinco etapas, la revisión final y los
+ * Se comparte entre el resumen, las etapas, la revisión final y los
  * ajustes, así que la navegación no se vuelve a dibujar al cambiar de
  * pantalla y la barra queda donde estaba.
  *

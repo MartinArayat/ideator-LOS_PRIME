@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { obtenerMiNombre } from "@/lib/proyectos/consultas";
 import { createClient } from "@/lib/supabase/server";
 
 const ETAPAS = [
@@ -7,6 +8,7 @@ const ETAPAS = [
   "Backend y API",
   "Frontend",
   "Arquitectura",
+  "Pruebas y datos",
 ];
 
 export default async function Home() {
@@ -14,6 +16,7 @@ export default async function Home() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const nombre = user ? await obtenerMiNombre() : null;
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-12 px-6 py-20">
@@ -25,12 +28,12 @@ export default async function Home() {
           De una idea suelta a una especificación que otra IA puede construir.
         </h1>
         <p className="max-w-lg text-[var(--texto-suave)]">
-          Cinco etapas guiadas, una entrevista que no inventa lo que no dijiste, y dos
+          Seis etapas guiadas, una entrevista que no inventa lo que no dijiste, y dos
           documentos al final: qué construir y con qué.
         </p>
       </div>
 
-      {/* Las cinco etapas como pastillas apiladas: es la forma del producto. */}
+      {/* Las etapas como pastillas apiladas: es la forma del producto. */}
       <ol className="flex flex-col gap-2">
         {ETAPAS.map((etapa, i) => (
           <li
@@ -50,11 +53,10 @@ export default async function Home() {
             <Link href="/proyectos" className="boton boton-principal">
               Ir a mis proyectos
             </Link>
-            {/* Sin el correo a propósito: confirmar que hay sesión es el
-                objetivo, y escribirlo en pantalla lo deja en cualquier
-                captura o pantalla compartida. */}
+            {/* El nombre y no el correo: confirma en qué cuenta estás sin
+                dejar una dirección a la vista en cada captura. */}
             <span className="text-xs text-[var(--texto-tenue)]">
-              Sesión iniciada
+              {nombre ? `Sesión iniciada como ${nombre}` : "Sesión iniciada"}
             </span>
           </>
         ) : (

@@ -7,7 +7,7 @@ import { DIMENSIONES, leerEtapa5 } from "@/lib/proyectos/etapa5";
 import { leerEtapa6 } from "@/lib/proyectos/etapa6";
 
 /**
- * Estado de las cinco etapas, en una sola lectura.
+ * Estado de las etapas, en una sola lectura.
  *
  * Lo usan el menú lateral y la pantalla de resumen. Antes cada pantalla lo
  * calculaba por su cuenta y era fácil que una dijera una cosa y otra, otra.

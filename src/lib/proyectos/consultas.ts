@@ -40,6 +40,33 @@ export async function obtenerProyecto(id: string): Promise<Proyecto | null> {
   return data;
 }
 
+/**
+ * El nombre con el que se presenta quien está conectado.
+ *
+ * Sirve para decir en qué cuenta estás sin escribir tu correo en pantalla.
+ * Es el nombre que trae el proveedor de identidad, no una dirección, así que
+ * verlo de reojo en una captura no entrega nada con lo que contactarte.
+ *
+ * Devuelve null cuando el perfil no tiene nombre, que pasa al entrar con
+ * correo y contraseña en vez de con SSO.
+ */
+export async function obtenerMiNombre(): Promise<string | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const { data } = await supabase
+    .from("perfiles")
+    .select("nombre")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const nombre = data?.nombre?.trim();
+  return nombre && nombre.length > 0 ? nombre : null;
+}
+
 export async function obtenerMiRol(proyectoId: string): Promise<RolProyecto | null> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("rol_en_proyecto", { p_proyecto: proyectoId });
