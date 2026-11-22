@@ -35,6 +35,12 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
     }
     case "documentos_generados":
       return "generó los documentos finales";
+    case "etapas_desactualizadas": {
+      const etapas = texto("etapas");
+      return etapas
+        ? `cambió la definición, así que ${etapas} quedaron pendientes otra vez`
+        : "cambió la definición y las etapas de abajo quedaron pendientes otra vez";
+    }
     case "pantallas_aprobadas":
       return "aprobó las pantallas y la navegación";
     case "arquitectura_recomendada": {

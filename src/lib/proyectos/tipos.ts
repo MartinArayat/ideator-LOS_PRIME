@@ -44,6 +44,7 @@ export const ACCIONES = {
   arquitecturaRecomendada: "arquitectura_recomendada",
   arquitecturaAprobada: "arquitectura_aprobada",
   documentosGenerados: "documentos_generados",
+  etapasDesactualizadas: "etapas_desactualizadas",
 } as const;
 
 export type Accion = (typeof ACCIONES)[keyof typeof ACCIONES];
