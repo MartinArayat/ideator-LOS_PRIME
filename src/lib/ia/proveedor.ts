@@ -170,24 +170,65 @@ async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
  * consumo se cobra contra ese crédito igual. Mismo dinero, bastante menos
  * que mantener.
  */
+/**
+ * Gemini con llave de API, por la ruta nativa de Vertex AI.
+ *
+ * Va por la ruta nativa y no por la compatible con OpenAI, que es lo que
+ * hacen los otros tres proveedores, porque esa compatible solo acepta tokens
+ * OAuth: con una llave responde 401. Es la única excepción del gateway y por
+ * eso arma el cuerpo a mano.
+ *
+ * La región tiene que ser `global`. En las regionales, como us-central1, los
+ * modelos de esta familia no existen y la API responde 404 con cualquier
+ * nombre, lo que hace parecer que el nombre está mal cuando el problema es
+ * dónde se está preguntando.
+ */
 async function llamarGemini(peticion: PeticionIA<unknown>): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY;
+  const proyecto = process.env.GEMINI_PROJECT_ID;
 
-  if (!apiKey) {
+  if (!apiKey || !proyecto) {
     throw new ErrorIA(
-      "Falta GEMINI_API_KEY. Créala en Google AI Studio dentro del proyecto de " +
-        "Google Cloud que tiene el crédito, o usa LLM_PROVIDER=local.",
+      "Faltan GEMINI_API_KEY o GEMINI_PROJECT_ID para usar Gemini, " +
+        "o usa LLM_PROVIDER=local.",
     );
   }
 
-  return llamarCompatibleOpenAI(peticion, {
-    nombre: "Gemini",
-    base:
-      process.env.GEMINI_BASE_URL ??
-      "https://generativelanguage.googleapis.com/v1beta/openai",
-    modelo: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
-    apiKey,
-  });
+  const region = process.env.GCP_LOCATION ?? "global";
+  const modelo = process.env.GEMINI_MODEL ?? "gemini-4-carbon";
+  const dominio =
+    region === "global" ? "aiplatform.googleapis.com" : `${region}-aiplatform.googleapis.com`;
+
+  const respuesta = await fetch(
+    `https://${dominio}/v1/projects/${proyecto}/locations/${region}` +
+      `/publishers/google/models/${modelo}:generateContent`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: peticion.instruccionDelSistema }] },
+        contents: peticion.mensajes.map((mensaje) => ({
+          role: mensaje.rol === "usuario" ? "user" : "model",
+          parts: [{ text: mensaje.contenido }],
+        })),
+        generationConfig: { responseMimeType: "application/json" },
+      }),
+    },
+  );
+
+  if (!respuesta.ok) {
+    const detalle = await respuesta.text().catch(() => "");
+    throw new ErrorIA(`Gemini respondió ${respuesta.status}. ${detalle.slice(0, 200)}`);
+  }
+
+  const cuerpo = await respuesta.json();
+
+  // Las partes vienen separadas cuando el modelo razona antes de responder.
+  const partes = cuerpo?.candidates?.[0]?.content?.parts ?? [];
+  return partes
+    .map((parte: { text?: string }) => parte.text ?? "")
+    .join("")
+    .trim();
 }
 
 /**
@@ -261,7 +302,7 @@ async function llamarVertex(peticion: PeticionIA<unknown>): Promise<string> {
   return llamarCompatibleOpenAI(peticion, {
     nombre: "Vertex AI",
     base: `https://${dominio}/v1/projects/${proyecto}/locations/${region}/endpoints/openapi`,
-    modelo: process.env.VERTEX_MODEL ?? "google/gemini-2.5-flash",
+    modelo: process.env.VERTEX_MODEL ?? "google/gemini-4-carbon",
     apiKey: token,
   });
 }
