@@ -22,7 +22,21 @@ export type PeticionIA<T> = {
   esquema: z.ZodType<T>;
 };
 
-export class ErrorIA extends Error {}
+/**
+ * Error de la capa del modelo.
+ *
+ * Lleva el código HTTP cuando lo hubo, porque no todos los fallos son
+ * iguales: un 429 significa «ahora no, prueba más tarde» y conviene
+ * reintentarlo, mientras que un 401 o un 404 no van a mejorar por insistir.
+ */
+export class ErrorIA extends Error {
+  constructor(
+    mensaje: string,
+    readonly estado?: number,
+  ) {
+    super(mensaje);
+  }
+}
 
 const MODELO_CLAUDE = process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5";
 const MAXIMO_INTENTOS = 2;
@@ -78,7 +92,7 @@ async function llamarClaude(peticion: PeticionIA<unknown>): Promise<string> {
   });
 
   if (!respuesta.ok) {
-    throw new ErrorIA(`La API de Claude respondió ${respuesta.status}.`);
+    throw new ErrorIA(`La API de Claude respondió ${respuesta.status}.`, respuesta.status);
   }
 
   const cuerpo = await respuesta.json();
@@ -141,6 +155,7 @@ async function llamarCompatibleOpenAI(
     const detalle = await respuesta.text().catch(() => "");
     throw new ErrorIA(
       `${servicio.nombre} respondió ${respuesta.status}. ${detalle.slice(0, 200)}`,
+      respuesta.status,
     );
   }
 
@@ -211,14 +226,23 @@ async function llamarGemini(peticion: PeticionIA<unknown>): Promise<string> {
           role: mensaje.rol === "usuario" ? "user" : "model",
           parts: [{ text: mensaje.contenido }],
         })),
-        generationConfig: { responseMimeType: "application/json" },
+        generationConfig: {
+          responseMimeType: "application/json",
+          // La etapa 3 genera decenas de endpoints y la 6 tablas enteras. Sin
+          // un techo alto, la respuesta se corta a la mitad y el JSON queda
+          // roto, que se ve igual que si el modelo hubiera contestado mal.
+          maxOutputTokens: Number(process.env.GEMINI_MAX_TOKENS ?? 32768),
+        },
       }),
     },
   );
 
   if (!respuesta.ok) {
     const detalle = await respuesta.text().catch(() => "");
-    throw new ErrorIA(`Gemini respondió ${respuesta.status}. ${detalle.slice(0, 200)}`);
+    throw new ErrorIA(
+      `Gemini respondió ${respuesta.status}. ${detalle.slice(0, 200)}`,
+      respuesta.status,
+    );
   }
 
   const cuerpo = await respuesta.json();
@@ -329,6 +353,26 @@ async function llamarAzure(peticion: PeticionIA<unknown>): Promise<string> {
  * Pide una respuesta estructurada y la valida contra un esquema.
  * Si el modelo devuelve algo que no calza, se reintenta una vez antes de fallar.
  */
+/**
+ * Espera creciente entre reintentos por falta de capacidad.
+ *
+ * Un 429 del proveedor no es un error nuestro: es que en ese momento no hay
+ * capacidad. Reintentar al tiro solo empeora la cola, así que se espera.
+ *
+ * Un solo reintento y corto a propósito. Esto corre dentro de una acción de
+ * servidor, con alguien mirando una pantalla que no avanza, y las funciones
+ * del despliegue se cortan solas al minuto. Vale más devolver pronto un
+ * mensaje que diga qué pasó que agotar el tiempo callado.
+ */
+async function esperarYSeguir(intento: number): Promise<boolean> {
+  const esperas = [5000];
+  const espera = esperas[intento - 1];
+  if (espera === undefined) return false;
+
+  await new Promise((seguir) => setTimeout(seguir, espera));
+  return true;
+}
+
 export async function generarEstructurado<T>(peticion: PeticionIA<T>): Promise<T> {
   const porProveedor = {
     vertex: llamarVertex,
@@ -346,6 +390,17 @@ export async function generarEstructurado<T>(peticion: PeticionIA<T>): Promise<T
       return peticion.esquema.parse(extraerJson(texto));
     } catch (error) {
       ultimoError = error;
+
+      if (error instanceof ErrorIA && error.estado === 429) {
+        const siguiente = await esperarYSeguir(intento);
+        if (siguiente) continue;
+        throw new ErrorIA(
+          "El proveedor del modelo está sin capacidad disponible en este momento. " +
+            "Vuelve a intentarlo en unos minutos.",
+          429,
+        );
+      }
+
       if (error instanceof ErrorIA && /API|respondió|ANTHROPIC|Faltan/.test(error.message)) {
         throw error; // Fallo de conexión o configuración: reintentar no ayuda.
       }

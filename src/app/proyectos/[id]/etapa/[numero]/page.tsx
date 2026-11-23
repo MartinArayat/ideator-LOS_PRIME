@@ -15,6 +15,14 @@ import { Etapa6 } from "../../etapas/etapa6";
  * Todas comparten el marco y el menú del layout, así que acá solo vive el
  * contenido de la etapa que se está mirando.
  */
+/**
+ * Las acciones de esta pantalla llaman al modelo, que tarda entre 10 y 25
+ * segundos. El limite por defecto de una funcion en el despliegue es mucho
+ * menor, asi que sin esto la peticion se corta antes de que el modelo
+ * responda y el error no dice por que.
+ */
+export const maxDuration = 60;
+
 export default async function EtapaPage({
   params,
 }: PageProps<"/proyectos/[id]/etapa/[numero]">) {
