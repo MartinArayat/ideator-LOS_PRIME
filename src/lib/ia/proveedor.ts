@@ -198,25 +198,81 @@ async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
  * nombre, lo que hace parecer que el nombre está mal cuando el problema es
  * dónde se está preguntando.
  */
+/**
+ * Gemini por la API de AI Studio.
+ *
+ * Google sirve Gemini por dos puertas con capacidad separada: Vertex AI, que
+ * se paga con los créditos de Google Cloud, y esta, que tiene su propio nivel
+ * gratuito. Cuando una se queda sin capacidad, la otra puede seguir
+ * respondiendo, y por eso conviene tener las dos escritas.
+ *
+ * Va por la ruta nativa y no por la compatible con OpenAI, que es lo que
+ * hacen los otros proveedores, porque esa compatible solo acepta tokens
+ * OAuth: con una llave responde 401. Es la única excepción del gateway y por
+ * eso arma el cuerpo a mano.
+ */
+/**
+ * Modelos a probar, en orden.
+ *
+ * Google devuelve 503 cuando un modelo tiene mucha demanda, y eso pasa a
+ * menudo con los recién salidos. No es un fallo de configuración: el mismo
+ * modelo responde diez minutos después. Antes de rendirse conviene probar
+ * otro, porque la demanda no golpea a todos a la vez.
+ *
+ * Van de más capaz a más liviano: si el primero no está, el segundo responde
+ * algo peor pero responde.
+ */
+function modelosAProbar(): string[] {
+  const configurado = process.env.GEMINI_MODEL;
+  const respaldos = (process.env.GEMINI_MODELOS_RESPALDO ?? "")
+    .split(",")
+    .map((nombre) => nombre.trim())
+    .filter(Boolean);
+
+  const porDefecto = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"];
+  const lista = configurado ? [configurado, ...respaldos] : porDefecto;
+
+  // Sin duplicados, por si el configurado ya estaba en los respaldos.
+  return [...new Set(lista.length > 1 ? lista : [...lista, ...porDefecto])];
+}
+
+/** Un modelo sin capacidad ahora mismo; otro puede tenerla. */
+function sinCapacidad(estado: number): boolean {
+  return estado === 429 || estado === 503;
+}
+
 async function llamarGemini(peticion: PeticionIA<unknown>): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY;
-  const proyecto = process.env.GEMINI_PROJECT_ID;
 
-  if (!apiKey || !proyecto) {
-    throw new ErrorIA(
-      "Faltan GEMINI_API_KEY o GEMINI_PROJECT_ID para usar Gemini, " +
-        "o usa LLM_PROVIDER=local.",
-    );
+  if (!apiKey) {
+    throw new ErrorIA("Falta GEMINI_API_KEY, o usa LLM_PROVIDER=local.");
   }
 
-  const region = process.env.GCP_LOCATION ?? "global";
-  const modelo = process.env.GEMINI_MODEL ?? "gemini-4-carbon";
-  const dominio =
-    region === "global" ? "aiplatform.googleapis.com" : `${region}-aiplatform.googleapis.com`;
+  const modelos = modelosAProbar();
+  let ultimo: ErrorIA | null = null;
 
+  for (const modelo of modelos) {
+    try {
+      return await pedirAGemini(peticion, apiKey, modelo);
+    } catch (error) {
+      if (!(error instanceof ErrorIA) || !sinCapacidad(error.estado ?? 0)) throw error;
+      ultimo = error;
+    }
+  }
+
+  throw (
+    ultimo ??
+    new ErrorIA("Ningún modelo de Gemini respondió.", 503)
+  );
+}
+
+async function pedirAGemini(
+  peticion: PeticionIA<unknown>,
+  apiKey: string,
+  modelo: string,
+): Promise<string> {
   const respuesta = await fetch(
-    `https://${dominio}/v1/projects/${proyecto}/locations/${region}` +
-      `/publishers/google/models/${modelo}:generateContent`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`,
     {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
@@ -259,7 +315,7 @@ async function llamarGemini(peticion: PeticionIA<unknown>): Promise<string> {
  * Credenciales de la cuenta de servicio, leídas una sola vez.
  *
  * El JSON va entero en una variable de entorno y no en un archivo, porque en
- * el despliegue no hay dónde dejar un archivo: Vercel solo entrega variables.
+ * el despliegue no hay dónde dejar un archivo: solo se entregan variables.
  */
 let autenticacionGoogle: GoogleAuth | null = null;
 
@@ -297,14 +353,15 @@ function googleAuth(): GoogleAuth {
 }
 
 /**
- * Gemini a través de Vertex AI, con cuenta de servicio.
+ * Gemini por Vertex AI, con cuenta de servicio.
  *
- * Vertex no acepta una llave: hay que firmar un token OAuth con la clave
- * privada de la cuenta y renovarlo cada hora. De eso se encarga la librería
- * de Google, que además cachea el token entre llamadas.
+ * Vertex no acepta llaves en su ruta compatible con OpenAI: hay que firmar un
+ * token OAuth con la clave privada de la cuenta y renovarlo cada hora, de lo
+ * que se encarga la librería de Google, que además lo cachea.
  *
- * Igual que con Foundry, se usa el endpoint compatible con el formato de
- * OpenAI y no el propio de Vertex, para no escribir un cliente aparte.
+ * La región tiene que ser `global`: en las regionales estos modelos no
+ * existen y la API responde 404 con cualquier nombre, lo que hace parecer que
+ * el nombre está mal cuando el problema es dónde se está preguntando.
  */
 async function llamarVertex(peticion: PeticionIA<unknown>): Promise<string> {
   const auth = googleAuth();
@@ -319,7 +376,6 @@ async function llamarVertex(peticion: PeticionIA<unknown>): Promise<string> {
     );
   }
 
-  // El endpoint global vive en un dominio sin prefijo de región.
   const dominio =
     region === "global" ? "aiplatform.googleapis.com" : `${region}-aiplatform.googleapis.com`;
 
@@ -391,13 +447,13 @@ export async function generarEstructurado<T>(peticion: PeticionIA<T>): Promise<T
     } catch (error) {
       ultimoError = error;
 
-      if (error instanceof ErrorIA && error.estado === 429) {
+      if (error instanceof ErrorIA && (error.estado === 429 || error.estado === 503)) {
         const siguiente = await esperarYSeguir(intento);
         if (siguiente) continue;
         throw new ErrorIA(
           "El proveedor del modelo está sin capacidad disponible en este momento. " +
             "Vuelve a intentarlo en unos minutos.",
-          429,
+          503,
         );
       }
 
