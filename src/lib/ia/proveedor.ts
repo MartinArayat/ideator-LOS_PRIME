@@ -1,12 +1,17 @@
 import "server-only";
+import { GoogleAuth } from "google-auth-library";
 import { z } from "zod";
 
 /**
  * Única puerta de salida hacia el modelo de lenguaje.
  *
- * Permite alternar entre la API de Claude y un modelo local (Ollama o LM Studio,
- * ambos compatibles con el formato de OpenAI) cambiando una variable de entorno,
- * sin tocar el resto del código.
+ * Permite cambiar de proveedor con una variable de entorno y sin tocar el
+ * resto del código. Hoy son cuatro: Gemini en Google Cloud, la API de Claude,
+ * Microsoft Foundry y un modelo local (Ollama o LM Studio).
+ *
+ * Que sean intercambiables no es un lujo: a mitad del semestre se acabaron
+ * los créditos de Foundry y la aplicación quedó sin poder generar nada.
+ * Cambiar de proveedor fue cambiar una variable.
  */
 
 export type MensajeIA = { rol: "usuario" | "asistente"; contenido: string };
@@ -22,12 +27,19 @@ export class ErrorIA extends Error {}
 const MODELO_CLAUDE = process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5";
 const MAXIMO_INTENTOS = 2;
 
-type Proveedor = "claude" | "local" | "azure";
+type Proveedor = "vertex" | "gemini" | "claude" | "local" | "azure";
 
-function proveedorActivo(): Proveedor {
+const PROVEEDORES: Proveedor[] = ["vertex", "gemini", "claude", "local", "azure"];
+
+/**
+ * Qué proveedor está configurado.
+ *
+ * Un valor desconocido cae en Claude en vez de reventar: una variable mal
+ * escrita en el despliegue no debería dejar la aplicación sin modelo.
+ */
+export function proveedorActivo(): Proveedor {
   const valor = process.env.LLM_PROVIDER;
-  if (valor === "local" || valor === "azure") return valor;
-  return "claude";
+  return PROVEEDORES.find((proveedor) => proveedor === valor) ?? "claude";
 }
 
 /** Extrae el JSON de una respuesta que puede venir envuelta en ```json ... ``` */
@@ -144,6 +156,116 @@ async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
   });
 }
 
+/**
+ * Gemini en Google Cloud.
+ *
+ * Se usa su endpoint compatible con el formato de OpenAI en vez del propio,
+ * para no escribir un cliente aparte: cambia la dirección y la credencial, y
+ * el resto es el mismo código que Foundry y el modelo local.
+ *
+ * Va con llave y no con Vertex AI a propósito. Vertex pide una cuenta de
+ * servicio, su archivo de credenciales y renovar tokens OAuth en cada
+ * llamada, y ese archivo habría que guardarlo en el despliegue. Si la llave
+ * se crea dentro del proyecto de Google Cloud donde se canjeó el crédito, el
+ * consumo se cobra contra ese crédito igual. Mismo dinero, bastante menos
+ * que mantener.
+ */
+async function llamarGemini(peticion: PeticionIA<unknown>): Promise<string> {
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!apiKey) {
+    throw new ErrorIA(
+      "Falta GEMINI_API_KEY. Créala en Google AI Studio dentro del proyecto de " +
+        "Google Cloud que tiene el crédito, o usa LLM_PROVIDER=local.",
+    );
+  }
+
+  return llamarCompatibleOpenAI(peticion, {
+    nombre: "Gemini",
+    base:
+      process.env.GEMINI_BASE_URL ??
+      "https://generativelanguage.googleapis.com/v1beta/openai",
+    modelo: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
+    apiKey,
+  });
+}
+
+/**
+ * Credenciales de la cuenta de servicio, leídas una sola vez.
+ *
+ * El JSON va entero en una variable de entorno y no en un archivo, porque en
+ * el despliegue no hay dónde dejar un archivo: Vercel solo entrega variables.
+ */
+let autenticacionGoogle: GoogleAuth | null = null;
+
+function googleAuth(): GoogleAuth {
+  if (autenticacionGoogle) return autenticacionGoogle;
+
+  const crudo = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+  if (!crudo) {
+    throw new ErrorIA(
+      "Falta GOOGLE_SERVICE_ACCOUNT_JSON. Pega ahí el JSON completo de la " +
+        "cuenta de servicio, o usa LLM_PROVIDER=local.",
+    );
+  }
+
+  let credenciales: { project_id?: string };
+  try {
+    credenciales = JSON.parse(crudo);
+  } catch {
+    throw new ErrorIA(
+      "GOOGLE_SERVICE_ACCOUNT_JSON no es un JSON válido. Tiene que ir el archivo " +
+        "entero, en una sola línea y entre comillas simples.",
+    );
+  }
+
+  if (!credenciales.project_id) {
+    throw new ErrorIA("El JSON de la cuenta de servicio no trae project_id.");
+  }
+
+  autenticacionGoogle = new GoogleAuth({
+    credentials: credenciales,
+    scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+  });
+
+  return autenticacionGoogle;
+}
+
+/**
+ * Gemini a través de Vertex AI, con cuenta de servicio.
+ *
+ * Vertex no acepta una llave: hay que firmar un token OAuth con la clave
+ * privada de la cuenta y renovarlo cada hora. De eso se encarga la librería
+ * de Google, que además cachea el token entre llamadas.
+ *
+ * Igual que con Foundry, se usa el endpoint compatible con el formato de
+ * OpenAI y no el propio de Vertex, para no escribir un cliente aparte.
+ */
+async function llamarVertex(peticion: PeticionIA<unknown>): Promise<string> {
+  const auth = googleAuth();
+  const proyecto = await auth.getProjectId();
+  const region = process.env.GCP_LOCATION ?? "global";
+
+  const token = await auth.getAccessToken();
+  if (!token) {
+    throw new ErrorIA(
+      "Google no entregó un token de acceso. Revisa que la cuenta de servicio " +
+        "siga activa y que su clave no haya sido eliminada.",
+    );
+  }
+
+  // El endpoint global vive en un dominio sin prefijo de región.
+  const dominio =
+    region === "global" ? "aiplatform.googleapis.com" : `${region}-aiplatform.googleapis.com`;
+
+  return llamarCompatibleOpenAI(peticion, {
+    nombre: "Vertex AI",
+    base: `https://${dominio}/v1/projects/${proyecto}/locations/${region}/endpoints/openapi`,
+    modelo: process.env.VERTEX_MODEL ?? "google/gemini-2.5-flash",
+    apiKey: token,
+  });
+}
+
 async function llamarAzure(peticion: PeticionIA<unknown>): Promise<string> {
   const base = process.env.AZURE_AI_ENDPOINT;
   const apiKey = process.env.AZURE_AI_API_KEY;
@@ -168,6 +290,8 @@ async function llamarAzure(peticion: PeticionIA<unknown>): Promise<string> {
  */
 export async function generarEstructurado<T>(peticion: PeticionIA<T>): Promise<T> {
   const porProveedor = {
+    vertex: llamarVertex,
+    gemini: llamarGemini,
     claude: llamarClaude,
     local: llamarLocal,
     azure: llamarAzure,
