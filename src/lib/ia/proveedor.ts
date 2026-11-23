@@ -317,9 +317,17 @@ async function pedirAGemini(
  * El JSON va entero en una variable de entorno y no en un archivo, porque en
  * el despliegue no hay dónde dejar un archivo: solo se entregan variables.
  */
-let autenticacionGoogle: GoogleAuth | null = null;
+let autenticacionGoogle: { auth: GoogleAuth; proyecto: string } | null = null;
 
-function googleAuth(): GoogleAuth {
+/**
+ * La cuenta de servicio y el proyecto al que pertenece.
+ *
+ * El proyecto se saca del propio JSON y no de `auth.getProjectId()`, que lo
+ * busca en el entorno (variables, metadatos de la máquina) y no en las
+ * credenciales que se le pasan. Fuera de Google Cloud ahí no hay nada, así
+ * que fallaba con «Unable to detect a Project Id».
+ */
+function googleAuth(): { auth: GoogleAuth; proyecto: string } {
   if (autenticacionGoogle) return autenticacionGoogle;
 
   const crudo = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
@@ -344,10 +352,13 @@ function googleAuth(): GoogleAuth {
     throw new ErrorIA("El JSON de la cuenta de servicio no trae project_id.");
   }
 
-  autenticacionGoogle = new GoogleAuth({
-    credentials: credenciales,
-    scopes: ["https://www.googleapis.com/auth/cloud-platform"],
-  });
+  autenticacionGoogle = {
+    auth: new GoogleAuth({
+      credentials: credenciales,
+      scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+    }),
+    proyecto: credenciales.project_id,
+  };
 
   return autenticacionGoogle;
 }
@@ -364,8 +375,7 @@ function googleAuth(): GoogleAuth {
  * el nombre está mal cuando el problema es dónde se está preguntando.
  */
 async function llamarVertex(peticion: PeticionIA<unknown>): Promise<string> {
-  const auth = googleAuth();
-  const proyecto = await auth.getProjectId();
+  const { auth, proyecto } = googleAuth();
   const region = process.env.GCP_LOCATION ?? "global";
 
   const token = await auth.getAccessToken();
