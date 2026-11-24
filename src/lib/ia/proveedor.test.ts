@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { aJsonSchema, proveedorActivo } from "./proveedor";
+import { aJsonSchema, modeloDeVertex, proveedorActivo } from "./proveedor";
 import { esquemaRespuestaEtapa1 } from "./etapa1";
 
 describe("proveedorActivo", () => {
@@ -64,5 +64,34 @@ describe("aJsonSchema", () => {
     expect(Object.keys(generado.properties)).toEqual(
       expect.arrayContaining(["etapa1", "preguntaSiguiente", "bloqueantes", "resumen"]),
     );
+  });
+});
+
+describe("limpieza de las variables de entorno", () => {
+  const original = process.env.VERTEX_MODEL;
+
+  afterEach(() => {
+    if (original === undefined) delete process.env.VERTEX_MODEL;
+    else process.env.VERTEX_MODEL = original;
+  });
+
+  it("un espacio delante del modelo no llega a la URL", () => {
+    // Pasó de verdad: con " google/gemini-4-carbon" el servicio respondió 400
+    // quejándose de una ruta mal formada, que no se parece en nada a su causa.
+    process.env.VERTEX_MODEL = " google/gemini-4-carbon";
+
+    expect(modeloDeVertex()).toBe("google/gemini-4-carbon");
+  });
+
+  it("las comillas tampoco", () => {
+    process.env.VERTEX_MODEL = '"google/gemini-4-carbon"';
+
+    expect(modeloDeVertex()).toBe("google/gemini-4-carbon");
+  });
+
+  it("una variable vacía usa el valor por defecto", () => {
+    process.env.VERTEX_MODEL = "   ";
+
+    expect(modeloDeVertex()).toBe("google/gemini-4-carbon");
   });
 });

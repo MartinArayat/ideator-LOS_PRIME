@@ -51,15 +51,34 @@ const PROVEEDORES: Proveedor[] = ["vertex", "gemini", "claude", "local", "azure"
  * Un valor desconocido cae en Claude en vez de reventar: una variable mal
  * escrita en el despliegue no debería dejar la aplicación sin modelo.
  */
+/**
+ * Una variable de entorno, sin lo que el copiar y pegar deja pegado.
+ *
+ * Las variables de un despliegue se escriben a mano en un panel web, y ahí
+ * se cuelan espacios al copiar y comillas al envolver el valor. Un espacio
+ * delante del nombre de un modelo da un error del servicio sobre una ruta
+ * mal formada, que no se parece en nada a su causa.
+ */
+function variable(nombre: string, porDefecto: string): string {
+  const crudo = process.env[nombre];
+  if (!crudo) return porDefecto;
+
+  const limpio = crudo.trim().replace(/^["']|["']$/g, "").trim();
+  return limpio.length > 0 ? limpio : porDefecto;
+}
+
+/** El modelo de Vertex configurado, ya limpio. Se exporta para poder probarlo. */
+export function modeloDeVertex(): string {
+  return variable("VERTEX_MODEL", "google/gemini-4-carbon");
+}
+
 export function proveedorActivo(): Proveedor {
   const crudo = process.env.LLM_PROVIDER;
 
   // Sin variable configurada es una decisión, no un error: vale el de siempre.
   if (!crudo || crudo.trim().length === 0) return "claude";
 
-  // Se tolera lo que el panel de un despliegue suele dejar pegado al valor:
-  // espacios al copiar, comillas al envolverlo, mayúsculas al escribirlo.
-  const valor = crudo.trim().replace(/^["']|["']$/g, "").toLowerCase();
+  const valor = variable("LLM_PROVIDER", "claude").toLowerCase();
   const elegido = PROVEEDORES.find((proveedor) => proveedor === valor);
 
   if (!elegido) {
@@ -185,8 +204,8 @@ async function llamarCompatibleOpenAI(
 async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
   return llamarCompatibleOpenAI(peticion, {
     nombre: "El modelo local",
-    base: process.env.LLM_LOCAL_URL ?? "http://localhost:1234/v1",
-    modelo: process.env.LLM_LOCAL_MODEL ?? "qwen2.5-3b-instruct",
+    base: variable("LLM_LOCAL_URL", "http://localhost:1234/v1"),
+    modelo: variable("LLM_LOCAL_MODEL", "qwen2.5-3b-instruct"),
   });
 }
 
@@ -242,7 +261,7 @@ async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
  * algo peor pero responde.
  */
 function modelosAProbar(): string[] {
-  const configurado = process.env.GEMINI_MODEL;
+  const configurado = process.env.GEMINI_MODEL ? variable("GEMINI_MODEL", "") : null;
   const respaldos = (process.env.GEMINI_MODELOS_RESPALDO ?? "")
     .split(",")
     .map((nombre) => nombre.trim())
@@ -306,7 +325,7 @@ async function pedirAGemini(
           // La etapa 3 genera decenas de endpoints y la 6 tablas enteras. Sin
           // un techo alto, la respuesta se corta a la mitad y el JSON queda
           // roto, que se ve igual que si el modelo hubiera contestado mal.
-          maxOutputTokens: Number(process.env.GEMINI_MAX_TOKENS ?? 32768),
+          maxOutputTokens: Number(variable("GEMINI_MAX_TOKENS", "32768")),
         },
       }),
     },
@@ -395,7 +414,7 @@ function googleAuth(): { auth: GoogleAuth; proyecto: string } {
  */
 async function llamarVertex(peticion: PeticionIA<unknown>): Promise<string> {
   const { auth, proyecto } = googleAuth();
-  const region = process.env.GCP_LOCATION ?? "global";
+  const region = variable("GCP_LOCATION", "global");
 
   const token = await auth.getAccessToken();
   if (!token) {
@@ -411,7 +430,7 @@ async function llamarVertex(peticion: PeticionIA<unknown>): Promise<string> {
   return llamarCompatibleOpenAI(peticion, {
     nombre: "Vertex AI",
     base: `https://${dominio}/v1/projects/${proyecto}/locations/${region}/endpoints/openapi`,
-    modelo: process.env.VERTEX_MODEL ?? "google/gemini-4-carbon",
+    modelo: modeloDeVertex(),
     apiKey: token,
   });
 }
@@ -429,7 +448,7 @@ async function llamarAzure(peticion: PeticionIA<unknown>): Promise<string> {
   return llamarCompatibleOpenAI(peticion, {
     nombre: "Microsoft Foundry",
     base: base.replace(/\/$/, ""),
-    modelo: process.env.AZURE_AI_MODEL ?? "gpt-5",
+    modelo: variable("AZURE_AI_MODEL", "gpt-5"),
     apiKey,
   });
 }
