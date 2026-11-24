@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 
 /**
@@ -116,29 +117,30 @@ function cliente(): Anthropic {
 /**
  * Llamada a la API de Claude.
  *
- * Tres decisiones que cuestan plata o fallos si se dejan por defecto:
+ * La forma de la respuesta se exige, no se pide: el esquema de Zod viaja en
+ * la petición y la API obliga al modelo a devolver exactamente eso. Antes
+ * solo se describía en la instrucción, y el modelo devolvía una lista de
+ * textos donde el esquema esperaba objetos. Una instrucción es una sugerencia;
+ * esto es una restricción.
  *
- * El esfuerzo va en medio y no en alto. Lo que se le pide es devolver un
- * objeto con una forma fija y justificar decisiones con el contexto del
- * producto, no resolver un problema abierto. Subirlo es una variable de
- * entorno si alguna etapa lo pide.
+ * Dos ajustes que cuestan plata o fallos si se dejan por defecto:
+ *
+ * El esfuerzo va en medio. Lo que se le pide es devolver un objeto con una
+ * forma fija y justificar decisiones con el contexto del producto, no
+ * resolver un problema abierto.
  *
  * El techo de salida es alto porque la etapa 3 genera decenas de endpoints y
  * la 6 tablas enteras. Con un techo bajo la respuesta se corta a la mitad y
  * el JSON queda roto, que se ve igual que si el modelo hubiera contestado mal.
- *
- * Y el repliegue: si el modelo declina una petición por sus salvaguardas, la
- * API reintenta sola en otro modelo en vez de dejar la etapa sin respuesta.
  */
-async function llamarClaude(peticion: PeticionIA<unknown>): Promise<string> {
-  const respuesta = await cliente().beta.messages.create({
+async function llamarClaude(peticion: PeticionIA<unknown>): Promise<unknown> {
+  const respuesta = await cliente().messages.parse({
     model: modeloDeClaude(),
     max_tokens: Number(variable("ANTHROPIC_MAX_TOKENS", "16000")),
     output_config: {
       effort: variable("ANTHROPIC_EFFORT", "medium") as "low" | "medium" | "high",
+      format: zodOutputFormat(peticion.esquema),
     },
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
     system: peticion.instruccionDelSistema,
     messages: peticion.mensajes.map((mensaje) => ({
       role: mensaje.rol === "usuario" ? ("user" as const) : ("assistant" as const),
@@ -153,12 +155,26 @@ async function llamarClaude(peticion: PeticionIA<unknown>): Promise<string> {
     );
   }
 
-  // El texto puede venir repartido en varios bloques cuando el modelo razona
-  // antes de contestar: quedarse con el primero devuelve el razonamiento.
-  return respuesta.content
+  if (respuesta.parsed_output !== null && respuesta.parsed_output !== undefined) {
+    return respuesta.parsed_output;
+  }
+
+  // Si la respuesta se corta a la mitad, no hay objeto que devolver y el texto
+  // queda sin cerrar. Decirlo así ahorra buscar el error en el sitio errado.
+  if (respuesta.stop_reason === "max_tokens") {
+    throw new ErrorIA(
+      "La respuesta del modelo se cortó por llegar al techo de salida. " +
+        "Sube ANTHROPIC_MAX_TOKENS.",
+    );
+  }
+
+  // Red de seguridad: la forma venía garantizada y aun así no hubo objeto.
+  const texto = respuesta.content
     .map((bloque) => (bloque.type === "text" ? bloque.text : ""))
     .join("")
     .trim();
+
+  return extraerJson(texto);
 }
 
 /**
@@ -178,7 +194,7 @@ export function aJsonSchema(esquema: z.ZodType<unknown>): object | null {
  * Modelo local, por si hay que desarrollar sin gastar o sin conexión.
  * Ollama y LM Studio hablan el formato de OpenAI, así que basta con esto.
  */
-async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
+async function llamarLocal(peticion: PeticionIA<unknown>): Promise<unknown> {
   const jsonSchema = aJsonSchema(peticion.esquema);
   const base = variable("LLM_LOCAL_URL", "http://localhost:1234/v1");
 
@@ -216,7 +232,7 @@ async function llamarLocal(peticion: PeticionIA<unknown>): Promise<string> {
   }
 
   const cuerpo = await respuesta.json();
-  return cuerpo?.choices?.[0]?.message?.content ?? "";
+  return extraerJson(cuerpo?.choices?.[0]?.message?.content ?? "");
 }
 
 /**
@@ -277,8 +293,9 @@ export async function generarEstructurado<T>(peticion: PeticionIA<T>): Promise<T
 
   for (let intento = 1; intento <= MAXIMO_INTENTOS; intento++) {
     try {
-      const texto = await llamar(peticion as PeticionIA<unknown>);
-      return peticion.esquema.parse(extraerJson(texto));
+      // Se valida igual aunque la API haya garantizado la forma: es lo que
+      // aplica los valores por defecto y lo que protege al modelo local.
+      return peticion.esquema.parse(await llamar(peticion as PeticionIA<unknown>));
     } catch (bruto) {
       const error = comoErrorIA(bruto);
       ultimoError = error;
