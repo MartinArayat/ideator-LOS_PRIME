@@ -176,14 +176,22 @@ cambio, se lee de `perfiles` con las políticas puestas.
 | `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto en Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clave publicable de Supabase (va al navegador) |
 | `SUPABASE_SECRET_KEY` | Clave secreta de Supabase. Solo servidor |
-| `LLM_PROVIDER` | `claude`, `azure` (Microsoft Foundry) o `local` (Ollama / LM Studio) |
-| `AZURE_AI_ENDPOINT` | URL del proyecto en Foundry, terminada en `/openai/v1` |
-| `AZURE_AI_API_KEY` | Clave del proyecto de Foundry |
-| `AZURE_AI_MODEL` | Nombre de la implementación, por ejemplo `gpt-5` |
+| `LLM_PROVIDER` | `claude` o `local` (Ollama / LM Studio) |
 | `ANTHROPIC_API_KEY` | Clave de la API de Claude |
-| `ANTHROPIC_MODEL` | Modelo de Claude a usar |
+| `ANTHROPIC_MODEL` | Modelo a usar. Por defecto `claude-sonnet-5-5` |
+| `ANTHROPIC_EFFORT` | Cuánto razona antes de responder: `low`, `medium` o `high` |
+| `ANTHROPIC_MAX_TOKENS` | Techo de salida. Por defecto 16000 |
 | `LLM_LOCAL_URL` | URL del modelo local, si `LLM_PROVIDER=local` |
 | `LLM_LOCAL_MODEL` | Nombre del modelo local |
+
+**Sobre el modelo y el gasto.** Lo que la aplicación le pide al modelo es
+devolver un objeto con una forma fija y justificar decisiones con el contexto
+del producto, no resolver un problema abierto. Medido contra la etapa 5, una
+llamada cuesta unos 1.500 tokens de entrada y 1.700 de salida, y una corrida
+completa son unas quince llamadas. Con `claude-haiku-5-5` eso son menos de dos
+centavos por corrida, con calidad suficiente; `claude-sonnet-5-5` cuesta unas
+veinte veces más. Conviene desarrollar con el primero y decidir el segundo
+solo si alguna etapa lo pide.
 
 ### Scripts
 
