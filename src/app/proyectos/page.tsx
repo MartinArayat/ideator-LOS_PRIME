@@ -5,6 +5,7 @@ import { listarProyectos, obtenerMiNombre } from "@/lib/proyectos/consultas";
 import { cerrarSesion } from "../login/actions";
 import { NuevoProyecto } from "./nuevo-proyecto";
 import { VerEjemplo } from "./ver-ejemplo";
+import { AvisoIA } from "../aviso-ia";
 
 /** El nombre de `etapa_actual`. El último es el estado final, no una etapa. */
 const NOMBRE_ETAPA = [
@@ -29,7 +30,7 @@ export default async function ProyectosPage() {
 
   return (
     <>
-      <header className="vidrio-barra sticky top-0 z-20">
+      <header className="vidrio-barra shrink-0">
         <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-6 py-3">
           <div className="flex items-center gap-3">
             {/* La marca: cinco trazos, uno por etapa, del tenue al claro. */}
@@ -60,7 +61,10 @@ export default async function ProyectosPage() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-6 py-12">
+      {/* Solo el listado scrollea: la barra con el nombre y el cierre de
+          sesión se queda donde está. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <main className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-6 py-12">
         <div className="flex flex-col gap-2">
           <h1 className="text-4xl font-semibold tracking-tight">Tus proyectos</h1>
           <p className="max-w-lg text-sm text-[var(--texto-suave)]">
@@ -101,7 +105,9 @@ export default async function ProyectosPage() {
             ))
           )}
         </section>
-      </main>
+        </main>
+        <AvisoIA />
+      </div>
     </>
   );
 }

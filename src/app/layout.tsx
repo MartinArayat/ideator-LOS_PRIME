@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { AvisoIA } from "./aviso-ia";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,10 +23,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        {children}
-        <AvisoIA />
-      </body>
+      {/* La altura la fija el marco y nadie la desborda: cada zona decide
+          qué parte de ella scrollea. Sin esto, una conversación larga
+          arrastra la barra y el formulario fuera de la vista. */}
+      <body className="flex h-dvh flex-col overflow-hidden">{children}</body>
     </html>
   );
 }

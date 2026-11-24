@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { obtenerMiNombre } from "@/lib/proyectos/consultas";
 import { createClient } from "@/lib/supabase/server";
+import { AvisoIA } from "./aviso-ia";
 
 const ETAPAS = [
   "Definición del producto",
@@ -18,8 +19,12 @@ export default async function Home() {
   } = await supabase.auth.getUser();
   const nombre = user ? await obtenerMiNombre() : null;
 
+  // El contenedor scrollea y el contenido se centra dentro: al revés, un
+  // contenido más alto que la ventana queda cortado por arriba y no hay
+  // forma de alcanzarlo.
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-12 px-6 py-20">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <main className="mx-auto flex w-full max-w-4xl flex-col justify-center gap-12 px-6 py-20">
       <div className="flex flex-col gap-5">
         <span className="text-xs tracking-[0.3em] text-[var(--texto-tenue)]">
           casAIdea
@@ -65,6 +70,8 @@ export default async function Home() {
           </Link>
         )}
       </div>
-    </main>
+      </main>
+      <AvisoIA />
+    </div>
   );
 }

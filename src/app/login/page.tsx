@@ -1,5 +1,6 @@
 import { FormularioLogin } from "./form";
 import { BotonGitHub } from "./github-button";
+import { AvisoIA } from "../aviso-ia";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
@@ -7,8 +8,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     typeof params.redirectTo === "string" ? params.redirectTo : undefined;
   const huboErrorSso = params.error === "sso";
 
+  // El contenedor scrollea y el contenido se centra dentro: al revés, un
+  // contenido más alto que la ventana queda cortado por arriba y no hay
+  // forma de alcanzarlo.
   return (
-    <main className="flex flex-1 items-center justify-center px-6 py-16">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <main className="flex items-center justify-center px-6 py-16">
       <div className="vidrio-alto flex w-full max-w-sm flex-col gap-6 p-8">
         <div className="flex flex-col gap-2 text-center">
           <span className="text-xs tracking-[0.3em] text-[var(--texto-tenue)]">
@@ -37,6 +42,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
         <BotonGitHub redirectTo={redirectTo} />
       </div>
-    </main>
+      </main>
+      <AvisoIA />
+    </div>
   );
 }
