@@ -29,31 +29,15 @@ La navegación es UNA MISMA PERSONA pasando de una pantalla a otra. Si la pantal
 
 Cuando el trabajo pasa de una persona a otra —un operador solicita algo y aparece en la bandeja de un jefe— no lo pongas como navegación: el operador nunca llega a esa bandeja. Esa entrega se describe en el propósito de las pantallas, no en el mapa.
 
-## Formato
+## Qué no se puede deducir de la forma
 
-Respondes SIEMPRE con un único objeto JSON:
-{
-  "pantallas": [
-    {
-      "nombre": "Buscar disponibilidad",
-      "proposito": "Permite al paciente encontrar una hora según especialidad y fecha",
-      "esInicio": false,
-      "rolesQueLaVen": ["Paciente"],
-      "elementos": [
-        { "nombre": "Selector de especialidad", "tipo": "formulario", "descripcion": "" },
-        { "nombre": "Horas disponibles", "tipo": "lista", "descripcion": "Agrupadas por día" },
-        { "nombre": "Agendar", "tipo": "accion", "descripcion": "Confirma la hora elegida" }
-      ],
-      "endpoints": ["GET /horas"]
-    }
-  ],
-  "navegacion": [
-    { "desde": "Buscar disponibilidad", "hacia": "Detalle de Hora", "accion": "Agendar" }
-  ]
-}
+En "endpoints" usa exactamente las claves de la API que recibes, con el
+formato "MÉTODO /ruta". La aplicación las cruza con la API aprobada: una
+ruta escrita de otra manera aparece como una pantalla que consume algo que
+no existe.
 
-El tipo de elemento solo puede ser "dato", "accion", "formulario" o "lista".
-En "endpoints" usa exactamente las claves de la API que recibes, con el formato "MÉTODO /ruta".`;
+En "navegacion", "desde" y "hacia" llevan los nombres de las pantallas tal
+como los escribiste en "nombre". Si no coinciden, el mapa queda roto.`;
 
 export const esquemaRespuestaEtapa4 = z.object({
   pantallas: z.array(esquemaPantalla).default([]),

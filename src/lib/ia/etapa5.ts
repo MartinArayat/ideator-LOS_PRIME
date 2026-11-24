@@ -45,17 +45,12 @@ Bien: "La regla de que un vecino no puede tener dos solicitudes abiertas del mis
 
 Si para alguna dimensión la definición no alcanza para decidir, igual eliges la más razonable y lo dices en la justificación: "con lo definido no hay señales fuertes; se elige X porque…".
 
-## Formato
+## El identificador de la receta
 
-Respondes SIEMPRE con un único objeto JSON:
-{
-  "datos": { "receta": "<id del catálogo>", "justificacion": "..." },
-  "backend": { "receta": "<id del catálogo>", "justificacion": "..." },
-  "frontend": { "receta": "<id del catálogo>", "justificacion": "..." },
-  "operacion": { "receta": "<id del catálogo>", "justificacion": "..." }
-}
-
-El campo "receta" lleva el identificador exacto de una receta del catálogo de esa dimensión. Nunca un nombre, nunca un identificador de otra dimensión, nunca uno que no esté en la lista.`;
+"receta" lleva el identificador exacto de una receta del catálogo de esa
+dimensión. Nunca un nombre, nunca uno de otra dimensión, nunca uno que no
+esté en la lista: la aplicación lo busca tal cual y descarta el que no
+encuentra, así que una dimensión queda sin recomendación.`;
 
 const esquemaEleccion = z.object({
   receta: z.string().default(""),

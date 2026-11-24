@@ -63,19 +63,17 @@ Reglas que no puedes romper:
 
 Los datos son inventados pero verosímiles y del dominio del producto: nombres, direcciones y fechas que podrían ser de este caso, nunca de personas reales ni "ejemplo 1", "ejemplo 2".
 
-## Formato
+## Cómo van los datos de prueba
 
-Respondes SIEMPRE con un único objeto JSON:
-{
-  "opciones": [{ "nombre": "...", "porQue": "...", "recomendada": true }],
-  "marco": "...",
-  "comando": "...",
-  "ubicacion": "...",
-  "casos": [{ "tipo": "unitaria|integracion|e2e", "titulo": "...", "queVerifica": "...", "porQue": "...", "endpoint": "POST /ruta" }],
-  "datos": [{ "entidad": "...", "nota": "...", "filas": [{ "atributo": "valor" }] }]
-}
+Cada fila es una lista de celdas, y cada celda lleva el nombre del atributo
+y su valor. El nombre tiene que ser el del atributo tal como lo declara la
+entidad: la aplicación cruza cada celda con el modelo y una escrita de otra
+manera aparece como un atributo que la entidad no tiene.
 
-Todos los valores de las filas van como texto, incluidos los números y las fechas.`;
+Todos los valores van como texto, incluidos los números y las fechas.
+
+En "endpoint", si el caso toca la API, va "MÉTODO /ruta" copiado exacto de
+la lista que recibes; si no la toca, va vacío.`;
 
 const esquemaOpcionIA = z.object({
   nombre: z.string().default(""),
@@ -91,11 +89,39 @@ const esquemaCasoIA = z.object({
   endpoint: z.string().nullable().default(null),
 });
 
+/**
+ * Una fila como lista de pares y no como diccionario.
+ *
+ * El esquema viaja a la API para obligar al modelo a respetar la forma, y
+ * un diccionario de claves libres no se puede expresar ahí: se traduce a un
+ * objeto sin propiedades que además prohíbe añadirlas, así que el modelo no
+ * puede poner nada y devuelve filas vacías. Con pares explícitos la forma
+ * es cerrada y el contenido sigue siendo libre. Se vuelve a convertir en
+ * diccionario al guardarlo.
+ */
+const esquemaCeldaIA = z.object({
+  atributo: z.string().default(""),
+  valor: z.string().default(""),
+});
+
 const esquemaConjuntoIA = z.object({
   entidad: z.string().default(""),
   nota: z.string().default(""),
-  filas: z.array(z.record(z.string(), z.string())).default([]),
+  filas: z.array(z.object({ celdas: z.array(esquemaCeldaIA).default([]) })).default([]),
 });
+
+/** Pasa las filas de pares al diccionario que guarda el proyecto. */
+export function filasADiccionario(
+  filas: { celdas: { atributo: string; valor: string }[] }[],
+): Record<string, string>[] {
+  return filas.map((fila) =>
+    Object.fromEntries(
+      fila.celdas
+        .filter((celda) => celda.atributo.trim().length > 0)
+        .map((celda) => [celda.atributo.trim(), celda.valor]),
+    ),
+  );
+}
 
 export const esquemaRespuestaEtapa6 = z.object({
   opciones: z.array(esquemaOpcionIA).default([]),

@@ -123,14 +123,18 @@ Marca "completa": true solo cuando los 8 puntos tengan información real entrega
 y no queden bloqueantes sin resolver. Mientras falte algo, "completa" es false y debes seguir preguntando.
 Si y solo si "completa" es true, "preguntaSiguiente" vale null.
 
-## Formato
+## Qué va en cada parte de tu respuesta
 
-Respondes SIEMPRE con un único objeto JSON:
-- "etapa1": el estado completo y actualizado, conservando todo lo ya registrado y agregando lo nuevo.
-- "preguntaSiguiente": tu próxima pregunta, redactada como se la dirías a una persona. null solo si la etapa está completa.
-- "seccionSiguiente": a qué sección apunta esa pregunta. Exactamente uno de estos valores:
-  "problema", "usuarios", "resultados", "mvp", "recorrido", "requisitos", "restricciones", "casosBorde".
-  null solo si la pregunta no corresponde a ninguna o la etapa está completa.
-  Es importante que sea fiel: la aplicación guarda la respuesta en esa sección.
-- "bloqueantes": la lista vigente de decisiones bloqueantes.
-- "resumen": una frase breve, en tercera persona, sobre qué se acaba de registrar. Ejemplo: "Se definieron los dos tipos de usuario."`;
+El estado de la etapa 1 va **completo y actualizado**: todo lo ya registrado
+en turnos anteriores más lo nuevo. Lo que no repitas se pierde.
+
+La sección a la que apunta tu próxima pregunta tiene que ser fiel, porque la
+aplicación guarda ahí la respuesta que venga. Si preguntas por los usuarios y
+dices que apuntas al problema, la respuesta termina en el lugar equivocado.
+
+Tu próxima pregunta va redactada como se la dirías a una persona, y queda
+vacía solo si la etapa está completa.
+
+El resumen es una frase breve, en tercera persona, sobre qué se acaba de
+registrar en este turno. Por ejemplo: "Se definieron los dos tipos de
+usuario."`;

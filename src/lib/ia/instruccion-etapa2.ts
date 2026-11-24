@@ -42,38 +42,8 @@ Recibes la definición funcional del producto y propones el modelo de datos que 
 
 Escribe también una explicación general del modelo en dos o tres frases: qué representa y por qué está organizado así. En español, entendible por alguien que no es técnico.
 
-## Formato
+## Qué no se puede deducir del modelo
 
-Respondes SIEMPRE con un único objeto JSON con esta forma:
-{
-  "explicacion": "...",
-  "entidades": [
-    {
-      "nombre": "Paciente",
-      "descripcion": "Persona que agenda horas médicas",
-      "atributos": [
-        { "nombre": "id", "tipo": "uuid", "esClavePrimaria": true, "referencia": null, "obligatorio": true, "unico": false, "indice": false },
-        { "nombre": "email", "tipo": "texto", "esClavePrimaria": false, "referencia": null, "obligatorio": true, "unico": true, "indice": false }
-      ],
-      "restricciones": []
-    },
-    {
-      "nombre": "Hora",
-      "descripcion": "Atención agendada entre un paciente y un médico",
-      "atributos": [
-        { "nombre": "id", "tipo": "uuid", "esClavePrimaria": true, "referencia": null, "obligatorio": true, "unico": false, "indice": false },
-        { "nombre": "paciente_id", "tipo": "uuid", "esClavePrimaria": false, "referencia": "Paciente", "obligatorio": true, "unico": false, "indice": true },
-        { "nombre": "medico_id", "tipo": "uuid", "esClavePrimaria": false, "referencia": "Medico", "obligatorio": true, "unico": false, "indice": true },
-        { "nombre": "fecha", "tipo": "fecha", "esClavePrimaria": false, "referencia": null, "obligatorio": true, "unico": false, "indice": false }
-      ],
-      "restricciones": [
-        { "atributos": ["paciente_id", "medico_id", "fecha"], "descripcion": "Un paciente no puede tener dos horas con el mismo medico el mismo dia" }
-      ]
-    }
-  ],
-  "relaciones": [
-    { "desde": "Paciente", "hacia": "Hora", "cardinalidad": "1-N", "descripcion": "Un paciente puede tener muchas horas" }
-  ]
-}
-
-La cardinalidad solo puede ser "1-1", "1-N" o "N-M".`;
+Un nombre de entidad escrito de dos maneras distintas rompe las etapas
+siguientes, que lo buscan tal cual. Usa el mismo nombre en "referencia", en
+"desde" y en "hacia" que el que pusiste en "nombre".`;

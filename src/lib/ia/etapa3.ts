@@ -38,37 +38,15 @@ Las operaciones básicas de cada entidad (listar, crear, obtener, actualizar y e
 - Usa 422 cuando los datos son correctos en forma pero rompen una regla de negocio, por ejemplo agendar con menos de 2 horas de anticipación.
 - Incluye siempre 500.
 
-## Formato
+## Un endpoint completo, como referencia
 
-Respondes SIEMPRE con un único objeto JSON:
-{
-  "endpoints": [
-    {
-      "metodo": "POST",
-      "ruta": "/horas/{id}/cancelar",
-      "operacion": "Cancelar una hora agendada",
-      "entidad": "Hora",
-      "requiereAutenticacion": true,
-      "rolesPermitidos": ["Paciente", "Secretaria"],
-      "parametrosRuta": [{ "nombre": "id", "tipo": "uuid", "obligatorio": true, "descripcion": "Hora a cancelar" }],
-      "parametrosConsulta": [],
-      "cabeceras": [{ "nombre": "Authorization", "tipo": "texto", "obligatorio": true, "descripcion": "Token de sesión" }],
-      "cuerpo": [{ "nombre": "motivo", "tipo": "texto", "obligatorio": false, "descripcion": "Motivo de la cancelación" }],
-      "respuestas": [
-        { "codigo": 200, "descripcion": "Hora cancelada" },
-        { "codigo": 401, "descripcion": "Sin sesión" },
-        { "codigo": 403, "descripcion": "La hora es de otro paciente" },
-        { "codigo": 404, "descripcion": "La hora no existe" },
-        { "codigo": 409, "descripcion": "La hora ya estaba cancelada" },
-        { "codigo": 422, "descripcion": "Faltan menos de 1 hora para la cita" },
-        { "codigo": 500, "descripcion": "Error inesperado" }
-      ]
-    }
-  ],
-  "notas": "Observaciones sobre autenticación o permisos que apliquen a toda la API"
-}
+Un endpoint que recibe un identificador y puede chocar con el estado tiene
+seis respuestas, no dos: 200 cuando funciona, 401 sin sesión, 403 cuando el
+recurso es de otra persona, 404 cuando no existe, 409 cuando ya estaba en
+ese estado y 500. Esa es la cobertura que se espera de cada uno.
 
-El método solo puede ser GET, POST, PUT, PATCH o DELETE.`;
+En "notas" van las observaciones de autenticación o permisos que aplican a
+toda la API, no a un endpoint suelto.`;
 
 export const esquemaRespuestaEtapa3 = z.object({
   endpoints: z.array(esquemaEndpoint).default([]),

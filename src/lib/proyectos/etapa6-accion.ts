@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { proponerPruebas } from "@/lib/ia/etapa6";
+import { filasADiccionario, proponerPruebas } from "@/lib/ia/etapa6";
 import { ErrorIA } from "@/lib/ia/proveedor";
 import { obtenerMiRol, registrarCambio } from "./consultas";
 import { type EstadoProyecto } from "./estado";
@@ -72,7 +72,14 @@ export async function proponerPruebasAccion(
     ubicacion: respuesta.ubicacion,
     opciones: respuesta.opciones.filter((opcion) => opcion.nombre.trim().length > 0),
     casos: respuesta.casos.filter((caso) => caso.titulo.trim().length > 0),
-    datos: respuesta.datos.filter((conjunto) => conjunto.entidad.trim().length > 0),
+    // El modelo devuelve las filas como pares para que la forma sea cerrada;
+    // aquí vuelven a ser el diccionario que el proyecto guarda.
+    datos: respuesta.datos
+      .filter((conjunto) => conjunto.entidad.trim().length > 0)
+      .map((conjunto) => ({
+        ...conjunto,
+        filas: filasADiccionario(conjunto.filas),
+      })),
     aprobado: false,
   });
 
