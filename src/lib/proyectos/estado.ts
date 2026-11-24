@@ -4,6 +4,7 @@ import { esquemaEtapa3 } from "./etapa3";
 import { esquemaEtapa4 } from "./etapa4";
 import { esquemaEtapa5 } from "./etapa5";
 import { esquemaEtapa6 } from "./etapa6";
+import { esquemaRevisionProfunda } from "./revision-profunda";
 
 /**
  * Estado estructurado de un proyecto de casAIdea.
@@ -59,6 +60,8 @@ export const esquemaEstadoProyecto = z.object({
   etapa4: esquemaEtapa4.prefault({}),
   etapa5: esquemaEtapa5.prefault({}),
   etapa6: esquemaEtapa6.prefault({}),
+  /** Lo que encontró el revisor leyendo la especificación entera. */
+  revisionProfunda: esquemaRevisionProfunda.prefault({}),
   bloqueantes: z.array(esquemaPreguntaBloqueante).default([]),
   documentos: z
     .object({

@@ -43,6 +43,13 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
     }
     case "pruebas_aprobadas":
       return "aprobó el plan de pruebas y los datos de prueba";
+    case "revision_profunda": {
+      const n = detalle.hallazgos;
+      if (typeof n !== "number") return "pasó el revisor por la especificación";
+      return n === 0
+        ? "pasó el revisor y no encontró contradicciones"
+        : `pasó el revisor, que anotó ${n} ${n === 1 ? "contradicción" : "contradicciones"}`;
+    }
     case "etapas_desactualizadas": {
       const etapas = texto("etapas");
       return etapas

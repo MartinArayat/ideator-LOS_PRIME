@@ -44,6 +44,7 @@ export const ACCIONES = {
   arquitecturaRecomendada: "arquitectura_recomendada",
   arquitecturaAprobada: "arquitectura_aprobada",
   documentosGenerados: "documentos_generados",
+  revisionProfunda: "revision_profunda",
   pruebasPropuestas: "pruebas_propuestas",
   pruebasAprobadas: "pruebas_aprobadas",
   etapasDesactualizadas: "etapas_desactualizadas",
