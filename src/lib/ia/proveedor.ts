@@ -52,8 +52,27 @@ const PROVEEDORES: Proveedor[] = ["vertex", "gemini", "claude", "local", "azure"
  * escrita en el despliegue no debería dejar la aplicación sin modelo.
  */
 export function proveedorActivo(): Proveedor {
-  const valor = process.env.LLM_PROVIDER;
-  return PROVEEDORES.find((proveedor) => proveedor === valor) ?? "claude";
+  const crudo = process.env.LLM_PROVIDER;
+
+  // Sin variable configurada es una decisión, no un error: vale el de siempre.
+  if (!crudo || crudo.trim().length === 0) return "claude";
+
+  // Se tolera lo que el panel de un despliegue suele dejar pegado al valor:
+  // espacios al copiar, comillas al envolverlo, mayúsculas al escribirlo.
+  const valor = crudo.trim().replace(/^["']|["']$/g, "").toLowerCase();
+  const elegido = PROVEEDORES.find((proveedor) => proveedor === valor);
+
+  if (!elegido) {
+    // Antes se caía al proveedor por defecto en silencio, y el error que salía
+    // hablaba de la llave de otro servicio: mandaba a buscar el problema donde
+    // no estaba. Un valor escrito mal tiene que decir que está escrito mal.
+    throw new ErrorIA(
+      `LLM_PROVIDER dice «${crudo}» y no es un proveedor conocido. ` +
+        `Los válidos son: ${PROVEEDORES.join(", ")}.`,
+    );
+  }
+
+  return elegido;
 }
 
 /** Extrae el JSON de una respuesta que puede venir envuelta en ```json ... ``` */

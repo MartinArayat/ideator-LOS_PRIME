@@ -18,14 +18,29 @@ describe("proveedorActivo", () => {
     }
   });
 
-  it("un valor mal escrito cae en Claude en vez de dejar la app sin modelo", () => {
+  it("tolera espacios, comillas y mayúsculas, que es lo que deja el copiar y pegar", () => {
+    for (const escrito of ["  vertex ", '"vertex"', "'vertex'", "VERTEX", " Vertex "]) {
+      process.env.LLM_PROVIDER = escrito;
+      expect(proveedorActivo()).toBe("vertex");
+    }
+  });
+
+  it("un valor que no existe lo dice, en vez de caer en otro proveedor", () => {
     process.env.LLM_PROVIDER = "gemmini";
+
+    // Caía en Claude en silencio y el error hablaba de la llave de Anthropic,
+    // que mandaba a buscar el problema donde no estaba.
+    expect(() => proveedorActivo()).toThrowError(/gemmini/);
+  });
+
+  it("sin variable configurada no es un error: vale el de siempre", () => {
+    delete process.env.LLM_PROVIDER;
 
     expect(proveedorActivo()).toBe("claude");
   });
 
-  it("sin variable configurada, también cae en Claude", () => {
-    delete process.env.LLM_PROVIDER;
+  it("una variable vacía se trata como no configurada", () => {
+    process.env.LLM_PROVIDER = "   ";
 
     expect(proveedorActivo()).toBe("claude");
   });
