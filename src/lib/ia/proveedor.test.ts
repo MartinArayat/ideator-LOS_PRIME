@@ -1,7 +1,50 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { aJsonSchema } from "./proveedor";
+import { aJsonSchema, proveedorActivo } from "./proveedor";
 import { esquemaRespuestaEtapa1 } from "./etapa1";
+
+describe("proveedorActivo", () => {
+  const original = process.env.LLM_PROVIDER;
+
+  afterEach(() => {
+    if (original === undefined) delete process.env.LLM_PROVIDER;
+    else process.env.LLM_PROVIDER = original;
+  });
+
+  it("reconoce los cinco proveedores", () => {
+    for (const proveedor of ["vertex", "gemini", "claude", "local", "azure"] as const) {
+      process.env.LLM_PROVIDER = proveedor;
+      expect(proveedorActivo()).toBe(proveedor);
+    }
+  });
+
+  it("tolera espacios, comillas y mayúsculas, que es lo que deja el copiar y pegar", () => {
+    for (const escrito of ["  vertex ", '"vertex"', "'vertex'", "VERTEX", " Vertex "]) {
+      process.env.LLM_PROVIDER = escrito;
+      expect(proveedorActivo()).toBe("vertex");
+    }
+  });
+
+  it("un valor que no existe lo dice, en vez de caer en otro proveedor", () => {
+    process.env.LLM_PROVIDER = "gemmini";
+
+    // Caía en Claude en silencio y el error hablaba de la llave de Anthropic,
+    // que mandaba a buscar el problema donde no estaba.
+    expect(() => proveedorActivo()).toThrowError(/gemmini/);
+  });
+
+  it("sin variable configurada no es un error: vale el de siempre", () => {
+    delete process.env.LLM_PROVIDER;
+
+    expect(proveedorActivo()).toBe("claude");
+  });
+
+  it("una variable vacía se trata como no configurada", () => {
+    process.env.LLM_PROVIDER = "   ";
+
+    expect(proveedorActivo()).toBe("claude");
+  });
+});
 
 describe("aJsonSchema", () => {
   it("traduce un esquema simple", () => {

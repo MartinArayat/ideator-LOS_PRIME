@@ -17,7 +17,7 @@ test("la portada explica qué hace casAIdea y avisa que trabaja con IA", async (
   await expect(page.getByText(/pueden contener errores/i)).toBeVisible();
 });
 
-test("la portada muestra las cinco etapas del proceso", async ({ page }) => {
+test("la portada muestra las seis etapas del proceso", async ({ page }) => {
   await page.goto("/");
 
   for (const etapa of [
@@ -26,6 +26,7 @@ test("la portada muestra las cinco etapas del proceso", async ({ page }) => {
     "Backend y API",
     "Frontend",
     "Arquitectura",
+    "Pruebas y datos",
   ]) {
     await expect(page.getByText(etapa, { exact: true })).toBeVisible();
   }

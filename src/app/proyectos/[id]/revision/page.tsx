@@ -5,6 +5,14 @@ import { revisarProyecto } from "@/lib/proyectos/revision";
 import { obtenerMiRol } from "@/lib/proyectos/consultas";
 import { DescargarDocumento, GenerarDocumentos } from "./documentos";
 
+/**
+ * Las acciones de esta pantalla llaman al modelo, que tarda entre 10 y 25
+ * segundos. El limite por defecto de una funcion en el despliegue es mucho
+ * menor, asi que sin esto la peticion se corta antes de que el modelo
+ * responda y el error no dice por que.
+ */
+export const maxDuration = 60;
+
 export default async function RevisionPage({
   params,
 }: PageProps<"/proyectos/[id]/revision">) {
