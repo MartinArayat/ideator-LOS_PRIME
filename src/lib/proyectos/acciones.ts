@@ -4,6 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import {
+  DESCRIPCION_DEMOSTRACION,
+  NOMBRE_DEMOSTRACION,
+  estadoDeDemostracion,
+} from "./demostracion";
 import { estadoInicial } from "./estado";
 import { obtenerMiRol, registrarCambio } from "./consultas";
 import { ACCIONES, type RolProyecto } from "./tipos";
@@ -19,6 +24,54 @@ const esquemaInvitacion = z.object({
   email: z.email("Ingresa un correo válido."),
   rol: z.enum(["editor", "lector"]),
 });
+
+/**
+ * Crea una copia del proyecto de ejemplo para quien lo pide.
+ *
+ * Es una copia por persona y no un proyecto compartido: así se puede tocar,
+ * romper y borrar sin afectar a nadie, y las politicas de la base siguen
+ * valiendo igual, porque cada quien es dueño del suyo.
+ *
+ * Llega con las seis etapas aprobadas, de modo que se puede entrar, mirar
+ * cada etapa y generar los dos documentos sin haber conversado con el
+ * modelo. Es lo que permite entender qué hace la aplicación sin recorrer
+ * todo el proceso primero.
+ */
+export async function crearProyectoDeDemostracion(): Promise<EstadoFormulario> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data, error } = await supabase
+    .from("proyectos")
+    .insert({
+      nombre: NOMBRE_DEMOSTRACION,
+      descripcion: DESCRIPCION_DEMOSTRACION,
+      creador_id: user.id,
+      estado: estadoDeDemostracion(),
+      // Las seis etapas estan hechas: lo que queda es la revision final.
+      etapa_actual: 6,
+    })
+    .select("id")
+    .single();
+
+  if (error || !data) {
+    console.error("No se pudo crear el proyecto de demostración", {
+      usuario: user.id,
+      codigo: error?.code,
+      mensaje: error?.message,
+    });
+    return { error: "No se pudo crear el proyecto de ejemplo. Inténtalo de nuevo." };
+  }
+
+  await registrarCambio(data.id, ACCIONES.proyectoCreado, {
+    nombre: NOMBRE_DEMOSTRACION,
+  });
+
+  redirect(`/proyectos/${data.id}`);
+}
 
 export async function crearProyecto(
   _previo: EstadoFormulario,

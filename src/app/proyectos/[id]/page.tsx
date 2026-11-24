@@ -28,8 +28,11 @@ export default async function ResumenProyecto({ params }: PageProps<"/proyectos/
 
   return (
     <>
+      {/* Titula la sección y no el proyecto, igual que las demás pantallas.
+          El nombre del proyecto vive en la barra, donde se ve siempre;
+          repetirlo aquí lo decía dos veces a setenta píxeles de distancia. */}
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{proyecto.nombre}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Resumen</h1>
         {proyecto.descripcion && (
           <p className="max-w-xl text-[var(--texto-suave)]">{proyecto.descripcion}</p>
         )}

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listarProyectos, obtenerMiNombre } from "@/lib/proyectos/consultas";
 import { cerrarSesion } from "../login/actions";
 import { NuevoProyecto } from "./nuevo-proyecto";
+import { VerEjemplo } from "./ver-ejemplo";
 
 /** El nombre de `etapa_actual`. El último es el estado final, no una etapa. */
 const NOMBRE_ETAPA = [
@@ -69,6 +70,10 @@ export default async function ProyectosPage() {
         </div>
 
         <NuevoProyecto />
+
+        {/* Debajo del formulario cuando ya hay proyectos, y destacado cuando no
+            hay ninguno: ahí es cuando de verdad hace falta ver uno hecho. */}
+        <VerEjemplo esElPrimero={proyectos.length === 0} />
 
         <section className="flex flex-col gap-3">
           {proyectos.length === 0 ? (

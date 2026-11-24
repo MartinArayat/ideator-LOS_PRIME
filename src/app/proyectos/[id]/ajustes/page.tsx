@@ -2,12 +2,14 @@ import { notFound } from "next/navigation";
 import {
   listarHistorial,
   listarMiembros,
+  obtenerMiNombre,
   obtenerMiRol,
   obtenerProyecto,
 } from "@/lib/proyectos/consultas";
 import { describirCambio } from "@/lib/proyectos/historial";
 import { EliminarProyecto } from "../eliminar";
 import { Invitar } from "../invitar";
+import { MiNombre } from "../mi-nombre";
 
 /**
  * Ajustes del proyecto: quién participa, qué se hizo y cómo borrarlo.
@@ -21,15 +23,20 @@ export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]
   const proyecto = await obtenerProyecto(id);
   if (!proyecto) notFound();
 
-  const [rol, miembros, historial] = await Promise.all([
+  const [rol, miembros, historial, miNombre] = await Promise.all([
     obtenerMiRol(id),
     listarMiembros(id),
     listarHistorial(id),
+    obtenerMiNombre(),
   ]);
 
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight">Ajustes</h1>
+
+      <section className="vidrio p-6">
+        <MiNombre nombre={miNombre} />
+      </section>
 
       <section className="vidrio flex flex-col gap-4 p-6">
         <div className="flex flex-col gap-1">
