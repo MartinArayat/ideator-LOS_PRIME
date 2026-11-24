@@ -29,11 +29,11 @@ export function EliminarProyecto({
       <input type="hidden" name="proyectoId" value={proyectoId} />
       <button
         disabled={eliminando}
-        className="self-start rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-700 transition hover:bg-red-50 disabled:opacity-60 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/40"
+        className="boton boton-peligro self-start"
       >
         {eliminando ? "Eliminando…" : "Eliminar proyecto"}
       </button>
-      {estado.error && <p className="text-sm text-red-600">{estado.error}</p>}
+      {estado.error && <p className="text-sm text-[var(--peligro)]">{estado.error}</p>}
     </form>
   );
 }

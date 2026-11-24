@@ -23,11 +23,11 @@ export function Bloqueantes({
   if (pendientes.length === 0) return null;
 
   return (
-    <section className="rounded-lg border border-amber-400 bg-amber-50 p-4 dark:bg-amber-950/30">
-      <h2 className="font-medium text-amber-900 dark:text-amber-200">
+    <section className="caja-alerta">
+      <h2 className="font-medium">
         Decisiones bloqueantes ({pendientes.length})
       </h2>
-      <p className="mb-3 text-sm text-amber-800 dark:text-amber-300">
+      <p className="mb-3 text-sm opacity-80">
         No se puede avanzar a la etapa siguiente hasta resolverlas.
       </p>
 
@@ -35,7 +35,7 @@ export function Bloqueantes({
         {pendientes.map((pregunta) => (
           <li key={pregunta.id} className="flex flex-col gap-1 text-sm">
             <span className="font-medium">{pregunta.pregunta}</span>
-            <span className="text-amber-700 dark:text-amber-400">
+            <span className="opacity-75">
               {pregunta.porQueBloquea}
             </span>
             {!soloLectura && (
@@ -44,7 +44,7 @@ export function Bloqueantes({
                 <input type="hidden" name="bloqueanteId" value={pregunta.id} />
                 <button
                   disabled={descartando}
-                  className="rounded-md border border-amber-500 px-2 py-1 text-xs text-amber-900 transition hover:bg-amber-100 disabled:opacity-60 dark:text-amber-200 dark:hover:bg-amber-900/40"
+                  className="boton boton-secundario !px-2.5 !py-1 !text-xs"
                 >
                   {descartando ? "Descartando…" : "No aplica"}
                 </button>
@@ -54,7 +54,7 @@ export function Bloqueantes({
         ))}
       </ul>
 
-      {estado.error && <p className="mt-2 text-sm text-red-700">{estado.error}</p>}
+      {estado.error && <p className="mt-2 text-sm text-[var(--peligro)]">{estado.error}</p>}
     </section>
   );
 }
