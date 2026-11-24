@@ -10,8 +10,8 @@ import {
 const INICIAL: EstadoEtapa4 = { error: null };
 
 function Aviso({ estado }: { estado: EstadoEtapa4 }) {
-  if (estado.error) return <p className="text-sm text-red-600">{estado.error}</p>;
-  if (estado.mensaje) return <p className="text-sm text-green-600">{estado.mensaje}</p>;
+  if (estado.error) return <p className="text-sm text-[var(--peligro)]">{estado.error}</p>;
+  if (estado.mensaje) return <p className="text-sm text-[var(--logro)]">{estado.mensaje}</p>;
   return null;
 }
 

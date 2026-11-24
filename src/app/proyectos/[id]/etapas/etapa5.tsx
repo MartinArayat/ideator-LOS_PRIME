@@ -10,8 +10,14 @@ import {
 } from "@/lib/proyectos/etapa5";
 import { AprobarArquitectura, Arquitectura, Recomendar } from "../arquitectura";
 import { Bloqueada, ParaRevisar, Problemas, TituloEtapa } from "../cajas";
-import { Desplegable } from "../desplegable";
 
+/**
+ * La arquitectura, en dos columnas.
+ *
+ * A la izquierda qué pasa y qué se puede hacer; a la derecha las cuatro
+ * dimensiones con sus recetas y la justificación de cada una, que es lo que
+ * hay que leer para decidir si la elección es la correcta.
+ */
 export function Etapa5({
   proyectoId,
   estado,
@@ -38,33 +44,56 @@ export function Etapa5({
         aprobada={etapa5.aprobado && problemas.length === 0}
       />
 
-      {!etapa4.aprobado && !hayArquitectura && (
-        <Bloqueada>
-          La arquitectura se recomienda a partir de todo lo definido, así que primero hay
-          que aprobar las pantallas.
-        </Bloqueada>
-      )}
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[23rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          {!etapa4.aprobado && !hayArquitectura && (
+            <Bloqueada>
+              La arquitectura se recomienda a partir de todo lo definido, así que
+              primero hay que aprobar las pantallas.
+            </Bloqueada>
+          )}
 
-      {hayArquitectura && (
-        <Desplegable titulo="Recetas por dimensión" cuantos="4 dimensiones" abiertoPorDefecto>
-          <Arquitectura proyectoId={proyectoId} etapa5={etapa5} soloLectura={soloLectura} />
-        </Desplegable>
-      )}
+          <Problemas titulo="Problemas de la arquitectura" items={problemas} />
+          <ParaRevisar items={avisos} />
 
-      <Problemas titulo="Problemas de la arquitectura" items={problemas} />
-      <ParaRevisar items={avisos} />
-
-      {!soloLectura && (etapa4.aprobado || hayArquitectura) && (
-        <div className="flex flex-col gap-3">
-          <Recomendar proyectoId={proyectoId} yaExiste={hayArquitectura} />
-          {hayArquitectura && !etapa5.aprobado && (
-            <AprobarArquitectura
-              proyectoId={proyectoId}
-              puedeAprobar={arquitecturaAprobable(etapa5, CATALOGO)}
-            />
+          {!soloLectura && (etapa4.aprobado || hayArquitectura) && (
+            <div className="flex flex-col gap-3">
+              <Recomendar proyectoId={proyectoId} yaExiste={hayArquitectura} />
+              {hayArquitectura && !etapa5.aprobado && (
+                <AprobarArquitectura
+                  proyectoId={proyectoId}
+                  puedeAprobar={arquitecturaAprobable(etapa5, CATALOGO)}
+                />
+              )}
+            </div>
           )}
         </div>
-      )}
+
+        <div className="vidrio flex flex-col gap-3 p-3 lg:min-h-0">
+          {hayArquitectura ? (
+            <>
+              <div className="flex shrink-0 items-baseline justify-between gap-3 px-1">
+                <h3 className="text-sm font-medium">Con qué se construye</h3>
+                <span className="text-xs text-[var(--texto-tenue)]">
+                  4 dimensiones
+                </span>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+                <Arquitectura
+                  proyectoId={proyectoId}
+                  etapa5={etapa5}
+                  soloLectura={soloLectura}
+                />
+              </div>
+            </>
+          ) : (
+            <p className="m-auto max-w-xs text-center text-sm text-[var(--texto-tenue)]">
+              La arquitectura aparece acá en cuanto se recomiende.
+            </p>
+          )}
+        </div>
+      </div>
     </>
   );
 }

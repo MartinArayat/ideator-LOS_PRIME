@@ -75,8 +75,16 @@ function Parametros({
 
 function Fila({ endpoint, modo }: { endpoint: Endpoint; modo: Modo }) {
   return (
-    <details className="vidrio-interior px-3 py-2">
-      <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
+    <details className="group vidrio-interior px-3 py-2">
+      <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1">
+        {/* El triángulo va a mano: al poner la fila en flex, el navegador
+            deja de dibujar el suyo y la fila no parece que se abra. */}
+        <span
+          aria-hidden
+          className="text-[var(--texto-tenue)] transition-transform group-open:rotate-90"
+        >
+          ▸
+        </span>
         <span className="font-medium">{endpoint.operacion || endpoint.ruta}</span>
         {modo === "tecnico" && (
           <span className="tecnico ml-auto shrink-0">

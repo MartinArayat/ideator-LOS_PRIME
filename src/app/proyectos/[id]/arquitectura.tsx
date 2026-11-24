@@ -13,8 +13,8 @@ import { DIMENSIONES, type Etapa5, type Receta } from "@/lib/proyectos/etapa5";
 const INICIAL: EstadoEtapa5 = { error: null };
 
 function Aviso({ estado }: { estado: EstadoEtapa5 }) {
-  if (estado.error) return <p className="text-sm text-red-600">{estado.error}</p>;
-  if (estado.mensaje) return <p className="text-sm text-green-600">{estado.mensaje}</p>;
+  if (estado.error) return <p className="text-sm text-[var(--peligro)]">{estado.error}</p>;
+  if (estado.mensaje) return <p className="text-sm text-[var(--logro)]">{estado.mensaje}</p>;
   return null;
 }
 

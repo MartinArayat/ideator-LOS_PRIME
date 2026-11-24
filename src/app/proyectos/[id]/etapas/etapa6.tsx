@@ -12,6 +12,7 @@ import {
 import { Bloqueada, ParaRevisar, Problemas, TituloEtapa } from "../cajas";
 import { Desplegable } from "../desplegable";
 import { ComoSeCorren, DatosDePrueba, OpcionesDeMarco, PlanDePruebas } from "../pruebas";
+
 import {
   AprobarPruebas,
   EditarComando,
@@ -19,6 +20,12 @@ import {
   ProponerPruebas,
 } from "../pruebas-acciones";
 
+/**
+ * Las pruebas y los datos, en dos columnas.
+ *
+ * A la izquierda cómo se corren, qué problemas hay y qué se puede hacer; a
+ * la derecha los casos y las tablas de datos, que son dos listas largas.
+ */
 export function Etapa6({
   proyectoId,
   estado,
@@ -47,24 +54,30 @@ export function Etapa6({
         aprobada={etapa6.aprobado && problemas.length === 0}
       />
 
-      <p className="max-w-2xl text-[var(--texto-suave)]">
-        Las cinco etapas anteriores dicen qué construir. Esta dice cómo comprobar
-        que lo construido hace lo que dice, y con qué datos mirarlo funcionando
-        sin usar datos de ninguna persona real.
-      </p>
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[23rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          <p className="text-sm text-[var(--texto-suave)]">
+            Las cinco etapas anteriores dicen qué construir. Esta dice cómo
+            comprobar que lo construido hace lo que dice, y con qué datos mirarlo
+            funcionando sin usar datos de ninguna persona real.
+          </p>
 
-      {!etapa5.aprobado && !hayPlan && (
-        <Bloqueada>
-          El plan de pruebas depende del marco, y el marco depende de la
-          arquitectura, así que primero hay que aprobarla.
-        </Bloqueada>
-      )}
+          {!etapa5.aprobado && !hayPlan && (
+            <Bloqueada>
+              El plan de pruebas depende del marco, y el marco depende de la
+              arquitectura, así que primero hay que aprobarla.
+            </Bloqueada>
+          )}
 
-      {hayPlan && (
-        <>
-          <ComoSeCorren etapa6={etapa6} />
+          {hayPlan && <ComoSeCorren etapa6={etapa6} />}
 
-          {etapa6.opciones.length > 0 && (
+          <Problemas titulo="Problemas del plan de pruebas" items={problemas} />
+          <ParaRevisar
+            items={avisos}
+            nota="Nada de esto impide aprobar, pero conviene decidirlo a propósito."
+          />
+
+          {hayPlan && etapa6.opciones.length > 0 && (
             <Desplegable
               titulo="Marcos que se consideraron"
               cuantos={`${etapa6.opciones.length} opciones`}
@@ -76,46 +89,57 @@ export function Etapa6({
             </Desplegable>
           )}
 
-          <Desplegable
-            titulo="Casos de prueba"
-            cuantos={`${etapa6.casos.length} casos`}
-            abiertoPorDefecto
-          >
-            <PlanDePruebas etapa6={etapa6} />
-          </Desplegable>
-
-          <Desplegable
-            titulo="Datos de prueba"
-            cuantos={`${etapa6.datos.length} conjuntos`}
-          >
-            <DatosDePrueba etapa6={etapa6} etapa2={etapa2} />
-          </Desplegable>
-
-          {!soloLectura && (
+          {hayPlan && !soloLectura && (
             <Desplegable titulo="Corregir el comando y la ubicación">
               <EditarComando proyectoId={proyectoId} etapa6={etapa6} />
             </Desplegable>
           )}
-        </>
-      )}
 
-      <Problemas titulo="Problemas del plan de pruebas" items={problemas} />
-      <ParaRevisar
-        items={avisos}
-        nota="Nada de esto impide aprobar, pero conviene decidirlo a propósito."
-      />
-
-      {!soloLectura && (etapa5.aprobado || hayPlan) && (
-        <div className="flex flex-col gap-3">
-          <ProponerPruebas proyectoId={proyectoId} yaExiste={hayPlan} />
-          {hayPlan && !etapa6.aprobado && (
-            <AprobarPruebas
-              proyectoId={proyectoId}
-              puedeAprobar={problemas.length === 0}
-            />
+          {!soloLectura && (etapa5.aprobado || hayPlan) && (
+            <div className="flex flex-col gap-3">
+              <ProponerPruebas proyectoId={proyectoId} yaExiste={hayPlan} />
+              {hayPlan && !etapa6.aprobado && (
+                <AprobarPruebas
+                  proyectoId={proyectoId}
+                  puedeAprobar={problemas.length === 0}
+                />
+              )}
+            </div>
           )}
         </div>
-      )}
+
+        <div className="vidrio flex flex-col gap-3 p-3 lg:min-h-0">
+          {hayPlan ? (
+            <>
+              <div className="flex shrink-0 items-baseline justify-between gap-3 px-1">
+                <h3 className="text-sm font-medium">Qué se prueba y con qué datos</h3>
+                <span className="text-xs text-[var(--texto-tenue)]">
+                  {etapa6.casos.length} casos · {etapa6.datos.length} conjuntos
+                </span>
+              </div>
+
+              <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pr-1">
+                <PlanDePruebas etapa6={etapa6} />
+
+                {etapa6.datos.length > 0 && (
+                  <section className="flex flex-col gap-2">
+                    <h4 className="text-sm font-medium">Datos de prueba</h4>
+                    <p className="text-xs text-[var(--texto-tenue)]">
+                      Inventados, para levantar la aplicación y recorrerla. No
+                      corresponden a ninguna persona real.
+                    </p>
+                    <DatosDePrueba etapa6={etapa6} etapa2={etapa2} />
+                  </section>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="m-auto max-w-xs text-center text-sm text-[var(--texto-tenue)]">
+              Los casos y los datos aparecen acá en cuanto se propongan.
+            </p>
+          )}
+        </div>
+      </div>
     </>
   );
 }

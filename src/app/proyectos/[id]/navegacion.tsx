@@ -2,21 +2,38 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ResumenEtapa } from "./etapas-resumen";
 
 /**
- * Barra de proceso del proyecto.
+ * El recorrido del proyecto, en un solo riel.
+ *
+ * Antes había tres cosas distintas en la misma fila: un círculo sin nombre
+ * para volver, un riel con las seis etapas y dos botones blancos sueltos.
+ * Tres lenguajes visuales para una sola pregunta —«¿dónde estoy y a dónde
+ * puedo ir?»— y lo más llamativo de la pantalla, el blanco, gastado en lo
+ * menos importante.
+ *
+ * Ahora es un recorrido: se entra por el resumen, se pasa por las seis
+ * etapas y se termina en la revisión, que es donde salen los documentos. Ese
+ * es el orden real del trabajo, así que se dibuja en ese orden. Los ajustes
+ * no son parte del recorrido y salen del riel.
  *
  * Es navegación de verdad, no anclas que bajan por una página larga: cada
- * etapa tiene su propia dirección. Por eso marca dónde estás, el botón de
- * atrás funciona y se puede compartir el enlace de una etapa concreta.
- *
- * Las etapas van dentro de un riel porque son una secuencia y se leen
- * de izquierda a derecha. Resumen, revisión y ajustes quedan fuera, como
- * botones blancos: no son pasos del proceso y conviene que se distingan por
- * ser otra cosa, no por ser más tenues.
+ * etapa tiene su propia dirección, el botón de atrás funciona y se puede
+ * compartir el enlace de una etapa concreta.
  */
+
+type Parada = {
+  href: string;
+  texto: string;
+  /** Su número dentro de las seis etapas. El resumen y la revisión no tienen. */
+  numero?: number;
+  /** Si lleva luz, y si está encendida. El resumen no lleva. */
+  listo?: boolean;
+  /** Una línea antes, para separar el resumen y la revisión de las etapas. */
+  separar?: boolean;
+};
 
 type Marca = { x: number; ancho: number };
 
@@ -28,22 +45,23 @@ type Marca = { x: number; ancho: number };
 const useEfectoDeMedida =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-function Enlace({
-  href,
-  activo,
-  clase,
-  children,
-}: {
-  href: string;
-  activo: boolean;
-  clase: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link href={href} aria-current={activo ? "page" : undefined} className={clase}>
-      {children}
-    </Link>
-  );
+function paradas(base: string, etapas: ResumenEtapa[]): Parada[] {
+  return [
+    { href: base, texto: "Resumen" },
+    ...etapas.map((etapa, indice) => ({
+      href: `${base}/etapa/${etapa.numero}`,
+      texto: etapa.corto,
+      numero: etapa.numero,
+      listo: etapa.lista,
+      separar: indice === 0,
+    })),
+    {
+      href: `${base}/revision`,
+      texto: "Revisión",
+      listo: etapas.every((etapa) => etapa.lista),
+      separar: true,
+    },
+  ];
 }
 
 export function Navegacion({
@@ -55,82 +73,63 @@ export function Navegacion({
 }) {
   const ruta = usePathname();
   const base = `/proyectos/${proyectoId}`;
+  const lista = paradas(base, etapas);
 
   const riel = useRef<HTMLDivElement>(null);
-  const pasos = useRef<(HTMLLIElement | null)[]>([]);
+  const enlaces = useRef<(HTMLAnchorElement | null)[]>([]);
   const [marca, setMarca] = useState<Marca | null>(null);
+  const volverAMedir = useRef<() => void>(() => {});
 
-  const activa = etapas.findIndex(
-    (etapa) => ruta === `${base}/etapa/${etapa.numero}`,
-  );
+  const activa = lista.findIndex((parada) => ruta === parada.href);
 
   /**
-   * La marca se dibuja encima del paso activo, así que hay que medirlo. No
-   * se puede resolver solo con CSS: los pasos no miden lo mismo porque los
-   * títulos tienen largos distintos.
+   * La marca se dibuja encima de la parada activa, así que hay que medirla.
+   * No se puede resolver solo con CSS: las paradas no miden lo mismo porque
+   * los títulos tienen largos distintos.
    *
-   * Se mide con rectángulos y no con offsetLeft para no depender de cuál
-   * resulte ser el elemento de referencia en el árbol.
+   * Se mide el enlace y no la celda que lo contiene, porque esa celda puede
+   * llevar además la línea separadora y la marca quedaría corrida.
    */
-  const medir = useCallback(() => {
-    const contenedor = riel.current;
-    const paso = activa >= 0 ? pasos.current[activa] : null;
+  useEfectoDeMedida(() => {
+    function medir() {
+      const contenedor = riel.current;
+      const enlace = activa >= 0 ? enlaces.current[activa] : null;
 
-    if (!contenedor || !paso) {
-      setMarca(null);
-      return;
+      if (!contenedor || !enlace) {
+        setMarca(null);
+        return;
+      }
+
+      const caja = enlace.getBoundingClientRect();
+      const fondo = contenedor.getBoundingClientRect();
+      setMarca({ x: caja.left - fondo.left, ancho: caja.width });
     }
 
-    const caja = paso.getBoundingClientRect();
-    const fondo = contenedor.getBoundingClientRect();
-    setMarca({ x: caja.left - fondo.left, ancho: caja.width });
+    // La deja a mano para quien observe el riel: así ese observador se
+    // instala una sola vez y no se rearma en cada dibujo.
+    volverAMedir.current = medir;
+    medir();
   }, [activa]);
 
-  useEfectoDeMedida(medir, [medir]);
-
   // Si cambia el ancho del riel (ventana, zoom) o termina de cargar la
-  // tipografía, hay que volver a medir: con la fuente de reserva los pasos
+  // tipografía, hay que volver a medir: con la fuente de reserva las paradas
   // no miden lo mismo y la marca queda corrida.
   useEffect(() => {
     const nodo = riel.current;
     if (!nodo) return;
 
+    const medir = () => volverAMedir.current();
     void document.fonts?.ready.then(medir);
 
     if (typeof ResizeObserver === "undefined") return;
     const observador = new ResizeObserver(medir);
     observador.observe(nodo);
     return () => observador.disconnect();
-  }, [medir]);
+  }, []);
 
   return (
-    <nav
-      aria-label="Secciones del proyecto"
-      className="sin-barra flex items-center justify-between gap-4 overflow-x-auto pb-1"
-    >
-      <div className="flex shrink-0 items-center gap-2">
-        <Link href="/proyectos" title="Volver a proyectos" className="barra-volver">
-          <span className="sr-only">Volver a proyectos</span>
-          <svg
-            aria-hidden
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4"
-          >
-            <path d="M15 5 8 12l7 7" />
-          </svg>
-        </Link>
-
-        <Enlace href={base} activo={ruta === base} clase="barra-boton">
-          Resumen
-        </Enlace>
-      </div>
-
-      <div ref={riel} className="proceso shrink-0">
+    <nav aria-label="Recorrido del proyecto" className="sin-barra overflow-x-auto pb-1">
+      <div ref={riel} className="proceso">
         <span
           aria-hidden
           className="proceso-marca"
@@ -142,45 +141,35 @@ export function Navegacion({
         />
 
         <ol className="proceso-pasos">
-          {etapas.map((etapa, indice) => {
-            const href = `${base}/etapa/${etapa.numero}`;
-            return (
-              <li
-                key={etapa.numero}
+          {lista.map((parada, indice) => (
+            <li key={parada.href} className="flex">
+              {parada.separar && <span aria-hidden className="proceso-sep" />}
+
+              <Link
+                href={parada.href}
                 ref={(nodo) => {
-                  pasos.current[indice] = nodo;
+                  enlaces.current[indice] = nodo;
                 }}
-                className="flex"
+                aria-current={ruta === parada.href ? "page" : undefined}
+                className="proceso-paso"
               >
-                <Enlace href={href} activo={ruta === href} clase="proceso-paso">
-                  <span>{etapa.corto}</span>
+                {parada.numero !== undefined && (
+                  <span aria-hidden className="proceso-num">
+                    {parada.numero}
+                  </span>
+                )}
+                <span>{parada.texto}</span>
+                {parada.listo !== undefined && (
                   <span
                     aria-hidden
-                    title={etapa.lista ? "Etapa lista" : "Etapa pendiente"}
-                    className={`proceso-punto ${etapa.lista ? "proceso-punto-encendido" : ""}`}
+                    title={parada.listo ? "Lista" : "Pendiente"}
+                    className={`proceso-punto ${parada.listo ? "proceso-punto-encendido" : ""}`}
                   />
-                </Enlace>
-              </li>
-            );
-          })}
+                )}
+              </Link>
+            </li>
+          ))}
         </ol>
-      </div>
-
-      <div className="flex shrink-0 items-center gap-2">
-        <Enlace
-          href={`${base}/revision`}
-          activo={ruta === `${base}/revision`}
-          clase="barra-boton"
-        >
-          Revisión
-        </Enlace>
-        <Enlace
-          href={`${base}/ajustes`}
-          activo={ruta === `${base}/ajustes`}
-          clase="barra-boton"
-        >
-          Ajustes
-        </Enlace>
       </div>
     </nav>
   );

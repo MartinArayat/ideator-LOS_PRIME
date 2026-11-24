@@ -18,7 +18,7 @@ export function InterruptorModo({ modo }: { modo: Modo }) {
   const ruta = usePathname();
 
   return (
-    <form action={cambiarModo} className="proceso shrink-0" aria-label="Cómo se muestra">
+    <form action={cambiarModo} className="interruptor shrink-0" aria-label="Cómo se muestra">
       <input type="hidden" name="ruta" value={ruta} />
 
       {(
@@ -37,16 +37,7 @@ export function InterruptorModo({ modo }: { modo: Modo }) {
               ? "Describe el producto sin jerga"
               : "Muestra tipos, rutas y códigos tal como se van a implementar"
           }
-          className="proceso-paso"
-          style={
-            modo === valor
-              ? {
-                  background: "color-mix(in oklab, var(--artico) 30%, transparent)",
-                  border: "1px solid color-mix(in oklab, var(--blanco) 26%, transparent)",
-                  color: "var(--texto)",
-                }
-              : undefined
-          }
+          className="interruptor-opcion"
         >
           {texto}
         </button>

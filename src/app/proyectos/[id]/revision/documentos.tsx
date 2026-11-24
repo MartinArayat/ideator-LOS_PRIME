@@ -37,8 +37,8 @@ export function GenerarDocumentos({
           Se habilita cuando no queden pendientes.
         </p>
       )}
-      {estado.error && <p className="text-sm text-red-600">{estado.error}</p>}
-      {estado.mensaje && <p className="text-sm text-green-600">{estado.mensaje}</p>}
+      {estado.error && <p className="text-sm text-[var(--peligro)]">{estado.error}</p>}
+      {estado.mensaje && <p className="text-sm text-[var(--logro)]">{estado.mensaje}</p>}
     </form>
   );
 }

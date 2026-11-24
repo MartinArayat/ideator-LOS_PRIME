@@ -3,10 +3,16 @@ import type { Modo } from "@/lib/proyectos/modo";
 import { leerEtapa3 } from "@/lib/proyectos/etapa3";
 import { avisosDelFrontend, leerEtapa4, problemasDelFrontend } from "@/lib/proyectos/etapa4";
 import { Bloqueada, ParaRevisar, Problemas, TituloEtapa } from "../cajas";
-import { Desplegable } from "../desplegable";
 import { Pantallas } from "../pantallas";
 import { AprobarPantallas, GenerarPantallas } from "../pantallas-acciones";
 
+/**
+ * Las pantallas, en dos columnas.
+ *
+ * A la izquierda qué pasa y qué se puede hacer; a la derecha las maquetas,
+ * que son lo más visual de toda la aplicación y lo que más gana con el
+ * ancho entero.
+ */
 export function Etapa4({
   proyectoId,
   estado,
@@ -35,33 +41,52 @@ export function Etapa4({
         etiqueta="Aprobadas"
       />
 
-      {!etapa3.aprobado && !hayPantallas && (
-        <Bloqueada>
-          Las pantallas se derivan de la API, así que primero hay que aprobarla.
-        </Bloqueada>
-      )}
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[23rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          {!etapa3.aprobado && !hayPantallas && (
+            <Bloqueada>
+              Las pantallas se derivan de la API, así que primero hay que aprobarla.
+            </Bloqueada>
+          )}
 
-      {hayPantallas && (
-        <Desplegable
-          titulo="Pantallas y navegación"
-          cuantos={`${etapa4.pantallas.length} pantallas`}
-          abiertoPorDefecto
-        >
-          <Pantallas etapa4={etapa4} modo={modo} />
-        </Desplegable>
-      )}
+          <Problemas titulo="Inconsistencias en la interfaz" items={problemas} />
+          <ParaRevisar items={avisos} />
 
-      <Problemas titulo="Inconsistencias en la interfaz" items={problemas} />
-      <ParaRevisar items={avisos} />
-
-      {!soloLectura && (etapa3.aprobado || hayPantallas) && (
-        <div className="flex flex-col gap-3">
-          <GenerarPantallas proyectoId={proyectoId} yaExiste={hayPantallas} />
-          {hayPantallas && !etapa4.aprobado && (
-            <AprobarPantallas proyectoId={proyectoId} puedeAprobar={problemas.length === 0} />
+          {!soloLectura && (etapa3.aprobado || hayPantallas) && (
+            <div className="flex flex-col gap-3">
+              <GenerarPantallas proyectoId={proyectoId} yaExiste={hayPantallas} />
+              {hayPantallas && !etapa4.aprobado && (
+                <AprobarPantallas
+                  proyectoId={proyectoId}
+                  puedeAprobar={problemas.length === 0}
+                />
+              )}
+            </div>
           )}
         </div>
-      )}
+
+        <div className="vidrio flex flex-col gap-3 p-3 lg:min-h-0">
+          {hayPantallas ? (
+            <>
+              <div className="flex shrink-0 items-baseline justify-between gap-3 px-1">
+                <h3 className="text-sm font-medium">Pantallas y recorridos</h3>
+                <span className="text-xs text-[var(--texto-tenue)]">
+                  {etapa4.pantallas.length} pantallas ·{" "}
+                  {etapa4.navegacion.length} transiciones
+                </span>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+                <Pantallas etapa4={etapa4} modo={modo} />
+              </div>
+            </>
+          ) : (
+            <p className="m-auto max-w-xs text-center text-sm text-[var(--texto-tenue)]">
+              Las pantallas aparecen acá en cuanto se generen.
+            </p>
+          )}
+        </div>
+      </div>
     </>
   );
 }
