@@ -1,5 +1,6 @@
 import { CATALOGO } from "@/lib/proyectos/catalogo-arquitectura";
 import type { EstadoProyecto } from "@/lib/proyectos/estado";
+import type { Modo } from "@/lib/proyectos/modo";
 import { leerEtapa4 } from "@/lib/proyectos/etapa4";
 import {
   arquitecturaAprobable,
@@ -19,6 +20,8 @@ export function Etapa5({
   proyectoId: string;
   estado: EstadoProyecto;
   soloLectura: boolean;
+  /** Lo recibe por la firma que comparten las etapas; aquí no hay jerga que traducir. */
+  modo?: Modo;
 }) {
   const etapa4 = leerEtapa4(estado.etapa4);
   const etapa5 = leerEtapa5(estado.etapa5);

@@ -1,14 +1,17 @@
 import type { Etapa4, Pantalla } from "@/lib/proyectos/etapa4";
+import type { Modo } from "@/lib/proyectos/modo";
 
+/** Un borde distinto por tipo de elemento, con los colores de la paleta. */
 const ESTILO_ELEMENTO: Record<string, string> = {
   dato: "border-[var(--vidrio-borde)]",
-  lista: "border-sky-300 dark:border-sky-800",
-  formulario: "border-violet-300 dark:border-violet-800",
-  accion: "border-green-400 bg-green-50 dark:border-green-800 dark:bg-green-950/30",
+  lista: "border-[color-mix(in_oklab,var(--artico)_45%,transparent)]",
+  formulario: "border-[color-mix(in_oklab,var(--alerta)_45%,transparent)]",
+  accion:
+    "border-[color-mix(in_oklab,var(--logro)_60%,transparent)] bg-[color-mix(in_oklab,var(--logro)_12%,transparent)]",
 };
 
 /** Mockup de baja fidelidad: la pantalla como una ventana con sus elementos. */
-function Mockup({ pantalla }: { pantalla: Pantalla }) {
+function Mockup({ pantalla, modo }: { pantalla: Pantalla; modo: Modo }) {
   return (
     <article className="vidrio-interior overflow-hidden">
       <header className="flex items-center gap-1.5 border-b border-[var(--vidrio-borde)] bg-[color-mix(in_oklab,var(--medianoche)_45%,transparent)] px-3 py-2">
@@ -48,7 +51,7 @@ function Mockup({ pantalla }: { pantalla: Pantalla }) {
           </p>
         )}
 
-        {pantalla.endpoints.length > 0 && (
+        {modo === "tecnico" && pantalla.endpoints.length > 0 && (
           <p className="tecnico text-[11px]">
             {pantalla.endpoints.join(" · ")}
           </p>
@@ -89,14 +92,14 @@ function Mapa({ etapa4 }: { etapa4: Etapa4 }) {
   );
 }
 
-export function Pantallas({ etapa4 }: { etapa4: Etapa4 }) {
+export function Pantallas({ etapa4, modo }: { etapa4: Etapa4; modo: Modo }) {
   if (etapa4.pantallas.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
         {etapa4.pantallas.map((pantalla) => (
-          <Mockup key={pantalla.nombre} pantalla={pantalla} />
+          <Mockup key={pantalla.nombre} pantalla={pantalla} modo={modo} />
         ))}
       </div>
       <Mapa etapa4={etapa4} />

@@ -1,20 +1,56 @@
 import type { Endpoint, Etapa3 } from "@/lib/proyectos/etapa3";
+import type { Modo } from "@/lib/proyectos/modo";
+
+/**
+ * La API, escrita para que se entienda sin saber qué es un endpoint.
+ *
+ * Antes se agrupaba por entidad y cada fila empezaba por el método y la ruta.
+ * Eso describe cómo está hecho, no qué hace, y deja la pantalla ilegible para
+ * quien no programa, que es justo quien tiene que revisar si el producto
+ * quedó bien definido.
+ *
+ * Ahora se agrupa por quién lo usa y manda la operación en palabras. El
+ * método y la ruta siguen ahí, porque son el entregable, pero en segundo
+ * plano: quien los necesita los encuentra igual.
+ */
 
 const COLOR_METODO: Record<string, string> = {
-  GET: "text-sky-600",
-  POST: "text-green-600",
-  PUT: "text-amber-600",
-  PATCH: "text-amber-600",
-  DELETE: "text-red-600",
+  GET: "var(--artico)",
+  POST: "var(--logro)",
+  PUT: "var(--alerta)",
+  PATCH: "var(--alerta)",
+  DELETE: "var(--peligro)",
+};
+
+/** Qué significa cada código, dicho como se lo explicarías a alguien. */
+const EN_PALABRAS: Record<number, string> = {
+  200: "salió bien",
+  201: "se creó",
+  204: "salió bien, sin nada que devolver",
+  400: "los datos venían mal",
+  401: "no ha iniciado sesión",
+  403: "tiene sesión, pero no el permiso",
+  404: "no existe, o no puede verlo",
+  409: "choca con una regla",
+  422: "los datos están bien escritos pero rompen una regla",
+  500: "falló el servidor",
 };
 
 function colorCodigo(codigo: number): string {
-  if (codigo < 300) return "text-green-600";
-  if (codigo < 500) return "text-amber-600";
-  return "text-red-600";
+  if (codigo < 300) return "var(--logro)";
+  if (codigo < 500) return "var(--alerta)";
+  return "var(--peligro)";
 }
 
-function Parametros({ titulo, items }: { titulo: string; items: Endpoint["cuerpo"] }) {
+function Parametros({
+  titulo,
+  items,
+  modo,
+}: {
+  titulo: string;
+  items: Endpoint["cuerpo"];
+  modo: Modo;
+}) {
   if (items.length === 0) return null;
 
   return (
@@ -22,12 +58,12 @@ function Parametros({ titulo, items }: { titulo: string; items: Endpoint["cuerpo
       <span className="text-xs font-medium text-[var(--texto-tenue)]">{titulo}</span>
       <ul className="flex flex-col gap-0.5 text-xs">
         {items.map((parametro) => (
-          <li key={parametro.nombre} className="font-mono">
-            {parametro.nombre}
+          <li key={parametro.nombre}>
+            <span className="tecnico text-[var(--texto)]">{parametro.nombre}</span>
             <span className="text-[var(--texto-tenue)]">
               {" "}
-              {parametro.tipo}
-              {parametro.obligatorio ? " · obligatorio" : " · opcional"}
+              {modo === "tecnico" && `${parametro.tipo} · `}
+              {parametro.obligatorio ? "siempre va" : "puede faltar"}
               {parametro.descripcion && ` · ${parametro.descripcion}`}
             </span>
           </li>
@@ -37,68 +73,151 @@ function Parametros({ titulo, items }: { titulo: string; items: Endpoint["cuerpo
   );
 }
 
-/** Lista la especificación de la API agrupada por entidad. */
-export function Endpoints({ etapa3 }: { etapa3: Etapa3 }) {
-  if (etapa3.endpoints.length === 0) return null;
+function Fila({ endpoint, modo }: { endpoint: Endpoint; modo: Modo }) {
+  return (
+    <details className="vidrio-interior px-3 py-2">
+      <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="font-medium">{endpoint.operacion || endpoint.ruta}</span>
+        {modo === "tecnico" && (
+          <span className="tecnico ml-auto shrink-0">
+            <span style={{ color: COLOR_METODO[endpoint.metodo] }}>{endpoint.metodo}</span>{" "}
+            {endpoint.ruta}
+          </span>
+        )}
+      </summary>
 
-  const grupos = new Map<string, Endpoint[]>();
-  for (const endpoint of etapa3.endpoints) {
-    const clave = endpoint.entidad ?? "Generales";
-    grupos.set(clave, [...(grupos.get(clave) ?? []), endpoint]);
-  }
+      <div className="flex flex-col gap-3 pt-3">
+        <Parametros titulo="Va en la dirección" items={endpoint.parametrosRuta} modo={modo} />
+        <Parametros
+          titulo="Se puede filtrar por"
+          items={endpoint.parametrosConsulta}
+          modo={modo}
+        />
+        <Parametros titulo="Se envía" items={endpoint.cuerpo} modo={modo} />
+
+        {endpoint.respuestas.length > 0 && (
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs font-medium text-[var(--texto-tenue)]">
+              Qué puede responder
+            </span>
+            <ul className="flex flex-col gap-0.5 text-xs">
+              {endpoint.respuestas.map((respuesta) => (
+                <li key={respuesta.codigo}>
+                  {modo === "tecnico" && (
+                    <>
+                      <span
+                        className="tecnico font-medium"
+                        style={{ color: colorCodigo(respuesta.codigo) }}
+                      >
+                        {respuesta.codigo}
+                      </span>{" "}
+                    </>
+                  )}
+                  <span className="text-[var(--texto-suave)]">{respuesta.descripcion}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
+
+/**
+ * Leyenda de códigos.
+ *
+ * Solo aparecen los que esta API usa de verdad, y una sola vez. Repetir la
+ * explicación en cada respuesta sería ruido; no ponerla en ninguna parte deja
+ * la pantalla en jerga.
+ */
+function Leyenda({ codigos }: { codigos: number[] }) {
+  if (codigos.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-4">
-      {[...grupos.entries()].map(([entidad, endpoints]) => (
-        <div key={entidad} className="flex flex-col gap-2">
-          <h4 className="text-sm font-medium">{entidad}</h4>
+    <div className="caja-aviso flex flex-col gap-1">
+      <span className="text-xs font-medium text-[var(--texto)]">Qué quiere decir cada número</span>
+      <ul className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-[var(--texto-suave)]">
+        {codigos.map((codigo) => (
+          <li key={codigo}>
+            <span className="tecnico font-medium" style={{ color: colorCodigo(codigo) }}>
+              {codigo}
+            </span>{" "}
+            {EN_PALABRAS[codigo] ?? "respuesta del servidor"}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
-          {endpoints.map((endpoint) => (
-            <details
-              key={`${endpoint.metodo}-${endpoint.ruta}`}
-              className="vidrio-interior px-3 py-2"
-            >
-              <summary className="cursor-pointer text-sm">
-                <span className={`font-mono font-medium ${COLOR_METODO[endpoint.metodo] ?? ""}`}>
-                  {endpoint.metodo}
-                </span>{" "}
-                <span className="font-mono">{endpoint.ruta}</span>
-                <span className="ml-2 text-[var(--texto-tenue)]">{endpoint.operacion}</span>
-              </summary>
+/**
+ * Agrupa por quién usa cada operación.
+ *
+ * Un endpoint que dos roles comparten aparece en los dos grupos, a propósito:
+ * la pregunta que esta pantalla responde es «qué puede hacer un estudiante», y
+ * una respuesta incompleta por no repetir una fila no sirve.
+ */
+function porRol(endpoints: Endpoint[]): Map<string, Endpoint[]> {
+  const grupos = new Map<string, Endpoint[]>();
 
-              <div className="flex flex-col gap-3 pt-3">
-                {endpoint.rolesPermitidos.length > 0 && (
-                  <p className="text-xs text-[var(--texto-tenue)]">
-                    Roles permitidos: {endpoint.rolesPermitidos.join(", ")}
-                  </p>
-                )}
+  for (const endpoint of endpoints) {
+    const roles =
+      endpoint.rolesPermitidos.length > 0
+        ? endpoint.rolesPermitidos
+        : [endpoint.requiereAutenticacion ? "Cualquiera con sesión" : "Sin iniciar sesión"];
 
-                <Parametros titulo="Parámetros de ruta" items={endpoint.parametrosRuta} />
-                <Parametros titulo="Parámetros de consulta" items={endpoint.parametrosConsulta} />
-                <Parametros titulo="Cuerpo" items={endpoint.cuerpo} />
+    for (const rol of roles) {
+      grupos.set(rol, [...(grupos.get(rol) ?? []), endpoint]);
+    }
+  }
 
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-xs font-medium text-[var(--texto-tenue)]">Respuestas</span>
-                  <ul className="flex flex-col gap-0.5 text-xs">
-                    {endpoint.respuestas.map((respuesta) => (
-                      <li key={respuesta.codigo}>
-                        <span className={`font-mono font-medium ${colorCodigo(respuesta.codigo)}`}>
-                          {respuesta.codigo}
-                        </span>{" "}
-                        <span className="text-[var(--texto-tenue)]">{respuesta.descripcion}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </details>
-          ))}
-        </div>
+  return grupos;
+}
+
+export function Endpoints({ etapa3, modo }: { etapa3: Etapa3; modo: Modo }) {
+  if (etapa3.endpoints.length === 0) return null;
+
+  const grupos = porRol(etapa3.endpoints);
+  const compartidos = [...grupos.values()].reduce((suma, lista) => suma + lista.length, 0);
+
+  const codigos = [
+    ...new Set(etapa3.endpoints.flatMap((e) => e.respuestas.map((r) => r.codigo))),
+  ].sort((a, b) => a - b);
+
+  return (
+    <div className="flex flex-col gap-5">
+      {[...grupos.entries()].map(([rol, endpoints]) => (
+        <section key={rol} className="flex flex-col gap-2">
+          <h4 className="flex items-baseline gap-2 text-sm font-medium">
+            Lo que puede hacer: {rol}
+            <span className="text-xs font-normal text-[var(--texto-tenue)]">
+              {endpoints.length} {endpoints.length === 1 ? "operación" : "operaciones"}
+            </span>
+          </h4>
+
+          <div className="flex flex-col gap-2">
+            {endpoints.map((endpoint) => (
+              <Fila
+                key={`${rol}-${endpoint.metodo}-${endpoint.ruta}`}
+                endpoint={endpoint}
+                modo={modo}
+              />
+            ))}
+          </div>
+        </section>
       ))}
 
-      {etapa3.notas && (
-        <p className="text-sm text-[var(--texto-suave)]">{etapa3.notas}</p>
+      {compartidos > etapa3.endpoints.length && (
+        <p className="text-xs text-[var(--texto-tenue)]">
+          Son {etapa3.endpoints.length} operaciones distintas. Las que dos roles comparten
+          aparecen en los dos grupos.
+        </p>
       )}
+
+      {modo === "tecnico" && <Leyenda codigos={codigos} />}
+
+      {etapa3.notas && <p className="text-sm text-[var(--texto-suave)]">{etapa3.notas}</p>}
     </div>
   );
 }

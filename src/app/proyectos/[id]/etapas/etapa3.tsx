@@ -1,4 +1,5 @@
 import type { EstadoProyecto } from "@/lib/proyectos/estado";
+import type { Modo } from "@/lib/proyectos/modo";
 import { leerEtapa2 } from "@/lib/proyectos/etapa2";
 import { avisosDeLaApi, leerEtapa3, problemasDeLaApi } from "@/lib/proyectos/etapa3";
 import { AprobarApi, GenerarApi } from "../api-acciones";
@@ -10,10 +11,12 @@ export function Etapa3({
   proyectoId,
   estado,
   soloLectura,
+  modo,
 }: {
   proyectoId: string;
   estado: EstadoProyecto;
   soloLectura: boolean;
+  modo: Modo;
 }) {
   const etapa2 = leerEtapa2(estado.etapa2);
   const etapa3 = leerEtapa3(estado.etapa3);
@@ -45,11 +48,11 @@ export function Etapa3({
 
       {hayApi && (
         <Desplegable
-          titulo="Endpoints"
+          titulo="Qué se puede hacer"
           cuantos={`${etapa3.endpoints.length} en total`}
           abiertoPorDefecto
         >
-          <Endpoints etapa3={etapa3} />
+          <Endpoints etapa3={etapa3} modo={modo} />
         </Desplegable>
       )}
 

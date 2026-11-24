@@ -1,5 +1,6 @@
 import { etapa1Terminada } from "@/lib/proyectos/cobertura";
 import type { EstadoProyecto } from "@/lib/proyectos/estado";
+import type { Modo } from "@/lib/proyectos/modo";
 import { avisosDelModelo, leerEtapa2, problemasDelModelo } from "@/lib/proyectos/etapa2";
 import { Bloqueada, ParaRevisar, Problemas, TituloEtapa } from "../cajas";
 import { Desplegable } from "../desplegable";
@@ -10,10 +11,12 @@ export function Etapa2({
   proyectoId,
   estado,
   soloLectura,
+  modo,
 }: {
   proyectoId: string;
   estado: EstadoProyecto;
   soloLectura: boolean;
+  modo: Modo;
 }) {
   const etapa2 = leerEtapa2(estado.etapa2);
   const hayModelo = etapa2.entidades.length > 0;
@@ -53,7 +56,7 @@ export function Etapa2({
           cuantos={`${etapa2.entidades.length} entidades · ${etapa2.relaciones.length} relaciones`}
           abiertoPorDefecto
         >
-          <Diagrama etapa2={etapa2} />
+          <Diagrama etapa2={etapa2} modo={modo} />
         </Desplegable>
       )}
 

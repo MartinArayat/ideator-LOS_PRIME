@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { obtenerMiRol, obtenerProyecto } from "@/lib/proyectos/consultas";
 import { etapa1Terminada } from "@/lib/proyectos/cobertura";
 import { leerEstado } from "@/lib/proyectos/estado";
+import { leerModo } from "@/lib/proyectos/modo";
 import { Etapa1 } from "../../etapas/etapa1";
 import { Etapa2 } from "../../etapas/etapa2";
 import { Etapa3 } from "../../etapas/etapa3";
@@ -34,7 +35,7 @@ export default async function EtapaPage({
   const proyecto = await obtenerProyecto(id);
   if (!proyecto) notFound();
 
-  const rol = await obtenerMiRol(id);
+  const [rol, modo] = await Promise.all([obtenerMiRol(id), leerModo()]);
   const estado = leerEstado(proyecto.estado);
   const soloLectura = rol === "lector";
 
@@ -52,5 +53,5 @@ export default async function EtapaPage({
   const porNumero = { 2: Etapa2, 3: Etapa3, 4: Etapa4, 5: Etapa5, 6: Etapa6 } as const;
   const Contenido = porNumero[n as 2 | 3 | 4 | 5 | 6];
 
-  return <Contenido proyectoId={id} estado={estado} soloLectura={soloLectura} />;
+  return <Contenido proyectoId={id} estado={estado} soloLectura={soloLectura} modo={modo} />;
 }

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerMiRol, obtenerProyecto } from "@/lib/proyectos/consultas";
 import { leerEstado } from "@/lib/proyectos/estado";
+import { leerModo } from "@/lib/proyectos/modo";
 import { resumirEtapas } from "./etapas-resumen";
+import { InterruptorModo } from "./interruptor-modo";
 import { Navegacion } from "./navegacion";
 
 /**
@@ -32,7 +34,7 @@ export default async function ProyectoLayout({
   const proyecto = await obtenerProyecto(id);
   if (!proyecto) notFound();
 
-  const rol = await obtenerMiRol(id);
+  const [rol, modo] = await Promise.all([obtenerMiRol(id), leerModo()]);
   const etapas = resumirEtapas(leerEstado(proyecto.estado));
   const listas = etapas.filter((etapa) => etapa.lista).length;
   const avance = Math.round((listas / etapas.length) * 100);
@@ -57,7 +59,8 @@ export default async function ProyectoLayout({
             </div>
 
             <div className="flex shrink-0 items-center gap-3">
-              <span className="text-xs text-[var(--texto-tenue)]">
+              <InterruptorModo modo={modo} />
+              <span className="hidden text-xs text-[var(--texto-tenue)] sm:block">
                 {listas} de {etapas.length} listas
               </span>
               <span className="insignia">{rol ?? "sin acceso"}</span>

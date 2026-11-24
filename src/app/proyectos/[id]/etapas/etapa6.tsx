@@ -1,4 +1,5 @@
 import type { EstadoProyecto } from "@/lib/proyectos/estado";
+import type { Modo } from "@/lib/proyectos/modo";
 import { leerEtapa2 } from "@/lib/proyectos/etapa2";
 import { leerEtapa3 } from "@/lib/proyectos/etapa3";
 import { leerEtapa5 } from "@/lib/proyectos/etapa5";
@@ -26,6 +27,8 @@ export function Etapa6({
   proyectoId: string;
   estado: EstadoProyecto;
   soloLectura: boolean;
+  /** Lo recibe por la firma que comparten las etapas; aquí no hay jerga que traducir. */
+  modo?: Modo;
 }) {
   const etapa2 = leerEtapa2(estado.etapa2);
   const etapa3 = leerEtapa3(estado.etapa3);

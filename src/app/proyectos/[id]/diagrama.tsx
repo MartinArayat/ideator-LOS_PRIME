@@ -1,4 +1,5 @@
-import type { Etapa2 } from "@/lib/proyectos/etapa2";
+import type { Atributo, Etapa2 } from "@/lib/proyectos/etapa2";
+import type { Modo } from "@/lib/proyectos/modo";
 
 /** Cómo se lee la cardinalidad, en palabras cortas y no en arte ASCII. */
 const CARDINALIDAD: Record<string, string> = {
@@ -12,7 +13,38 @@ const CARDINALIDAD: Record<string, string> = {
  * las relaciones con su cardinalidad. Sin librerías externas, para no sumar
  * peso ni un punto de falla más.
  */
-export function Diagrama({ etapa2 }: { etapa2: Etapa2 }) {
+/**
+ * Qué se guarda de cada cosa, dicho en palabras.
+ *
+ * «texto · obligatorio · único · índice» describe cómo se declara la columna.
+ * Quien tiene que revisar si el producto quedó bien definido necesita saber
+ * otra cosa: si ese dato siempre va y si se puede repetir. El índice no
+ * aparece porque es una decisión de rendimiento y no cambia lo que el
+ * producto hace.
+ */
+function enPalabras(atributo: Atributo): string {
+  const partes = [
+    atributo.esClavePrimaria ? "lo identifica" : null,
+    atributo.referencia ? `apunta a ${atributo.referencia}` : null,
+    atributo.obligatorio ? "siempre va" : "puede faltar",
+    atributo.unico && !atributo.esClavePrimaria ? "no se repite" : null,
+  ].filter(Boolean);
+
+  return partes.join(" · ");
+}
+
+function enTecnico(atributo: Atributo): string {
+  return [
+    atributo.tipo,
+    atributo.obligatorio ? "obligatorio" : null,
+    atributo.unico ? "único" : null,
+    atributo.indice ? "índice" : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export function Diagrama({ etapa2, modo }: { etapa2: Etapa2; modo: Modo }) {
   if (etapa2.entidades.length === 0) return null;
 
   return (
@@ -37,24 +69,29 @@ export function Diagrama({ etapa2 }: { etapa2: Etapa2 }) {
                   key={atributo.nombre}
                   className="flex items-baseline justify-between gap-2 px-3 py-1.5"
                 >
-                  <span className="font-mono text-xs">
-                    {atributo.esClavePrimaria && (
-                      <span title="Clave primaria" className="mr-1 text-amber-600">
+                  <span className="tecnico text-[var(--texto)]">
+                    {modo === "tecnico" && atributo.esClavePrimaria && (
+                      <span
+                        title="Clave primaria"
+                        className="mr-1"
+                        style={{ color: "var(--alerta)" }}
+                      >
                         PK
                       </span>
                     )}
-                    {atributo.referencia && (
-                      <span title={`Apunta a ${atributo.referencia}`} className="mr-1 text-sky-600">
+                    {modo === "tecnico" && atributo.referencia && (
+                      <span
+                        title={`Apunta a ${atributo.referencia}`}
+                        className="mr-1"
+                        style={{ color: "var(--artico)" }}
+                      >
                         FK
                       </span>
                     )}
                     {atributo.nombre}
                   </span>
                   <span className="text-xs text-[var(--texto-tenue)]">
-                    {atributo.tipo}
-                    {atributo.obligatorio && " · obligatorio"}
-                    {atributo.unico && " · único"}
-                    {atributo.indice && " · índice"}
+                    {modo === "simple" ? enPalabras(atributo) : enTecnico(atributo)}
                   </span>
                 </li>
               ))}
