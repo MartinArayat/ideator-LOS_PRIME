@@ -65,6 +65,36 @@ export function TituloEtapa({
   );
 }
 
+/**
+ * Encabezado de las pantallas que no son etapas.
+ *
+ * Resumen, revisión y ajustes se titulaban cada una a su manera: una con
+ * texto de 3xl, otra de 2xl, la tercera sin descripción. Son hermanas de las
+ * etapas y conviene que se note.
+ */
+export function TituloPantalla({
+  titulo,
+  descripcion,
+  children,
+}: {
+  titulo: string;
+  descripcion?: string;
+  /** Lo que va al otro extremo del título: una insignia, un botón. */
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex shrink-0 items-baseline justify-between gap-3">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{titulo}</h1>
+        {descripcion && (
+          <p className="max-w-2xl text-sm text-[var(--texto-suave)]">{descripcion}</p>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 /** Lo que se muestra cuando una etapa todavía no se puede empezar. */
 export function Bloqueada({ children }: { children: React.ReactNode }) {
   return <p className="caja-aviso text-sm">{children}</p>;

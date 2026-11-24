@@ -7,15 +7,20 @@ import {
   obtenerProyecto,
 } from "@/lib/proyectos/consultas";
 import { describirCambio } from "@/lib/proyectos/historial";
+import { TituloPantalla } from "../cajas";
 import { EliminarProyecto } from "../eliminar";
 import { Invitar } from "../invitar";
 import { MiNombre } from "../mi-nombre";
 
 /**
- * Ajustes del proyecto: quién participa, qué se hizo y cómo borrarlo.
+ * Ajustes del proyecto, en dos columnas.
  *
- * Son cosas de administrar el proyecto, no de definir el producto, así que
- * viven aparte de las etapas en vez de colgar al final de la pantalla.
+ * A la izquierda lo mío y lo irreversible: cómo me llamo y cómo se borra el
+ * proyecto. A la derecha lo del proyecto: quién participa y qué ha pasado.
+ *
+ * El historial crece sin tope y antes empujaba el resto de los ajustes fuera
+ * de la pantalla. Ahora scrollea dentro de su columna, igual que el chat de
+ * las etapas: lo largo se mueve dentro de su ventana, no arrastra la página.
  */
 export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]/ajustes">) {
   const { id } = await params;
@@ -30,75 +35,111 @@ export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]
     obtenerMiNombre(),
   ]);
 
+  const esPropietario = rol === "propietario";
+
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Ajustes</h1>
+      <TituloPantalla
+        titulo="Ajustes"
+        descripcion="Quién participa, qué se ha hecho y cómo se borra el proyecto."
+      />
 
-      <section className="vidrio p-6">
-        <MiNombre nombre={miNombre} />
-      </section>
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[23rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          <section className="vidrio flex flex-col gap-2 p-4">
+            <h2 className="text-sm font-medium">Cómo me llamo</h2>
+            <p className="text-xs text-[var(--texto-tenue)]">
+              Es el nombre con el que te ve el resto del equipo.
+            </p>
+            <MiNombre nombre={miNombre} />
+          </section>
 
-      <section className="vidrio flex flex-col gap-4 p-6">
-        <div className="flex flex-col gap-1">
-          <h2 className="font-medium">Participantes</h2>
-          <p className="text-sm text-[var(--texto-tenue)]">
-            Un editor puede avanzar las etapas; un lector solo mira.
-          </p>
+          {esPropietario && (
+            <section className="caja-alerta flex flex-col gap-2">
+              <h2 className="text-sm font-medium">Eliminar el proyecto</h2>
+              <p className="text-sm opacity-80">
+                Se borrarán la definición, los participantes y el historial. No se
+                puede deshacer.
+              </p>
+              <EliminarProyecto proyectoId={id} nombre={proyecto.nombre} />
+            </section>
+          )}
         </div>
 
-        <ul className="flex flex-col gap-1.5">
-          {miembros.map((miembro) => {
-            const correo = miembro.perfiles?.email ?? miembro.usuario_id;
-            return (
-              <li
-                key={miembro.usuario_id}
-                className="vidrio-interior flex items-center gap-3 px-3 py-2"
-              >
-                <span
-                  aria-hidden
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--artico)_30%,transparent)] text-xs uppercase"
-                >
-                  {correo.slice(0, 1)}
-                </span>
-                <span className="truncate text-sm">{correo}</span>
-                <span className="insignia ml-auto shrink-0">{miembro.rol}</span>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="vidrio flex flex-col gap-4 p-4 lg:min-h-0">
+          {/* La barra del proyecto enlaza aquí: scroll-mt deja el título por
+              debajo de la barra en vez de escondido detrás de ella. */}
+          <section id="participantes" className="flex shrink-0 scroll-mt-6 flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-sm font-medium">Participantes</h2>
+              <span className="text-xs text-[var(--texto-tenue)]">
+                {miembros.length}{" "}
+                {miembros.length === 1 ? "persona" : "personas"}
+              </span>
+            </div>
+            <p className="text-xs text-[var(--texto-tenue)]">
+              Un editor puede avanzar las etapas; un lector solo mira.
+            </p>
 
-        {rol === "propietario" && <Invitar proyectoId={id} />}
-      </section>
+            <ul className="flex flex-col gap-1.5">
+              {miembros.map((miembro) => {
+                const nombre = miembro.perfiles?.nombre?.trim();
+                const correo = miembro.perfiles?.email ?? miembro.usuario_id;
+                return (
+                  <li
+                    key={miembro.usuario_id}
+                    className="vidrio-interior flex items-center gap-3 px-3 py-2"
+                  >
+                    <span aria-hidden className="equipo-ficha shrink-0">
+                      {(nombre ?? correo).slice(0, 1)}
+                    </span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm">{nombre ?? correo}</span>
+                      {nombre && (
+                        <span className="truncate text-xs text-[var(--texto-tenue)]">
+                          {correo}
+                        </span>
+                      )}
+                    </span>
+                    <span className="insignia ml-auto shrink-0">{miembro.rol}</span>
+                  </li>
+                );
+              })}
+            </ul>
 
-      <section className="vidrio flex flex-col gap-3 p-6">
-        <h2 className="font-medium">Historial</h2>
-        {historial.length === 0 ? (
-          <p className="text-sm text-[var(--texto-tenue)]">Todavía no hay movimientos.</p>
-        ) : (
-          <ul className="flex flex-col gap-1 text-sm text-[var(--texto-suave)]">
-            {historial.map((entrada) => (
-              <li key={entrada.id}>
-                <span className="text-[var(--texto)]">
-                  {entrada.perfiles?.email ?? "alguien"}
-                </span>{" "}
-                {describirCambio(entrada.accion, entrada.detalle)} ·{" "}
-                {new Date(entrada.creado_en).toLocaleString("es-CL")}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+            {esPropietario && <Invitar proyectoId={id} />}
+          </section>
 
-      {rol === "propietario" && (
-        <section className="flex flex-col gap-2 border-t border-[var(--vidrio-borde)] pt-6">
-          <h2 className="font-medium">Eliminar proyecto</h2>
-          <p className="text-sm text-[var(--texto-suave)]">
-            Se borrarán la definición, los participantes y el historial. No se puede
-            deshacer.
-          </p>
-          <EliminarProyecto proyectoId={id} nombre={proyecto.nombre} />
-        </section>
-      )}
+          <section className="flex min-h-0 flex-1 flex-col gap-2">
+            <div className="flex shrink-0 items-baseline justify-between gap-3">
+              <h2 className="text-sm font-medium">Historial</h2>
+              <span className="text-xs text-[var(--texto-tenue)]">
+                {historial.length} {historial.length === 1 ? "movimiento" : "movimientos"}
+              </span>
+            </div>
+
+            {historial.length === 0 ? (
+              <p className="text-sm text-[var(--texto-tenue)]">
+                Todavía no hay movimientos.
+              </p>
+            ) : (
+              <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1 text-sm text-[var(--texto-suave)]">
+                {historial.map((entrada) => (
+                  <li key={entrada.id}>
+                    <span className="text-[var(--texto)]">
+                      {entrada.perfiles?.nombre ??
+                        entrada.perfiles?.email?.split("@")[0] ??
+                        "alguien"}
+                    </span>{" "}
+                    {describirCambio(entrada.accion, entrada.detalle)} ·{" "}
+                    {new Date(entrada.creado_en).toLocaleString("es-CL")}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
     </>
   );
 }
