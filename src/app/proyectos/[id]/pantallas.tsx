@@ -1,5 +1,11 @@
+import type { Etapa3 } from "@/lib/proyectos/etapa3";
 import type { Elemento, Etapa4, Pantalla } from "@/lib/proyectos/etapa4";
 import type { Modo } from "@/lib/proyectos/modo";
+import {
+  clasificarPantallas,
+  EXPLICACION,
+  type Origen,
+} from "@/lib/proyectos/origen-pantallas";
 
 /**
  * Las pantallas, dibujadas como pantallas.
@@ -91,7 +97,32 @@ function ElementoDibujado({ elemento }: { elemento: Elemento }) {
   }
 }
 
-function Maqueta({ pantalla, modo }: { pantalla: Pantalla; modo: Modo }) {
+/** De dónde salió esta pantalla, en dos letras y con su explicación al pasar. */
+function Procedencia({ origen }: { origen: Origen }) {
+  return (
+    <span
+      title={EXPLICACION[origen]}
+      className="insignia shrink-0"
+      style={
+        origen === "propuesta"
+          ? { borderColor: "color-mix(in oklab, var(--artico) 45%, transparent)" }
+          : undefined
+      }
+    >
+      {origen === "derivada" ? "de la API" : "de la IA"}
+    </span>
+  );
+}
+
+function Maqueta({
+  pantalla,
+  modo,
+  origen,
+}: {
+  pantalla: Pantalla;
+  modo: Modo;
+  origen: Origen;
+}) {
   return (
     <article className="vidrio-interior flex flex-col overflow-hidden">
       <header className="flex items-center gap-1.5 border-b border-[var(--vidrio-borde)] bg-[color-mix(in_oklab,var(--medianoche)_45%,transparent)] px-3 py-2">
@@ -99,9 +130,10 @@ function Maqueta({ pantalla, modo }: { pantalla: Pantalla; modo: Modo }) {
         <span className="h-2 w-2 rounded-full bg-[var(--artico)]" aria-hidden="true" />
         <span className="h-2 w-2 rounded-full bg-[var(--artico)]" aria-hidden="true" />
         <h4 className="ml-2 text-sm font-medium">{pantalla.nombre}</h4>
-        {pantalla.esInicio && (
-          <span className="insignia ml-auto shrink-0">entrada</span>
-        )}
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          {pantalla.esInicio && <span className="insignia">entrada</span>}
+          <Procedencia origen={origen} />
+        </span>
       </header>
 
       <div className="flex flex-1 flex-col gap-3 p-3">
@@ -227,8 +259,22 @@ function porRol(pantallas: Pantalla[]): Map<string, Pantalla[]> {
   return grupos;
 }
 
-export function Pantallas({ etapa4, modo }: { etapa4: Etapa4; modo: Modo }) {
+export function Pantallas({
+  etapa4,
+  etapa3,
+  modo,
+}: {
+  etapa4: Etapa4;
+  etapa3: Etapa3;
+  modo: Modo;
+}) {
   if (etapa4.pantallas.length === 0) return null;
+
+  // Por nombre y no por posición: una pantalla puede salir en dos grupos
+  // porque la ven dos roles, y su procedencia es la misma en los dos.
+  const origenes = new Map(
+    clasificarPantallas(etapa4, etapa3).map((una) => [una.pantalla.nombre, una.origen]),
+  );
 
   const grupos = porRol(etapa4.pantallas);
   const repetidas =
@@ -248,7 +294,12 @@ export function Pantallas({ etapa4, modo }: { etapa4: Etapa4; modo: Modo }) {
 
           <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
             {pantallas.map((pantalla) => (
-              <Maqueta key={`${rol}-${pantalla.nombre}`} pantalla={pantalla} modo={modo} />
+              <Maqueta
+                key={`${rol}-${pantalla.nombre}`}
+                pantalla={pantalla}
+                modo={modo}
+                origen={origenes.get(pantalla.nombre) ?? "propuesta"}
+              />
             ))}
           </div>
         </section>

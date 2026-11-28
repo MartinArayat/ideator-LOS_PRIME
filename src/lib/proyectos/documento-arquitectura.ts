@@ -3,7 +3,13 @@ import { leerEtapa2 } from "./etapa2";
 import { leerEtapa3 } from "./etapa3";
 import { rolConocido } from "./roles";
 import { CATALOGO } from "./catalogo-arquitectura";
-import { avisosDeLaArquitectura, DIMENSIONES, leerEtapa5, recetaElegida } from "./etapa5";
+import {
+  avisosDeLaArquitectura,
+  DIMENSIONES,
+  leerEtapa5,
+  puntajeDeArquitectura,
+  recetaElegida,
+} from "./etapa5";
 
 /**
  * Documento 2: especificación de arquitectura.
@@ -64,10 +70,42 @@ function seccionPorQue(estado: EstadoProyecto): string {
 
     partes.push(justificacion?.trim() || "_Sin justificación registrada._");
 
+    // El ajuste con sus señales. Va solo cuando la receta elegida es la que se
+    // puntuó: si el equipo cambió, ese número habla de otra cosa y ponerlo
+    // debajo de una receta distinta lo convierte en un dato falso.
+    const ajuste = etapa5.ajustes[dimension.clave];
+    const senales = etapa5.senales[dimension.clave] ?? [];
+
+    if (ajuste !== null && recomendada === receta.id) {
+      partes.push(
+        "",
+        `**Ajuste con este producto:** ${ajuste}/100.`,
+        ...(senales.length > 0
+          ? ["", "Señales que lo sustentan:", "", ...senales.map((senal) => `- ${senal}`)]
+          : []),
+      );
+    }
+
     return partes.join("\n");
   }).filter((bloque): bloque is string => bloque !== null);
 
-  return bloques.length > 0 ? bloques.join("\n\n") : "_Todavía no se eligió ninguna receta._";
+  if (bloques.length === 0) return "_Todavía no se eligió ninguna receta._";
+
+  const puntaje = puntajeDeArquitectura(etapa5);
+  const encabezado =
+    puntaje.total === null
+      ? []
+      : [
+          `**Ajuste de la recomendación: ${puntaje.total}/100**, promediando ` +
+            `${puntaje.medidas} de ${DIMENSIONES.length} dimensiones. Mide qué tan ` +
+            "bien el catálogo cubre a este producto, no si la tecnología es buena: " +
+            "un ajuste bajo dice que ninguna receta disponible calza del todo. No " +
+            "incluye las dimensiones donde el equipo eligió algo distinto de lo " +
+            "recomendado, porque ahí el número puntuaba otra receta.",
+          "",
+        ];
+
+  return [...encabezado, ...bloques].join("\n\n");
 }
 
 function seccionDimension(estado: EstadoProyecto, clave: string, titulo: string): string {

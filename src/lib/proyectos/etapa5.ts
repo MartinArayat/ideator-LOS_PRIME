@@ -59,7 +59,42 @@ export const esquemaSeleccion = z.object({
   operacion: z.string().nullable().default(null),
 });
 
+/**
+ * Qué tan bien calza una receta con ESTE producto, de 0 a 100.
+ *
+ * Una por dimensión, con las señales concretas que la sustentan. El número
+ * solo no se puede defender: «87» no dice nada si al lado no está la regla
+ * de unicidad, el rol o la restricción que lo justifica.
+ *
+ * Es el ajuste de la **recomendación**, no de lo que el equipo terminó
+ * eligiendo: el modelo puntúa lo que propone, y si el equipo elige otra cosa
+ * esa dimensión queda sin medir en vez de inventarle una nota.
+ *
+ * Un valor fuera de rango se descarta solo, sin arrastrar al resto. Sin el
+ * «catch», un 140 guardado por error haría fallar la lectura de la etapa
+ * entera y el proyecto perdería también las recetas elegidas.
+ */
+const ajuste = z.number().min(0).max(100).nullable().default(null).catch(null);
+
+export const esquemaAjustes = z.object({
+  datos: ajuste,
+  backend: ajuste,
+  frontend: ajuste,
+  operacion: ajuste,
+});
+
+export const esquemaSenales = z.object({
+  datos: z.array(z.string()).default([]),
+  backend: z.array(z.string()).default([]),
+  frontend: z.array(z.string()).default([]),
+  operacion: z.array(z.string()).default([]),
+});
+
 export const esquemaEtapa5 = z.object({
+  /** Qué tan bien calza cada recomendación, de 0 a 100. */
+  ajustes: esquemaAjustes.prefault({}),
+  /** Qué del producto sustenta cada ajuste. Sin esto el número no se discute. */
+  senales: esquemaSenales.prefault({}),
   /** Lo que la aplicación sugiere, derivado de las etapas anteriores. */
   recomendadas: esquemaSeleccion.prefault({}),
   /** Por qué recomienda cada una, en palabras del producto y no genéricas. */
@@ -72,6 +107,8 @@ export const esquemaEtapa5 = z.object({
 export type Tecnologia = z.infer<typeof esquemaTecnologia>;
 export type Receta = z.infer<typeof esquemaReceta>;
 export type Seleccion = z.infer<typeof esquemaSeleccion>;
+export type Ajustes = z.infer<typeof esquemaAjustes>;
+export type Senales = z.infer<typeof esquemaSenales>;
 export type Etapa5 = z.infer<typeof esquemaEtapa5>;
 
 export function etapa5Vacia(): Etapa5 {
@@ -168,4 +205,55 @@ export function avisosDeLaArquitectura(etapa5: Etapa5, catalogo: Receta[]): stri
       `final va a explicar la elegida.`
     );
   });
+}
+
+/**
+ * El ajuste de la recomendación completa.
+ *
+ * Es el promedio de las cuatro dimensiones, y mide una cosa concreta: qué tan
+ * bien el catálogo cubre a ESTE producto. Un total bajo no dice que la
+ * arquitectura esté mal, dice que ninguna de las recetas disponibles calza
+ * del todo, que es información útil y distinta.
+ *
+ * No se mezcla con la compatibilidad entre recetas. Que dos recetas no se
+ * sostengan juntas es un hecho comprobable y bloquea; el ajuste es un juicio
+ * y no bloquea nada. Meterlos en el mismo número borraría esa diferencia, que
+ * es la que organiza toda la aplicación.
+ */
+export type Puntaje = {
+  /** Promedio de las dimensiones medidas, o null si no hay ninguna. */
+  total: number | null;
+  /** Cuántas de las cuatro dimensiones tienen ajuste. */
+  medidas: number;
+  /** Dimensiones donde el equipo eligió algo distinto de lo recomendado. */
+  sinMedir: ClaveDimension[];
+};
+
+export function puntajeDeArquitectura(etapa5: Etapa5): Puntaje {
+  const sinMedir: ClaveDimension[] = [];
+  const valores: number[] = [];
+
+  for (const dimension of DIMENSIONES) {
+    const ajuste = etapa5.ajustes[dimension.clave];
+    const recomendada = etapa5.recomendadas[dimension.clave];
+    const elegida = etapa5.seleccion[dimension.clave];
+
+    // El modelo puntuó lo que recomendó. Si el equipo eligió otra receta, ese
+    // número ya no habla de lo que hay sobre la mesa.
+    if (ajuste === null || !recomendada || elegida !== recomendada) {
+      sinMedir.push(dimension.clave);
+      continue;
+    }
+
+    valores.push(ajuste);
+  }
+
+  return {
+    total:
+      valores.length === 0
+        ? null
+        : Math.round(valores.reduce((suma, uno) => suma + uno, 0) / valores.length),
+    medidas: valores.length,
+    sinMedir,
+  };
 }

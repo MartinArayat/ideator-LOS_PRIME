@@ -5,8 +5,10 @@ import { leerEtapa4 } from "@/lib/proyectos/etapa4";
 import {
   arquitecturaAprobable,
   avisosDeLaArquitectura,
+  DIMENSIONES,
   leerEtapa5,
   problemasDeLaArquitectura,
+  puntajeDeArquitectura,
 } from "@/lib/proyectos/etapa5";
 import { AprobarArquitectura, Arquitectura, Recomendar } from "../arquitectura";
 import { Bloqueada, ParaRevisar, Problemas, TituloEtapa } from "../cajas";
@@ -33,6 +35,7 @@ export function Etapa5({
   const etapa5 = leerEtapa5(estado.etapa5);
   const hayArquitectura = Object.values(etapa5.seleccion).some(Boolean);
 
+  const puntaje = puntajeDeArquitectura(etapa5);
   const problemas = hayArquitectura ? problemasDeLaArquitectura(etapa5, CATALOGO) : [];
   const avisos = hayArquitectura ? avisosDeLaArquitectura(etapa5, CATALOGO) : [];
 
@@ -51,6 +54,42 @@ export function Etapa5({
               La arquitectura se recomienda a partir de todo lo definido, así que
               primero hay que aprobar las pantallas.
             </Bloqueada>
+          )}
+
+          {hayArquitectura && puntaje.total !== null && (
+            <section className="vidrio flex flex-col gap-2 p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-sm font-medium">Ajuste de la recomendación</h3>
+                <span className="text-lg tabular-nums">{puntaje.total}/100</span>
+              </div>
+
+              <p className="text-xs text-[var(--texto-tenue)]">
+                Promedio de {puntaje.medidas} de {DIMENSIONES.length} dimensiones.
+                Mide qué tan bien el catálogo cubre a este producto, no si la
+                tecnología es buena: un ajuste bajo dice que ninguna receta
+                disponible calza del todo y que conviene revisar a mano.
+              </p>
+
+              {puntaje.sinMedir.length > 0 && (
+                <p className="text-xs text-[var(--texto-suave)]">
+                  Sin medir:{" "}
+                  {puntaje.sinMedir
+                    .map(
+                      (clave) =>
+                        DIMENSIONES.find((una) => una.clave === clave)?.titulo ?? clave,
+                    )
+                    .join(", ")}
+                  . El equipo eligió algo distinto de lo recomendado, así que ahí
+                  el número no habla de lo que hay sobre la mesa.
+                </p>
+              )}
+
+              <p className="text-xs text-[var(--texto-tenue)]">
+                No se mezcla con la compatibilidad entre recetas: que dos no se
+                sostengan juntas es un hecho y bloquea; esto es un juicio y no
+                bloquea nada.
+              </p>
+            </section>
           )}
 
           <Problemas titulo="Problemas de la arquitectura" items={problemas} />

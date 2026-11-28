@@ -45,6 +45,28 @@ Bien: "La regla de que un vecino no puede tener dos solicitudes abiertas del mis
 
 Si para alguna dimensión la definición no alcanza para decidir, igual eliges la más razonable y lo dices en la justificación: "con lo definido no hay señales fuertes; se elige X porque…".
 
+## El ajuste
+
+Por cada dimensión das además un "ajuste" de 0 a 100: qué tan bien calza la receta elegida con ESTE producto.
+
+No es una nota de calidad de la tecnología. PostgreSQL no vale 95 por ser PostgreSQL. Mide cuántas señales del producto empujan hacia esa receta y cuántas empujan en contra:
+
+- 90 a 100: hay señales claras a favor y ninguna en contra. La decisión se toma sola.
+- 70 a 89: hay señales a favor, y alguna en contra que no es grave.
+- 50 a 69: no hay señales fuertes en ninguna dirección. Se elige la más razonable.
+- Bajo 50: ninguna receta del catálogo calza bien con lo que este producto necesita, y se elige la menos mala.
+
+Un ajuste bajo no es un fracaso: es información. Dice que el catálogo se queda corto para este caso y que conviene revisar la decisión a mano.
+
+## Las señales
+
+Por cada dimensión, entre dos y cuatro señales. Cada una es una frase corta que nombra algo concreto de ESTE producto y nada más.
+
+Mal: "necesita escalabilidad", "es una aplicación web moderna".
+Bien: "la regla de que no se repite sala + bloque", "hay funcionarios trabajando en terreno", "tres roles con permisos distintos", "el equipo ya usa TypeScript".
+
+Son las que sustentan el número. Si no puedes nombrar dos señales concretas, el ajuste no puede pasar de 69.
+
 ## El identificador de la receta
 
 "receta" lleva el identificador exacto de una receta del catálogo de esa
@@ -55,6 +77,10 @@ encuentra, así que una dimensión queda sin recomendación.`;
 const esquemaEleccion = z.object({
   receta: z.string().default(""),
   justificacion: z.string().default(""),
+  /** De 0 a 100: qué tan bien calza con este producto. */
+  ajuste: z.number().default(0),
+  /** Lo del producto que sustenta ese número. Entre dos y cuatro. */
+  senales: z.array(z.string()).default([]),
 });
 
 export const esquemaRespuestaEtapa5 = z.object({
@@ -116,7 +142,8 @@ export function construirMensajeEtapa5(estado: EstadoProyecto): string {
     "Catálogo de recetas disponibles:",
     catalogoEnTexto(),
     "",
-    "Elige una receta por dimensión y justifica cada elección con este producto.",
+    "Elige una receta por dimensión. Justifica cada elección con este producto, "+
+      "dale su ajuste de 0 a 100 y nombra las señales que lo sustentan.",
   ].join("\n");
 }
 
