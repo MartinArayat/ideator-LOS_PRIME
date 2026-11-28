@@ -60,8 +60,12 @@ test("el inicio de sesión ofrece correo y contraseña, y también SSO", async (
   await expect(page.getByLabel(/correo/i)).toBeVisible();
   await expect(page.getByLabel(/contraseña/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /iniciar sesión/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /crear cuenta/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /github/i })).toBeVisible();
+
+  // Crear cuenta es la otra pestaña del mismo formulario, y al elegirla
+  // cambia lo que hace el botón.
+  await page.getByRole("tab", { name: /crear una cuenta/i }).click();
+  await expect(page.getByRole("button", { name: /^crear cuenta$/i })).toBeVisible();
 });
 
 test("entrar con credenciales equivocadas no deja pasar y lo dice", async ({ page }) => {

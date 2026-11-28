@@ -57,11 +57,9 @@ export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]
 
       <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[23rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-          <section className="vidrio flex flex-col gap-2 p-4">
-            <h2 className="text-sm font-medium">Cómo me llamo</h2>
-            <p className="text-xs text-[var(--texto-tenue)]">
-              Es el nombre con el que te ve el resto del equipo.
-            </p>
+          {/* Sin encabezado propio: el formulario ya se titula «Tu nombre» y
+              lo explica. Dos títulos a diez píxeles diciendo lo mismo. */}
+          <section className="vidrio flex flex-col p-4">
             <MiNombre nombre={miNombre} />
           </section>
 
