@@ -94,6 +94,83 @@ function Elegir({
 }
 
 /**
+ * Qué tan bien calza una recomendación con este producto.
+ *
+ * Va con las señales al lado, siempre. Un número suelto no se puede discutir:
+ * «87» no dice nada hasta que se lee que lo sustentan la regla de unicidad,
+ * los tres roles y lo que el equipo ya sabe hacer.
+ */
+function Ajuste({
+  valor,
+  senales,
+  vigente,
+}: {
+  valor: number | null;
+  senales: string[];
+  /** Si el equipo sigue con la receta recomendada. Si no, el número ya no habla de lo que hay. */
+  vigente: boolean;
+}) {
+  if (valor === null) return null;
+
+  const tono =
+    valor >= 90
+      ? "var(--logro)"
+      : valor >= 70
+        ? "var(--artico)"
+        : valor >= 50
+          ? "var(--alerta)"
+          : "var(--peligro)";
+
+  return (
+    <div className="vidrio-interior flex flex-col gap-2 p-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-xs font-medium text-[var(--texto-tenue)]">
+          Ajuste de la recomendación
+        </span>
+        <span
+          className="text-sm tabular-nums"
+          style={{ color: vigente ? tono : "var(--texto-tenue)" }}
+        >
+          {valor}/100
+        </span>
+      </div>
+
+      <div
+        role="progressbar"
+        aria-label="Ajuste de la recomendación con este producto"
+        aria-valuenow={valor}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--medianoche)_60%,transparent)]"
+      >
+        <div
+          className="h-full rounded-full transition-all"
+          style={{
+            width: `${valor}%`,
+            background: vigente ? tono : "var(--texto-tenue)",
+          }}
+        />
+      </div>
+
+      {senales.length > 0 && (
+        <ul className="flex flex-col gap-0.5 text-xs text-[var(--texto-suave)]">
+          {senales.map((senal) => (
+            <li key={senal}>· {senal}</li>
+          ))}
+        </ul>
+      )}
+
+      {!vigente && (
+        <p className="text-xs text-[var(--texto-tenue)]">
+          El equipo eligió otra receta, así que este número ya no habla de lo
+          que está sobre la mesa.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
  * La arquitectura se compone: una receta por dimensión.
  *
  * La recomendada se marca, pero la elegida es la que manda. Lo que decide no
@@ -116,6 +193,8 @@ export function Arquitectura({
         const recomendadaId = etapa5.recomendadas[dimension.clave];
         const justificacion = etapa5.justificaciones[dimension.clave];
         const elegida = CATALOGO.find((receta) => receta.id === elegidaId);
+        const ajuste = etapa5.ajustes[dimension.clave];
+        const senales = etapa5.senales[dimension.clave] ?? [];
 
         return (
           <section key={dimension.clave} className="flex flex-col gap-2">
@@ -124,6 +203,12 @@ export function Arquitectura({
             {elegida && justificacion && (
               <p className="text-sm text-[var(--texto-suave)]">{justificacion}</p>
             )}
+
+            <Ajuste
+              valor={ajuste}
+              senales={senales}
+              vigente={Boolean(recomendadaId) && elegidaId === recomendadaId}
+            />
 
             <ul className="grid gap-2 sm:grid-cols-2">
               {recetasDe(dimension.clave).map((receta) => {

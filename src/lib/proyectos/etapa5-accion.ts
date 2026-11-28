@@ -19,6 +19,21 @@ import { ACCIONES } from "./tipos";
 
 export type EstadoEtapa5 = { error: string | null; mensaje?: string };
 
+/** Más señales que esto no se leen, se saltan. */
+const MAXIMO_SENALES = 4;
+
+/**
+ * El ajuste que devuelve el modelo se acota, no se cree.
+ *
+ * Nada impide que conteste 120, -5 o un decimal largo. Un número fuera de
+ * rango pintado como barra de progreso se sale del recuadro, y uno con
+ * catorce decimales no se puede leer.
+ */
+function acotar(valor: number): number {
+  if (!Number.isFinite(valor)) return 0;
+  return Math.max(0, Math.min(100, Math.round(valor)));
+}
+
 
 
 async function guardar(
@@ -75,17 +90,29 @@ export async function recomendarArquitecturaAccion(
 
   const recomendadas: Record<string, string | null> = {};
   const justificaciones: Record<string, string> = {};
+  const ajustes: Record<string, number | null> = {};
+  const senales: Record<string, string[]> = {};
 
   for (const dimension of DIMENSIONES) {
     const eleccion = respuesta[dimension.clave];
     const id = recetaValida(dimension.clave, eleccion.receta);
     recomendadas[dimension.clave] = id;
-    if (id) justificaciones[dimension.clave] = eleccion.justificacion;
+
+    if (!id) continue;
+
+    justificaciones[dimension.clave] = eleccion.justificacion;
+    ajustes[dimension.clave] = acotar(eleccion.ajuste);
+    senales[dimension.clave] = eleccion.senales
+      .map((senal) => senal.trim())
+      .filter((senal) => senal.length > 0)
+      .slice(0, MAXIMO_SENALES);
   }
 
   const etapa5 = leerEtapa5({
     recomendadas,
     justificaciones,
+    ajustes,
+    senales,
     // Partir de lo recomendado: el equipo cambia lo que no le convenza.
     seleccion: recomendadas,
     aprobado: false,
