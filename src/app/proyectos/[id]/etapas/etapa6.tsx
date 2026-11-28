@@ -10,6 +10,7 @@ import {
   problemasDeLasPruebas,
 } from "@/lib/proyectos/etapa6";
 import { Bloqueada, ParaRevisar, Problemas, TituloEtapa } from "../cajas";
+import { Cobertura } from "../cobertura";
 import { Desplegable } from "../desplegable";
 import { ComoSeCorren, DatosDePrueba, OpcionesDeMarco, PlanDePruebas } from "../pruebas";
 
@@ -70,6 +71,10 @@ export function Etapa6({
           )}
 
           {hayPlan && <ComoSeCorren etapa6={etapa6} />}
+
+          {/* Antes de los problemas: lo primero que se pregunta de un plan
+              de pruebas es cuánto cubre, no qué le falta por nombre. */}
+          {hayPlan && <Cobertura etapa6={etapa6} etapa2={etapa2} etapa3={etapa3} />}
 
           <Problemas titulo="Problemas del plan de pruebas" items={problemas} />
           <ParaRevisar

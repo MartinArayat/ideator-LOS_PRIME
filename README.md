@@ -226,6 +226,50 @@ npm run test:watch  # se re-ejecutan al guardar
 
 El CI las corre en cada Pull Request, así que una prueba rota bloquea el merge.
 
+## Decisiones de diseño
+
+Lo que sigue son decisiones que se tomaron a propósito y que a primera vista parecen omisiones. Están aquí porque la pregunta se repite.
+
+### El token no lleva los proyectos de la persona
+
+El JWT solo dice **quién** eres (`auth.uid()`). La pertenencia a un proyecto se consulta en cada query, con la función `es_miembro()` sobre `proyecto_miembros`.
+
+Se podría haber metido la lista de proyectos en el token y ahorrarse esa consulta. No se hizo porque un token es una foto del momento en que se emitió, y la pertenencia cambia:
+
+- Si quitas a alguien de un proyecto, su token seguiría diciendo que participa hasta que expire. Revocar el acceso dejaría de ser inmediato.
+- Un cambio de rol —de editor a lector— no tendría efecto hasta que la persona vuelva a iniciar sesión.
+- El token crecería con cada proyecto nuevo, y viaja en cada petición.
+
+El costo de no hacerlo es una subconsulta sobre un índice (`proyecto_miembros_usuario_idx`). El beneficio es que quitar el acceso a alguien surte efecto en la siguiente petición. Para una herramienta donde los proyectos se comparten y los roles se ajustan, ese cambio vale más que la consulta que se ahorra.
+
+Lo que sí se saca del token son los **datos personales**: el hook `token_sin_datos_personales` vacía el correo, el teléfono y los metadatos del proveedor antes de emitirlo.
+
+### La autorización vive en la base de datos
+
+Las reglas de quién puede ver y hacer qué están en políticas de Row Level Security y en funciones `SECURITY DEFINER`, no en el código de la aplicación. «El propietario no puede salir del proyecto» o «solo se acepta una invitación pendiente» se validan en PostgreSQL.
+
+La consecuencia práctica: aunque hubiera un error en una pantalla, o alguien llamara directo a la API con su token, la base no devuelve ni acepta lo que no corresponde.
+
+### Una invitación no es una membresía
+
+Invitar crea una fila en estado `pendiente`, que no da acceso a nada: ni al contenido del proyecto, ni a la lista de miembros, ni al historial. Solo al aceptar pasa a `activo`.
+
+La bandeja de invitaciones se lee con la función `mis_invitaciones()` y no con una política de lectura sobre `proyectos`. Para contestar hace falta el nombre del proyecto y quién invita; dejar leer la fila entregaría además el JSON con las seis etapas completas a alguien que todavía no aceptó.
+
+### Los perfiles no se pueden listar
+
+Leer `perfiles` está limitado al perfil propio y al de quienes comparten un proyecto contigo. Buscar a alguien por correo para invitarlo pasa por `buscar_perfil_por_correo()`, que responde de a uno, con coincidencia exacta, y solo al propietario del proyecto.
+
+«Buscar uno» y «listar todos» no son el mismo permiso, aunque la primera versión los resolviera con la misma política.
+
+### La cobertura del plan de pruebas es la de su medida más débil
+
+La etapa 6 informa tres coberturas: endpoints con al menos un caso, entidades con datos de prueba y reglas de negocio mencionadas. La cifra global es el **mínimo** de las comprobables, no el promedio.
+
+Un plan que prueba todos los endpoints y no trae un solo dato con el que levantar la aplicación no está «a medio camino»: no se puede correr. Promediar escondería justo eso.
+
+La tercera medida se declara aproximada —un caso no dice qué regla cubre, así que se busca la entidad y sus atributos en su texto— y por eso no entra en la cifra global. Un número que puede estar mal no debería decidir si un plan está listo.
+
 ## Flujo de trabajo
 
 ### Ramas

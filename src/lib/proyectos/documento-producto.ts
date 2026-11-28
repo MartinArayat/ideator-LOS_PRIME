@@ -3,6 +3,7 @@ import { leerEtapa2, type Etapa2 } from "./etapa2";
 import { leerEtapa3, SIGNIFICADO_CODIGO, type Etapa3 } from "./etapa3";
 import { leerEtapa4, type Etapa4 } from "./etapa4";
 import { leerEtapa6, TIPOS_DE_PRUEBA, type Etapa6 } from "./etapa6";
+import { coberturaDePruebas, META } from "./cobertura-pruebas";
 import { decisiones, marcar } from "./certeza";
 import { rolConocido } from "./roles";
 
@@ -234,7 +235,49 @@ function seccionDecisiones(estado: EstadoProyecto): string {
  * quien recibe el documento primero quiere saber cómo correrlas, y recién
  * después qué cubren.
  */
-function seccionPruebas(etapa6: Etapa6): string {
+function tablaDeCobertura(etapa6: Etapa6, etapa2: Etapa2, etapa3: Etapa3): string {
+  const cobertura = coberturaDePruebas(etapa6, etapa2, etapa3);
+
+  const filas = cobertura.medidas
+    .map((medida) => {
+      const faltan =
+        medida.faltantes.length === 0
+          ? "—"
+          : medida.faltantes.slice(0, 6).join(", ") +
+            (medida.faltantes.length > 6 ? `, y ${medida.faltantes.length - 6} más` : "");
+      const nota = medida.exacta ? "" : " _(aproximado)_";
+      return `| ${medida.titulo}${nota} | ${medida.cubiertos} / ${medida.total} | ${medida.porcentaje}% | ${faltan} |`;
+    })
+    .join("\n");
+
+  const reparto = cobertura.reparto
+    .map((uno) => `${uno.cuantos} ${uno.titulo.toLowerCase()}`)
+    .join(" · ");
+
+  return [
+    "### Cobertura",
+    "",
+    `**${cobertura.global}%**, contra una meta de ${META}%. La cobertura del plan ` +
+      "es la de su medida más débil y no el promedio: un plan que prueba todos " +
+      "los endpoints y no trae datos con los que correr no se puede levantar. " +
+      "La medida aproximada no entra en este número.",
+    "",
+    "| Medida | Cubierto | % | Qué falta |",
+    "| --- | --- | --- | --- |",
+    filas,
+    "",
+    `**Reparto:** ${reparto}.`,
+  ].join("\n");
+}
+
+/**
+ * Plan de pruebas, con su cobertura.
+ *
+ * La cobertura va en el documento y no solo en la pantalla: quien recibe el
+ * plan pregunta cuánto cubre antes que cualquier otra cosa, y el documento
+ * viaja solo.
+ */
+function seccionPruebas(etapa6: Etapa6, etapa2: Etapa2, etapa3: Etapa3): string {
   if (etapa6.casos.length === 0) {
     return "_La etapa de pruebas no se completó._";
   }
@@ -285,7 +328,9 @@ function seccionPruebas(etapa6: Etapa6): string {
         ].join("\n")
       : null;
 
-  return [como, ...porTipo, alternativas].filter(Boolean).join("\n\n");
+  return [como, tablaDeCobertura(etapa6, etapa2, etapa3), ...porTipo, alternativas]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 /**
@@ -448,7 +493,7 @@ ${seccionCriterios(estado)}
 
 ## 14. Plan de pruebas ${marcar("propuesto")}
 
-${seccionPruebas(etapa6)}
+${seccionPruebas(etapa6, etapa2, etapa3)}
 
 ## 15. Datos de prueba ${marcar("propuesto")}
 
