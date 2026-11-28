@@ -270,6 +270,34 @@ Un plan que prueba todos los endpoints y no trae un solo dato con el que levanta
 
 La tercera medida se declara aproximada —un caso no dice qué regla cubre, así que se busca la entidad y sus atributos en su texto— y por eso no entra en la cifra global. Un número que puede estar mal no debería decidir si un plan está listo.
 
+### Las pantallas no las propone la IA, salvo las que no se deducen
+
+La etapa 4 produce pantallas de dos orígenes distintos, y la aplicación los marca uno por uno.
+
+**De la API.** Las deriva el código en `etapa4-pantallas.ts`, leyendo la API ya aprobada: a una entidad con sus operaciones le corresponden un listado, un detalle y un formulario, más el inicio de sesión si algún endpoint pide autenticación. No interviene ningún modelo. Ahí mismo vive `mereceInterfazPropia()`, que descarta las tablas de unión y de historial: nadie entra a «Formulario de Solicitud_estado», y derivarlas llenaría la interfaz de pantallas que esconden las que importan.
+
+**De la IA.** El modelo recibe la instrucción de que las pantallas básicas ya están generadas y de que su trabajo es el que no se deduce de la API: el recorrido principal —buscar disponibilidad, confirmar una reserva, ver mi agenda del día—, las vistas propias de un rol y el mapa de navegación. Tiene prohibido proponer listados, detalles y formularios.
+
+Lo que propone se vuelve a comprobar contra lo aprobado: que los endpoints que dice consumir existan en la API, que los roles existan en la etapa 1, y que los nombres del mapa coincidan con pantallas reales.
+
+Por qué se marca el origen: una pantalla derivada se discute **cambiando la API**; una propuesta se discute como se discute una opinión. Son dos conversaciones distintas y antes se veían iguales.
+
+El origen no se guarda: se recalcula comparando con lo que el generador produciría hoy, así que los proyectos antiguos también lo muestran.
+
+### El ajuste de la arquitectura mide el calce, no la calidad
+
+Cada recomendación de la etapa 5 lleva un número de 0 a 100 y entre dos y cuatro señales concretas del producto que lo sustentan.
+
+No es una nota de la tecnología: PostgreSQL no vale 95 por ser PostgreSQL. Mide cuántas señales de **este** producto empujan hacia esa receta y cuántas empujan en contra. Un ajuste bajo no es un fracaso, es información: dice que ninguna receta del catálogo calza bien con este caso y que conviene decidir a mano.
+
+Las señales van siempre al lado del número, porque un número solo no se puede discutir. «87» no dice nada hasta que se lee que lo sustentan la regla de unicidad, los tres roles con permisos distintos y lo que el equipo ya sabe hacer.
+
+Tres reglas sobre ese número:
+
+- **El código no se lo cree.** Lo acota a 0–100, lo redondea y descarta las señales vacías. Un valor inválido ya guardado se descarta solo, sin arrastrar la lectura de la etapa entera.
+- **El total solo promedia lo que sigue sobre la mesa.** Si el equipo cambia una receta, el modelo puntuó otra cosa, y esa dimensión queda «sin medir».
+- **No se mezcla con la compatibilidad entre recetas.** Que dos no se sostengan juntas es un hecho comprobable y bloquea. El ajuste es un juicio y no bloquea nada. Meterlos en el mismo número borraría la diferencia que organiza toda la aplicación.
+
 ## Flujo de trabajo
 
 ### Ramas
