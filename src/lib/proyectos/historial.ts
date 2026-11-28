@@ -17,6 +17,18 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
       if (email && rol) return `invitó a ${email} como ${rol}`;
       return email ? `invitó a ${email}` : "invitó a alguien";
     }
+    case "invitacion_aceptada":
+      return "aceptó la invitación y entró al proyecto";
+    case "invitacion_rechazada":
+      return "rechazó la invitación";
+    case "miembro_salio":
+      return "salió del proyecto";
+    case "propiedad_traspasada": {
+      const quien = texto("nuevo");
+      return quien
+        ? `traspasó la propiedad del proyecto a ${quien}`
+        : "traspasó la propiedad del proyecto";
+    }
     case "miembro_eliminado": {
       const email = texto("email");
       return email ? `quitó a ${email}` : "quitó a un miembro";

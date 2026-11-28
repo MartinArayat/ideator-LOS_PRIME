@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { listarProyectos, obtenerMiNombre } from "@/lib/proyectos/consultas";
+import {
+  listarInvitaciones,
+  listarProyectos,
+  obtenerMiNombre,
+} from "@/lib/proyectos/consultas";
 import { cerrarSesion } from "../login/actions";
+import { Invitaciones } from "./invitaciones";
 import { NuevoProyecto } from "./nuevo-proyecto";
 import { VerEjemplo } from "./ver-ejemplo";
 import { AvisoIA } from "../aviso-ia";
@@ -26,7 +31,11 @@ export default async function ProyectosPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [proyectos, nombre] = await Promise.all([listarProyectos(), obtenerMiNombre()]);
+  const [proyectos, nombre, invitaciones] = await Promise.all([
+    listarProyectos(),
+    obtenerMiNombre(),
+    listarInvitaciones(),
+  ]);
 
   return (
     <>
@@ -73,6 +82,11 @@ export default async function ProyectosPage() {
           </p>
         </div>
 
+        {/* Antes del formulario: contestar una invitación es más urgente
+            que empezar un proyecto nuevo, y si se pone abajo del listado
+            alguien con varios proyectos no la ve. */}
+        <Invitaciones invitaciones={invitaciones} />
+
         <NuevoProyecto />
 
         {/* Debajo del formulario cuando ya hay proyectos, y destacado cuando no
@@ -82,7 +96,9 @@ export default async function ProyectosPage() {
         <section className="flex flex-col gap-3">
           {proyectos.length === 0 ? (
             <p className="vidrio px-6 py-12 text-center text-sm text-[var(--texto-tenue)]">
-              Todavía no participas en ningún proyecto.
+              {invitaciones.length > 0
+                ? "Todavía no participas en ningún proyecto. Acepta la invitación de arriba para entrar al primero."
+                : "Todavía no participas en ningún proyecto."}
             </p>
           ) : (
             proyectos.map((proyecto) => (

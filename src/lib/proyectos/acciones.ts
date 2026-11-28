@@ -159,10 +159,13 @@ export async function invitarMiembro(
     data: { user },
   } = await supabase.auth.getUser();
 
+  // El estado va explícito aunque la base ya lo ponga por defecto: lo que
+  // una invitación hace —y lo que no hace, que es dar acceso— se lee aquí.
   const { error } = await supabase.from("proyecto_miembros").insert({
     proyecto_id: proyectoId,
     usuario_id: perfil.id,
     rol: datos.data.rol as RolProyecto,
+    estado: "pendiente",
     invitado_por: user?.id ?? null,
   });
 
@@ -170,7 +173,7 @@ export async function invitarMiembro(
     const yaEsMiembro = error.code === "23505";
     return {
       error: yaEsMiembro
-        ? "Esa persona ya participa en el proyecto."
+        ? "Esa persona ya participa en el proyecto o tiene una invitación sin contestar."
         : "No se pudo invitar a esa persona.",
     };
   }
@@ -181,7 +184,10 @@ export async function invitarMiembro(
   });
 
   revalidatePath(`/proyectos/${proyectoId}`);
-  return { error: null, mensaje: `${perfil.email} fue agregado al proyecto.` };
+  return {
+    error: null,
+    mensaje: `Se le envió la invitación a ${perfil.email}. Entra al proyecto cuando la acepte.`,
+  };
 }
 
 /**
