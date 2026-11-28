@@ -18,10 +18,11 @@ export function MiNombre({ nombre }: { nombre: string | null }) {
   return (
     <form action={accion} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h2 className="font-medium">Tu nombre</h2>
-        <p className="text-sm text-[var(--texto-suave)]">
-          Con este nombre apareces en la lista de participantes y en el historial.
-          Si lo dejas vacío, quien mire el historial verá tu correo.
+        <h2 className="text-sm font-medium">Tu nombre</h2>
+        <p className="text-xs text-[var(--texto-tenue)]">
+          Con este nombre apareces en la lista de participantes y en el
+          historial. Si lo dejas vacío, se usa la parte de tu correo anterior
+          a la arroba.
         </p>
       </div>
 
