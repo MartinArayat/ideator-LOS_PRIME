@@ -143,13 +143,21 @@ export async function invitarMiembro(
   }
 
   const supabase = await createClient();
-  const { data: perfil } = await supabase
-    .from("perfiles")
-    .select("id, email")
-    .eq("email", datos.data.email.toLowerCase())
-    .maybeSingle();
+  const correo = datos.data.email.toLowerCase();
 
-  if (!perfil) {
+  // Por función y no por consulta directa: leer `perfiles` filtrando por
+  // correo permitía recorrer el padrón entero de usuarios. Esta responde de a
+  // uno, con coincidencia exacta, y solo al propietario del proyecto.
+  const { data: usuarioId, error: errorBusqueda } = await supabase.rpc(
+    "buscar_perfil_por_correo",
+    { p_proyecto: proyectoId, p_email: correo },
+  );
+
+  if (errorBusqueda) {
+    return { error: "No se pudo buscar a esa persona." };
+  }
+
+  if (!usuarioId) {
     return {
       error: "No existe un usuario con ese correo. Debe registrarse en casAIdea primero.",
     };
@@ -163,7 +171,7 @@ export async function invitarMiembro(
   // una invitación hace —y lo que no hace, que es dar acceso— se lee aquí.
   const { error } = await supabase.from("proyecto_miembros").insert({
     proyecto_id: proyectoId,
-    usuario_id: perfil.id,
+    usuario_id: usuarioId as string,
     rol: datos.data.rol as RolProyecto,
     estado: "pendiente",
     invitado_por: user?.id ?? null,
@@ -179,14 +187,14 @@ export async function invitarMiembro(
   }
 
   await registrarCambio(proyectoId, ACCIONES.miembroInvitado, {
-    email: perfil.email,
+    email: correo,
     rol: datos.data.rol,
   });
 
   revalidatePath(`/proyectos/${proyectoId}`);
   return {
     error: null,
-    mensaje: `Se le envió la invitación a ${perfil.email}. Entra al proyecto cuando la acepte.`,
+    mensaje: `Se le envió la invitación a ${correo}. Entra al proyecto cuando la acepte.`,
   };
 }
 

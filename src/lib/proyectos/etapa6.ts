@@ -94,11 +94,11 @@ export function hayPlanDePruebas(etapa6: Etapa6): boolean {
 }
 
 /** «POST /reclamos», en la forma en que se comparan los endpoints. */
-function etiquetaEndpoint(metodo: string, ruta: string): string {
+export function etiquetaEndpoint(metodo: string, ruta: string): string {
   return `${metodo.toUpperCase()} ${ruta.trim()}`;
 }
 
-function normalizarEtiqueta(etiqueta: string): string {
+export function normalizarEtiqueta(etiqueta: string): string {
   return etiqueta.trim().toUpperCase().replace(/\s+/g, " ");
 }
 
