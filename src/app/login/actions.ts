@@ -37,6 +37,46 @@ function errorDeEntrada(codigo: string | undefined, mensaje: string): string {
   return "Correo o contraseña incorrectos.";
 }
 
+/**
+ * Traduce lo que falla al crear una cuenta.
+ *
+ * «Revisa el correo ingresado» era la respuesta a todo, y para el caso más
+ * común —el correo ya tiene cuenta— es una pista falsa: manda a revisar algo
+ * que está perfecto. Quien lo lee prueba otra dirección en vez de hacer lo
+ * único que sirve, que es iniciar sesión.
+ *
+ * Decir que el correo ya existe revela que esa dirección está registrada.
+ * Es información que preferiríamos no dar, pero aquí no hay nada que
+ * proteger que no esté ya expuesto: Supabase devuelve ese mismo error, y
+ * quien quiera averiguarlo lo averigua igual. El costo de ocultarlo lo paga
+ * cada persona que se queda atascada.
+ */
+function errorDeRegistro(codigo: string | undefined, mensaje: string): string {
+  const texto = mensaje.toLowerCase();
+
+  if (codigo === "user_already_exists" || texto.includes("already registered")) {
+    return "Ya existe una cuenta con ese correo. Cambia a «Ya tengo cuenta» para entrar.";
+  }
+
+  if (codigo === "weak_password" || texto.includes("password")) {
+    return "Esa contraseña es demasiado débil. Prueba con una más larga.";
+  }
+
+  if (codigo === "email_address_invalid" || texto.includes("invalid")) {
+    return "Ese correo no parece válido.";
+  }
+
+  if (codigo === "over_email_send_rate_limit" || texto.includes("rate limit")) {
+    return "Se enviaron demasiados correos seguidos. Espera unos minutos.";
+  }
+
+  if (codigo === "signup_disabled" || texto.includes("signups not allowed")) {
+    return "El registro está deshabilitado en este momento.";
+  }
+
+  return "No se pudo crear la cuenta. Vuelve a intentarlo en un momento.";
+}
+
 export async function iniciarSesion(
   _estado: EstadoAuth,
   formData: FormData,
@@ -69,15 +109,7 @@ export async function registrarse(
   const { data, error } = await supabase.auth.signUp(datos.data);
 
   if (error) {
-    const limite =
-      error.code === "over_email_send_rate_limit" ||
-      error.message.toLowerCase().includes("rate limit");
-
-    return {
-      error: limite
-        ? "Se enviaron demasiados correos seguidos. Espera unos minutos."
-        : "No se pudo crear la cuenta. Revisa el correo ingresado.",
-    };
+    return { error: errorDeRegistro(error.code, error.message) };
   }
 
   // Si el proyecto no exige confirmar el correo, Supabase devuelve la sesión

@@ -475,7 +475,12 @@ body {
     color: var(--texto);
   }
 
-  .interruptor-opcion[aria-pressed="true"] {
+  /* Dos atributos y no uno: un botón que alterna un valor usa
+     aria-pressed, y una pestaña usa aria-selected. El interruptor se usa
+     para las dos cosas, y mirar solo el primero dejaba las pestañas del
+     inicio de sesión sin ninguna marca de cuál estaba elegida. */
+  .interruptor-opcion[aria-pressed="true"],
+  .interruptor-opcion[aria-selected="true"] {
     color: var(--texto);
     background: color-mix(in oklab, var(--artico) 30%, transparent);
     border-color: color-mix(in oklab, var(--blanco) 26%, transparent);
