@@ -7,8 +7,16 @@ import {
   obtenerProyecto,
 } from "@/lib/proyectos/consultas";
 import { describirCambio } from "@/lib/proyectos/historial";
+import {
+  activos,
+  candidatosATraspaso,
+  inicial,
+  nombreVisible,
+  pendientes,
+} from "@/lib/proyectos/membresia";
 import { TituloPantalla } from "../cajas";
 import { EliminarProyecto } from "../eliminar";
+import { SalirDelProyecto, TraspasarPropiedad } from "../membresia";
 import { Invitar } from "../invitar";
 import { MiNombre } from "../mi-nombre";
 
@@ -36,6 +44,9 @@ export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]
   ]);
 
   const esPropietario = rol === "propietario";
+  const dentro = activos(miembros);
+  const sinContestar = pendientes(miembros);
+  const candidatos = candidatosATraspaso(miembros);
 
   return (
     <>
@@ -54,14 +65,26 @@ export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]
             <MiNombre nombre={miNombre} />
           </section>
 
-          {esPropietario && (
+          {esPropietario ? (
+            <>
+              <section className="vidrio flex flex-col gap-2 p-4">
+                <h2 className="text-sm font-medium">Traspasar la propiedad</h2>
+                <TraspasarPropiedad proyectoId={id} candidatos={candidatos} />
+              </section>
+
+              <section className="caja-alerta flex flex-col gap-2">
+                <h2 className="text-sm font-medium">Eliminar el proyecto</h2>
+                <p className="text-sm opacity-80">
+                  Se borrarán la definición, los participantes y el historial. No se
+                  puede deshacer.
+                </p>
+                <EliminarProyecto proyectoId={id} nombre={proyecto.nombre} />
+              </section>
+            </>
+          ) : (
             <section className="caja-alerta flex flex-col gap-2">
-              <h2 className="text-sm font-medium">Eliminar el proyecto</h2>
-              <p className="text-sm opacity-80">
-                Se borrarán la definición, los participantes y el historial. No se
-                puede deshacer.
-              </p>
-              <EliminarProyecto proyectoId={id} nombre={proyecto.nombre} />
+              <h2 className="text-sm font-medium">Salir del proyecto</h2>
+              <SalirDelProyecto proyectoId={id} nombre={proyecto.nombre} />
             </section>
           )}
         </div>
@@ -73,8 +96,9 @@ export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-sm font-medium">Participantes</h2>
               <span className="text-xs text-[var(--texto-tenue)]">
-                {miembros.length}{" "}
-                {miembros.length === 1 ? "persona" : "personas"}
+                {dentro.length} {dentro.length === 1 ? "persona" : "personas"}
+                {sinContestar.length > 0 &&
+                  ` · ${sinContestar.length} sin contestar`}
               </span>
             </div>
             <p className="text-xs text-[var(--texto-tenue)]">
@@ -83,25 +107,22 @@ export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]
 
             <ul className="flex flex-col gap-1.5">
               {miembros.map((miembro) => {
-                const nombre = miembro.perfiles?.nombre?.trim();
-                const correo = miembro.perfiles?.email ?? miembro.usuario_id;
+                const nombre = nombreVisible(miembro.perfiles);
                 return (
                   <li
                     key={miembro.usuario_id}
                     className="vidrio-interior flex items-center gap-3 px-3 py-2"
                   >
                     <span aria-hidden className="equipo-ficha shrink-0">
-                      {(nombre ?? correo).slice(0, 1)}
+                      {inicial(miembro.perfiles)}
                     </span>
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm">{nombre ?? correo}</span>
-                      {nombre && (
-                        <span className="truncate text-xs text-[var(--texto-tenue)]">
-                          {correo}
-                        </span>
+                    <span className="truncate text-sm">{nombre}</span>
+                    <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                      {miembro.estado === "pendiente" && (
+                        <span className="insignia insignia-alerta">invitación enviada</span>
                       )}
+                      <span className="insignia">{miembro.rol}</span>
                     </span>
-                    <span className="insignia ml-auto shrink-0">{miembro.rol}</span>
                   </li>
                 );
               })}

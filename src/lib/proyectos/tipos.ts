@@ -1,5 +1,8 @@
 export type RolProyecto = "propietario" | "editor" | "lector";
 
+/** Una invitación sin contestar no da acceso a nada. */
+export type EstadoMiembro = "pendiente" | "activo";
+
 export type Proyecto = {
   id: string;
   nombre: string;
@@ -14,8 +17,19 @@ export type Proyecto = {
 export type Miembro = {
   usuario_id: string;
   rol: RolProyecto;
+  estado: EstadoMiembro;
   creado_en: string;
   perfiles: { email: string; nombre: string | null } | null;
+};
+
+/** Una invitación que me llegó y todavía no contesto. */
+export type Invitacion = {
+  proyecto_id: string;
+  nombre: string;
+  rol: RolProyecto;
+  /** Quién invita, por su nombre. Nunca su correo. */
+  invitado_por: string | null;
+  creado_en: string;
 };
 
 export type EntradaHistorial = {
@@ -48,6 +62,10 @@ export const ACCIONES = {
   pruebasPropuestas: "pruebas_propuestas",
   pruebasAprobadas: "pruebas_aprobadas",
   etapasDesactualizadas: "etapas_desactualizadas",
+  invitacionAceptada: "invitacion_aceptada",
+  invitacionRechazada: "invitacion_rechazada",
+  miembroSalio: "miembro_salio",
+  propiedadTraspasada: "propiedad_traspasada",
 } as const;
 
 export type Accion = (typeof ACCIONES)[keyof typeof ACCIONES];

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import type {
   Accion,
   EntradaHistorial,
+  Invitacion,
   Miembro,
   Proyecto,
   RolProyecto,
@@ -77,12 +78,28 @@ export async function listarMiembros(proyectoId: string): Promise<Miembro[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("proyecto_miembros")
-    .select("usuario_id, rol, creado_en, perfiles(email, nombre)")
+    .select("usuario_id, rol, estado, creado_en, perfiles(email, nombre)")
     .eq("proyecto_id", proyectoId)
     .order("creado_en");
 
   if (error) throw new Error(`No se pudieron cargar los miembros: ${error.message}`);
   return (data ?? []) as unknown as Miembro[];
+}
+
+/**
+ * Las invitaciones que me llegaron y no he contestado.
+ *
+ * Pasa por una función de la base y no por una consulta normal: para
+ * contestar hace falta el nombre del proyecto y quién invita, y leer la fila
+ * del proyecto entregaría además el JSON con las seis etapas, que es justo lo
+ * que todavía no corresponde ver.
+ */
+export async function listarInvitaciones(): Promise<Invitacion[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("mis_invitaciones");
+
+  if (error) throw new Error(`No se pudieron cargar las invitaciones: ${error.message}`);
+  return (data ?? []) as Invitacion[];
 }
 
 export async function listarHistorial(

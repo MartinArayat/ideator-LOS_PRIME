@@ -7,6 +7,7 @@ import {
 } from "@/lib/proyectos/consultas";
 import { leerEstado } from "@/lib/proyectos/estado";
 import { leerModo } from "@/lib/proyectos/modo";
+import { activos, inicial, nombreVisible } from "@/lib/proyectos/membresia";
 import { resumirEtapas } from "./etapas-resumen";
 import { InterruptorModo } from "./interruptor-modo";
 import { Navegacion } from "./navegacion";
@@ -14,24 +15,6 @@ import { AvisoIA } from "@/app/aviso-ia";
 
 /** Cuántas fichas de participante caben antes de resumir en «+N». */
 const FICHAS_VISIBLES = 3;
-
-/**
- * Con qué letra se dibuja a alguien.
- *
- * Se prefiere el nombre que la persona se puso; el correo es el último
- * recurso y solo se usa su inicial, nunca el correo entero.
- */
-function comoSeLlama(perfil: { nombre?: string | null; email?: string | null } | null | undefined) {
-  const nombre = perfil?.nombre?.trim();
-  if (nombre) return nombre;
-  const correo = perfil?.email ?? "";
-  return correo.split("@")[0] || "alguien";
-}
-
-function inicial(nombre: string | null | undefined, correo: string | null | undefined) {
-  const texto = (nombre ?? correo ?? "?").trim();
-  return texto.slice(0, 1) || "?";
-}
 
 export default async function ProyectoLayout({
   children,
@@ -54,8 +37,11 @@ export default async function ProyectoLayout({
   const listas = etapas.filter((etapa) => etapa.lista).length;
   const avance = Math.round((listas / etapas.length) * 100);
 
-  const visibles = miembros.slice(0, FICHAS_VISIBLES);
-  const restantes = miembros.length - visibles.length;
+  // Una invitación sin contestar no es un participante: contarla aquí
+  // hacía que la barra dijera «3 personas» cuando había una sola dentro.
+  const equipo = activos(miembros);
+  const visibles = equipo.slice(0, FICHAS_VISIBLES);
+  const restantes = equipo.length - visibles.length;
   const esPropietario = rol === "propietario";
 
   return (
@@ -101,16 +87,16 @@ export default async function ProyectoLayout({
                 className="equipo"
                 aria-label={
                   esPropietario
-                    ? `Participantes (${miembros.length}) e invitaciones`
-                    : `Participantes (${miembros.length})`
+                    ? `Participantes (${equipo.length}) e invitaciones`
+                    : `Participantes (${equipo.length})`
                 }
-                title={miembros
-                  .map((miembro) => comoSeLlama(miembro.perfiles))
+                title={equipo
+                  .map((miembro) => nombreVisible(miembro.perfiles))
                   .join(", ")}
               >
                 {visibles.map((miembro) => (
                   <span key={miembro.usuario_id} aria-hidden className="equipo-ficha">
-                    {inicial(miembro.perfiles?.nombre, miembro.perfiles?.email)}
+                    {inicial(miembro.perfiles)}
                   </span>
                 ))}
                 {(restantes > 0 || esPropietario) && (
