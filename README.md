@@ -270,6 +270,16 @@ Un plan que prueba todos los endpoints y no trae un solo dato con el que levanta
 
 La tercera medida se declara aproximada —un caso no dice qué regla cubre, así que se busca la entidad y sus atributos en su texto— y por eso no entra en la cifra global. Un número que puede estar mal no debería decidir si un plan está listo.
 
+### Los permisos no se deducen del modelo de datos
+
+La API se arma igual que las pantallas: el CRUD lo deriva el código del modelo aprobado y la IA agrega lo propio del negocio. Pero los permisos no salen de ninguno de los dos.
+
+De que exista la entidad `Reserva` no se deduce que borrarla sea solo del coordinador. Eso es una regla de negocio y vive en la definición del producto, así que el CRUD derivado nacía con `rolesPermitidos` vacío: en una corrida de dieciocho endpoints, quince no decían quién entraba.
+
+Se resuelve con una llamada aparte que recibe solo lo que necesita —las rutas sin permisos, los roles del producto y el recorrido principal— y asigna los roles. Es una llamada y no un trozo de la que propone los endpoints por dos razones: recibe mucho menos contexto, y si falla la API igual queda especificada, con los permisos por completar a mano y el aviso de la etapa señalándolo.
+
+Lo que contesta se filtra: una ruta que no existe se ignora, un rol que el proyecto no declaró se descarta, y un endpoint que ya traía permisos no se toca. Los nombres se guardan como los escribe la etapa 1, no como los escribió el modelo, porque un plural de diferencia dejaba la etapa 4 sin poder aprobarse.
+
 ### Las pantallas no las propone la IA, salvo las que no se deducen
 
 La etapa 4 produce pantallas de dos orígenes distintos, y la aplicación los marca uno por uno.
