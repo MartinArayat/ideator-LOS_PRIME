@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   arquitecturaAprobable,
+  dimensionesListas,
+  dimensionPendiente,
   avisosDeLaArquitectura,
   buscarOpcion,
   DIMENSIONES,
@@ -166,5 +168,29 @@ describe("avisos", () => {
     });
 
     expect(avisosDeLaArquitectura(soloDatos)).toEqual([]);
+  });
+});
+
+describe("proponer de a una dimensión", () => {
+  it("la pendiente es la primera sin opciones", () => {
+    // Arrange: ya están datos y backend.
+    const aMedias = leerEtapa5({
+      opciones: OPCIONES.filter((una) => ["datos", "backend"].includes(una.dimension)),
+    });
+
+    // Act + Assert
+    expect(dimensionPendiente(aMedias)).toBe("frontend");
+    expect(dimensionesListas(aMedias)).toBe(2);
+  });
+
+  it("sin nada propuesto, la primera es datos", () => {
+    expect(dimensionPendiente(leerEtapa5({}))).toBe("datos");
+    expect(dimensionesListas(leerEtapa5({}))).toBe(0);
+  });
+
+  it("con las cuatro hechas no queda ninguna pendiente", () => {
+    // Esto es lo que apaga el botón: ya no hay nada que pedirle al agente.
+    expect(dimensionPendiente(etapa5(COHERENTE))).toBeNull();
+    expect(dimensionesListas(etapa5(COHERENTE))).toBe(4);
   });
 });

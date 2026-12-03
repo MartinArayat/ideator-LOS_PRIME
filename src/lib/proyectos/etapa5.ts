@@ -118,6 +118,32 @@ export function leerEtapa5(valor: unknown): Etapa5 {
   return resultado.success ? resultado.data : etapa5Vacia();
 }
 
+/**
+ * La siguiente dimensión que todavía no tiene opciones.
+ *
+ * La arquitectura se propone de a una dimensión por vez. Pedir las cuatro en
+ * una sola llamada obligaba al agente a dar catorce vueltas entre leer etapas
+ * y registrar opciones, y eso tardaba más de los sesenta segundos que dura
+ * una función en el despliegue: la página se caía y no se guardaba nada,
+ * después de haber pagado la llamada entera.
+ *
+ * De a una, cada corrida termina en la mitad del tiempo, se guarda apenas
+ * acaba, y si una falla las otras tres quedan hechas.
+ */
+export function dimensionPendiente(etapa5: Etapa5): ClaveDimension | null {
+  const siguiente = DIMENSIONES.find(
+    (dimension) => opcionesDe(etapa5, dimension.clave).length === 0,
+  );
+  return siguiente?.clave ?? null;
+}
+
+/** Cuántas dimensiones ya tienen opciones propuestas. */
+export function dimensionesListas(etapa5: Etapa5): number {
+  return DIMENSIONES.filter(
+    (dimension) => opcionesDe(etapa5, dimension.clave).length > 0,
+  ).length;
+}
+
 /** Las alternativas de una dimensión, de mejor a peor ajuste. */
 export function opcionesDe(etapa5: Etapa5, dimension: ClaveDimension): Receta[] {
   return etapa5.opciones

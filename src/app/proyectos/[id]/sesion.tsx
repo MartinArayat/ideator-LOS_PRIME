@@ -1,5 +1,6 @@
 import type { ClaimsDeSesion } from "@/lib/auth/sesion";
 import { tokenMencionaProyecto } from "@/lib/auth/sesion";
+import { Fecha } from "./fecha";
 
 /**
  * Qué lleva el token de esta sesión.
@@ -61,8 +62,10 @@ export function Sesion({
 
       {claims.expira && (
         <p className="text-xs text-[var(--texto-tenue)]">
-          Vence el {claims.expira.toLocaleString("es-CL")}. Al renovarse se
-          vuelve a calcular.
+          {/* Sin punto detrás de la hora: en castellano «a. m.» ya termina en
+              uno, y quedaban dos seguidos. */}
+          Vence el <Fecha valor={claims.expira} /> y al renovarse se vuelve a
+          calcular.
         </p>
       )}
 

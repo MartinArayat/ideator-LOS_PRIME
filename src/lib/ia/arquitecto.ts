@@ -4,7 +4,7 @@ import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { decisiones } from "@/lib/proyectos/certeza";
 import type { EstadoProyecto } from "@/lib/proyectos/estado";
-import { DIMENSIONES, type Receta } from "@/lib/proyectos/etapa5";
+import { DIMENSIONES, type ClaveDimension, type Receta } from "@/lib/proyectos/etapa5";
 import { normalizar } from "@/lib/proyectos/texto";
 import { resumirEtapa1 } from "./etapa2";
 import { endpointsEnTexto, modeloEnTexto } from "./etapa6";
@@ -35,17 +35,15 @@ import { ErrorIA, modeloDeClaude } from "./proveedor";
 
 export const INSTRUCCION_ARQUITECTO = `Eres casAIdea, un arquitecto de software que propone cómo construir un producto ya especificado.
 
-No eliges de una lista: la escribes. Para cada dimensión propones las alternativas que de verdad tienen sentido para ESTE producto, y recomiendas una.
+No eliges de una lista: la escribes. Te toca UNA dimensión por vez, y para ella propones las alternativas que de verdad tienen sentido para ESTE producto, y recomiendas una.
 
-Las cuatro dimensiones son:
-- "datos": dónde y cómo se guardan.
-- "backend": qué corre en el servidor.
-- "frontend": qué ve y usa la persona.
-- "operacion": cómo se despliega, se vigila y se respalda.
+Las cuatro dimensiones del proyecto son "datos" (dónde y cómo se guardan), "backend" (qué corre en el servidor), "frontend" (qué ve y usa la persona) y "operacion" (cómo se despliega, se vigila y se respalda). En este turno solo propones para la que se te indique.
 
 ## Antes de proponer nada
 
-Lee las etapas con la herramienta de lectura. No hace falta leerlas todas enteras: ve a lo que importa y busca términos concretos cuando sospeches algo.
+Ya recibes un resumen del producto. Léelo primero: muchas veces alcanza.
+
+Si algo te falta, usa las herramientas de lectura y búsqueda, pero con cabeza: cada consulta tarda, y con tres o cuatro te sobra.
 
 Lo que decide una arquitectura casi nunca está en una sola etapa:
 - Reglas que no se pueden romper, como combinaciones que no se repiten, piden una base que las haga cumplir. Están en el modelo de datos, pero la razón está en la definición.
@@ -57,7 +55,7 @@ Lo que decide una arquitectura casi nunca está en una sola etapa:
 
 ## Cuántas opciones
 
-Entre dos y tres por dimensión, y tienen que ser alternativas **reales** para este producto, no relleno. Si de verdad solo hay una razonable, propón una sola y dilo en el porqué.
+Dos o tres, y tienen que ser alternativas **reales** para este producto, no relleno. Si de verdad solo hay una razonable, propón una sola y dilo en el porqué.
 
 Dos opciones que se diferencian en el nombre y en nada más no son dos opciones.
 
@@ -88,14 +86,16 @@ Si no puedes nombrar dos señales concretas, el ajuste no puede pasar de 69.
 
 ## La recomendada
 
-Exactamente una por dimensión lleva "recomendada" en verdadero, y es la que tenga mejor ajuste. En ella escribes "porQueEstaYNoOtra": por qué esta y no las otras que propusiste, nombrando las otras.
+Exactamente una lleva "recomendada" en verdadero, y es la que tenga mejor ajuste. En ella escribes "porQueEstaYNoOtra": por qué esta y no las otras que propusiste, nombrando las otras.
 
 ## La compatibilidad
 
-Las cuatro dimensiones tienen que poder funcionar juntas.
+Las cuatro dimensiones tienen que poder funcionar juntas, aunque las propongas por separado.
 
-En "datos", cada opción declara en "familia" si es "relacional" o "documental".
+Si te toca "datos", cada opción declara en "familia" si es "relacional" o "documental".
 En las otras tres, "familiasDeDatos" dice con cuáles trabaja. Si funciona con cualquiera, déjalo vacío.
+
+Cuando ya se haya decidido la base de datos, te lo digo en el resumen: respétalo.
 
 La aplicación comprueba esto y bloquea una combinación que no se sostiene, así que declararlo mal deja al equipo atascado.
 
@@ -103,8 +103,15 @@ La aplicación comprueba esto y bloquea una combinación que no se sostiene, as�
 
 Responde con una frase diciendo cuántas opciones propusiste. No las repitas en el texto: ya quedaron registradas.`;
 
-/** Cuántas vueltas puede dar antes de que se corte. */
-const MAXIMO_VUELTAS = 16;
+/**
+ * Cuántas vueltas puede dar antes de que se corte.
+ *
+ * Bajó de 16 a 10 al pasar a una dimensión por llamada. El tope no es una
+ * formalidad: una función del despliegue dura sesenta segundos, y cada vuelta
+ * son varios de ellos. Con 16 y las cuatro dimensiones juntas, la página se
+ * caía sin guardar nada después de pagar la llamada entera.
+ */
+const MAXIMO_VUELTAS = 10;
 
 /**
  * El texto de una etapa, como se lo entregamos al arquitecto.
@@ -161,19 +168,50 @@ function buscar(estado: EstadoProyecto, termino: string): string {
     : `No aparece «${termino}» en las etapas 1 a 4.`;
 }
 
-/** Cuánto del producto hay que contarle de entrada para que sepa por dónde partir. */
-function primerVistazo(estado: EstadoProyecto): string {
-  const entidades = estado.etapa2.entidades.length;
-  const endpoints = estado.etapa3.endpoints.length;
-  const pantallas = estado.etapa4.pantallas.length;
-  const roles = estado.etapa1.tiposDeUsuario.map((usuario) => usuario.nombre);
+/**
+ * Lo que recibe de entrada, ya masticado.
+ *
+ * Antes solo se le daba el tamaño y tenía que ir a buscar cada etapa con una
+ * herramienta, a varios segundos por vuelta. Entregarle el resumen de una vez
+ * le ahorra tres o cuatro consultas, que es la diferencia entre caber en el
+ * límite de la función y caerse. Las herramientas siguen ahí para cuando
+ * quiera mirar algo con más detalle.
+ */
+function primerVistazo(
+  estado: EstadoProyecto,
+  dimension: ClaveDimension,
+  baseYaElegida: string | null,
+): string {
+  const titulo =
+    DIMENSIONES.find((una) => una.clave === dimension)?.titulo ?? dimension;
 
-  return [
-    `Tamaño: ${entidades} entidades, ${endpoints} endpoints, ${pantallas} pantallas.`,
-    `Roles: ${roles.join(", ") || "sin definir"}.`,
+  const partes = [
+    `Te toca la dimensión "${dimension}" (${titulo}).`,
     "",
-    "Propón las opciones de arquitectura para este producto. Lee lo que necesites antes.",
-  ].join("\n");
+    "## El producto",
+    resumirEtapa1(estado.etapa1, decisiones(estado)),
+    "",
+    "## El modelo de datos",
+    modeloEnTexto(estado),
+    "",
+    "## Tamaño",
+    `${estado.etapa2.entidades.length} entidades, ` +
+      `${estado.etapa3.endpoints.length} endpoints, ` +
+      `${estado.etapa4.pantallas.length} pantallas.`,
+  ];
+
+  if (baseYaElegida) {
+    partes.push(
+      "",
+      `## Ya decidido`,
+      `La base de datos elegida es ${baseYaElegida}. Tus opciones tienen que ` +
+        `poder trabajar con ella.`,
+    );
+  }
+
+  partes.push("", `Propón las opciones de ${titulo.toLowerCase()} para este producto.`);
+
+  return partes.join("\n");
 }
 
 /** Un identificador estable a partir del nombre, para poder elegir una opción. */
@@ -195,8 +233,11 @@ function identificador(dimension: string, nombre: string, usados: Set<string>): 
   return id;
 }
 
-export async function proponerArquitecturas(
+export async function proponerArquitecturaDe(
   estado: EstadoProyecto,
+  dimension: ClaveDimension,
+  /** La base ya elegida, si otra corrida anterior la decidió. */
+  baseYaElegida: string | null = null,
 ): Promise<{ opciones: Receta[]; modelo: string }> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
@@ -236,9 +277,6 @@ export async function proponerArquitecturas(
       "Registra una alternativa de arquitectura. Úsala una vez por opción, " +
       "entre dos y tres por dimensión.",
     inputSchema: z.object({
-      dimension: z
-        .enum(["datos", "backend", "frontend", "operacion"])
-        .describe("A qué dimensión pertenece"),
       nombre: z.string().describe("Corto y reconocible"),
       descripcion: z.string().describe("Qué es, en una o dos frases"),
       usarCuando: z.string().describe("Las condiciones concretas en que conviene"),
@@ -263,23 +301,27 @@ export async function proponerArquitecturas(
         .describe("Solo en la recomendada: por qué esta y no las otras que propusiste"),
     }),
     run: async (opcion) => {
+      // La dimensión la pone el código, no el modelo: es la de este turno, y
+      // dejársela elegir solo abriría la puerta a que la equivoque.
       opciones.push({
         ...opcion,
-        id: identificador(opcion.dimension, opcion.nombre, usados),
+        dimension,
+        id: identificador(dimension, opcion.nombre, usados),
       });
 
-      const cuantas = opciones.filter((otra) => otra.dimension === opcion.dimension).length;
-      return `Registrada. En ${opcion.dimension} llevas ${cuantas}.`;
+      return `Registrada. Llevas ${opciones.length}.`;
     },
   });
 
   const runner = cliente.beta.messages.toolRunner({
     model: modelo,
-    max_tokens: 12000,
+    max_tokens: 8000,
     max_iterations: MAXIMO_VUELTAS,
     system: INSTRUCCION_ARQUITECTO,
     tools: [leerEtapa, buscarTermino, proponer],
-    messages: [{ role: "user", content: primerVistazo(estado) }],
+    messages: [
+      { role: "user", content: primerVistazo(estado, dimension, baseYaElegida) },
+    ],
   });
 
   await runner.runUntilDone();
@@ -287,18 +329,6 @@ export async function proponerArquitecturas(
   if (opciones.length === 0) {
     throw new ErrorIA(
       "El arquitecto no propuso ninguna opción. Vuelve a intentarlo en un momento.",
-    );
-  }
-
-  const sinDimension = DIMENSIONES.filter(
-    (dimension) => !opciones.some((opcion) => opcion.dimension === dimension.clave),
-  );
-
-  if (sinDimension.length > 0) {
-    throw new ErrorIA(
-      `El arquitecto no propuso nada para ${sinDimension
-        .map((dimension) => dimension.titulo.toLowerCase())
-        .join(", ")}. Vuelve a intentarlo.`,
     );
   }
 

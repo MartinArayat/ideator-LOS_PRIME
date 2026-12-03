@@ -20,6 +20,7 @@ import { EliminarProyecto } from "../eliminar";
 import { SalirDelProyecto, TraspasarPropiedad } from "../membresia";
 import { Invitar } from "../invitar";
 import { MiNombre } from "../mi-nombre";
+import { Fecha } from "../fecha";
 import { Sesion } from "../sesion";
 
 /**
@@ -156,7 +157,7 @@ export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]
                         "alguien"}
                     </span>{" "}
                     {describirCambio(entrada.accion, entrada.detalle)} ·{" "}
-                    {new Date(entrada.creado_en).toLocaleString("es-CL")}
+                    <Fecha valor={entrada.creado_en} />
                   </li>
                 ))}
               </ul>
