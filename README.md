@@ -230,19 +230,23 @@ El CI las corre en cada Pull Request, así que una prueba rota bloquea el merge.
 
 Lo que sigue son decisiones que se tomaron a propósito y que a primera vista parecen omisiones. Están aquí porque la pregunta se repite.
 
-### El token no lleva los proyectos de la persona
+### El token lleva los proyectos, pero la autorización no se apoya en ellos
 
-El JWT solo dice **quién** eres (`auth.uid()`). La pertenencia a un proyecto se consulta en cada query, con la función `es_miembro()` sobre `proyecto_miembros`.
+El JWT trae un claim `proyectos` con los identificadores de los proyectos donde la persona participa. Lo agrega el hook `token_sin_datos_personales`, que consulta `proyecto_miembros` al emitir cada token. Se puede ver en los ajustes de cualquier proyecto, en «Tu sesión».
 
-Se podría haber metido la lista de proyectos en el token y ahorrarse esa consulta. No se hizo porque un token es una foto del momento en que se emitió, y la pertenencia cambia:
+Lo que **no** hace es decidir nada. Las políticas de Row Level Security siguen llamando a `es_miembro()`, que consulta la tabla en cada query.
 
-- Si quitas a alguien de un proyecto, su token seguiría diciendo que participa hasta que expire. Revocar el acceso dejaría de ser inmediato.
-- Un cambio de rol —de editor a lector— no tendría efecto hasta que la persona vuelva a iniciar sesión.
-- El token crecería con cada proyecto nuevo, y viaja en cada petición.
+Esa separación es el punto, y es lo que hace que el claim salga gratis. Un token es una foto del momento en que se emitió y dura una hora:
 
-El costo de no hacerlo es una subconsulta sobre un índice (`proyecto_miembros_usuario_idx`). El beneficio es que quitar el acceso a alguien surte efecto en la siguiente petición. Para una herramienta donde los proyectos se comparten y los roles se ajustan, ese cambio vale más que la consulta que se ahorra.
+- Si las políticas confiaran en él, quitarle el acceso a alguien no surtiría efecto hasta que su token expirara.
+- Un cambio de rol —de editor a lector— tampoco tendría efecto hasta entonces.
+- Quien se sale de un proyecto seguiría apareciendo dentro durante esa hora.
 
-Lo que sí se saca del token son los **datos personales**: el hook `token_sin_datos_personales` vacía el correo, el teléfono y los metadatos del proveedor antes de emitirlo.
+Consultando la tabla, revocar es inmediato, y el costo es una subconsulta sobre un índice (`proyecto_miembros_usuario_idx`). El claim sirve para otra cosa: que el cliente sepa de entrada dónde participa sin tener que preguntarlo.
+
+Una invitación sin contestar no entra en el claim. Todavía no da acceso a nada, y ponerla ahí diría lo contrario.
+
+Lo que sí se **saca** del token son los datos personales: el mismo hook vacía el correo, el teléfono y los metadatos del proveedor de identidad antes de emitirlo.
 
 ### La autorización vive en la base de datos
 

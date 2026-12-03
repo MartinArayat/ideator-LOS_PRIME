@@ -1,4 +1,5 @@
 import "server-only";
+import { leerClaims, SIN_SESION, type ClaimsDeSesion } from "@/lib/auth/sesion";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Accion,
@@ -100,6 +101,24 @@ export async function listarInvitaciones(): Promise<Invitacion[]> {
 
   if (error) throw new Error(`No se pudieron cargar las invitaciones: ${error.message}`);
   return (data ?? []) as Invitacion[];
+}
+
+/**
+ * Lo que viaja en el token de la sesión actual.
+ *
+ * Pasa por `getClaims()` y no por decodificar la cadena a mano, porque esa
+ * función comprueba la firma: leer el payload por nuestra cuenta sería
+ * creerle a lo que mande el navegador.
+ *
+ * Es para mostrarlo, no para decidir con ello. Quien autoriza es la política
+ * de la base, que consulta `proyecto_miembros` en cada query.
+ */
+export async function obtenerClaims(): Promise<ClaimsDeSesion> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+
+  if (error || !data) return SIN_SESION;
+  return leerClaims(data.claims);
 }
 
 export async function listarHistorial(

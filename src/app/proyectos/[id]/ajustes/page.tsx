@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import {
   listarHistorial,
   listarMiembros,
+  obtenerClaims,
   obtenerMiNombre,
   obtenerMiRol,
   obtenerProyecto,
@@ -19,6 +20,7 @@ import { EliminarProyecto } from "../eliminar";
 import { SalirDelProyecto, TraspasarPropiedad } from "../membresia";
 import { Invitar } from "../invitar";
 import { MiNombre } from "../mi-nombre";
+import { Sesion } from "../sesion";
 
 /**
  * Ajustes del proyecto, en dos columnas.
@@ -36,11 +38,12 @@ export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]
   const proyecto = await obtenerProyecto(id);
   if (!proyecto) notFound();
 
-  const [rol, miembros, historial, miNombre] = await Promise.all([
+  const [rol, miembros, historial, miNombre, claims] = await Promise.all([
     obtenerMiRol(id),
     listarMiembros(id),
     listarHistorial(id),
     obtenerMiNombre(),
+    obtenerClaims(),
   ]);
 
   const esPropietario = rol === "propietario";
@@ -62,6 +65,8 @@ export default async function AjustesPage({ params }: PageProps<"/proyectos/[id]
           <section className="vidrio flex flex-col p-4">
             <MiNombre nombre={miNombre} />
           </section>
+
+          <Sesion claims={claims} proyectoId={id} />
 
           {esPropietario ? (
             <>
