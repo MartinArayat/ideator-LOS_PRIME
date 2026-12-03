@@ -122,6 +122,6 @@ export async function responderEtapa1(
     bloqueantes: bloqueantes.filter((pregunta) => !pregunta.resuelta).length,
   });
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null };
 }

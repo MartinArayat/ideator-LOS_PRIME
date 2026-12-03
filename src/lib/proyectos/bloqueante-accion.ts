@@ -67,6 +67,6 @@ export async function descartarBloqueante(
     pregunta: estado.bloqueantes.find((p) => p.id === bloqueanteId)?.pregunta ?? "",
   });
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null };
 }

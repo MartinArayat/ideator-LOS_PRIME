@@ -87,6 +87,8 @@ export async function generarDocumentos(
     caracteres: documento.length,
   });
 
-  revalidatePath(`/proyectos/${proyectoId}/revision`);
+  // Con "layout" para que el contador de etapas de la barra, que vive en el
+  // marco y no en la página, también se vuelva a calcular.
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: `Documento generado.${aviso}` };
 }

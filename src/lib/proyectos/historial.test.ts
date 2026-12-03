@@ -33,4 +33,21 @@ describe("describirCambio", () => {
     expect(describirCambio("miembro_invitado", {})).toBe("invitó a alguien");
     expect(describirCambio("accion_desconocida", {})).toBe("accion_desconocida");
   });
+
+  it("dice de qué dimensión es cada propuesta de arquitectura", () => {
+    // Son cuatro entradas, una por dimensión. Sin el nombre, las cuatro
+    // decían exactamente lo mismo y el historial no servía de nada.
+    expect(describirCambio("arquitectura_recomendada", { recetas: 3, dimension: "datos" })).toBe(
+      "propuso 3 opciones para la base de datos",
+    );
+    expect(
+      describirCambio("arquitectura_recomendada", { recetas: 2, dimension: "operacion" }),
+    ).toBe("propuso 2 opciones para la operación");
+  });
+
+  it("una entrada vieja sin dimensión sigue leyéndose", () => {
+    expect(describirCambio("arquitectura_recomendada", { recetas: 12 })).toBe(
+      "propuso 12 opciones de arquitectura",
+    );
+  });
 });

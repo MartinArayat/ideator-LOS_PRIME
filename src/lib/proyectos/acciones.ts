@@ -191,7 +191,7 @@ export async function invitarMiembro(
     rol: datos.data.rol,
   });
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return {
     error: null,
     mensaje: `Se le envió la invitación a ${correo}. Entra al proyecto cuando la acepte.`,

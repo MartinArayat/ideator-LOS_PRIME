@@ -84,7 +84,7 @@ export async function guardarSeccion(
     });
   }
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return {
     error: null,
     guardado: true,

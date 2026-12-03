@@ -85,7 +85,7 @@ export async function generarPantallas(
     pantallas: etapa4.pantallas.length,
   });
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return {
     error: null,
     mensaje: `Se definieron ${etapa4.pantallas.length} pantallas.${aviso}`,
@@ -122,6 +122,6 @@ export async function aprobarPantallas(
     pantallas: etapa4.pantallas.length,
   });
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: "Pantallas aprobadas." };
 }
