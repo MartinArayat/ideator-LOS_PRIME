@@ -3,6 +3,7 @@ import { obtenerMiRol, obtenerProyecto } from "@/lib/proyectos/consultas";
 import { leerEstado } from "@/lib/proyectos/estado";
 import { revisarProyecto } from "@/lib/proyectos/revision";
 import { TituloPantalla } from "../cajas";
+import { Fecha } from "../fecha";
 import { DescargarDocumento, GenerarDocumentos } from "./documentos";
 
 /**
@@ -146,7 +147,7 @@ export default async function RevisionPage({
               {estado.documentos.generadoEn && (
                 <p className="text-xs text-[var(--texto-tenue)]">
                   Generados el{" "}
-                  {new Date(estado.documentos.generadoEn).toLocaleString("es-CL")}.
+                  <Fecha valor={estado.documentos.generadoEn} />.
                 </p>
               )}
             </section>

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { proponerArquitecturas } from "@/lib/ia/arquitecto";
+import { proponerArquitecturaDe } from "@/lib/ia/arquitecto";
 import { ErrorIA } from "@/lib/ia/proveedor";
 import { type EstadoProyecto } from "./estado";
 import { guardarSiNadieEscribio, leerProyecto } from "./guardado";
@@ -10,8 +10,11 @@ import {
   arquitecturaAprobable,
   buscarOpcion,
   DIMENSIONES,
+  dimensionesListas,
+  dimensionPendiente,
   esClaveDimension,
   leerEtapa5,
+  recetaElegida,
   type Etapa5,
   type Receta,
 } from "./etapa5";
@@ -30,21 +33,13 @@ export type EstadoEtapa5 = { error: string | null; mensaje?: string };
  * instrucción le da.
  */
 function ordenarRecomendadas(opciones: Receta[]): Receta[] {
-  const mejor = new Map<string, string>();
+  const ordenadas = [...opciones].sort(
+    (una, otra) => (otra.ajuste ?? -1) - (una.ajuste ?? -1),
+  );
 
-  for (const dimension of DIMENSIONES) {
-    const suyas = opciones
-      .filter((opcion) => opcion.dimension === dimension.clave)
-      .sort((una, otra) => (otra.ajuste ?? -1) - (una.ajuste ?? -1));
+  const mejor = (ordenadas.find((opcion) => opcion.recomendada) ?? ordenadas[0])?.id;
 
-    const elegida = suyas.find((opcion) => opcion.recomendada) ?? suyas[0];
-    if (elegida) mejor.set(dimension.clave, elegida.id);
-  }
-
-  return opciones.map((opcion) => ({
-    ...opcion,
-    recomendada: mejor.get(opcion.dimension) === opcion.id,
-  }));
+  return opciones.map((opcion) => ({ ...opcion, recomendada: opcion.id === mejor }));
 }
 
 
@@ -67,15 +62,15 @@ async function permiteEditar(proyectoId: string): Promise<boolean> {
 }
 
 /**
- * Pide al arquitecto que proponga las opciones de este producto.
+ * Pide al arquitecto las opciones de UNA dimensión.
  *
- * Reemplaza a la versión que elegía de un catálogo de doce recetas escritas
- * a mano. Lo que vuelve no se guarda tal cual: se comprueba lo comprobable
- * —que cada dimensión tenga opciones y que haya exactamente una recomendada
- * por dimensión— y se arregla lo que el agente dejó a medias.
+ * De a una y no las cuatro juntas. Pedirlas todas obligaba al agente a dar
+ * catorce vueltas entre leer etapas y registrar opciones, y eso pasaba de los
+ * sesenta segundos que dura una función en el despliegue: la página se caía,
+ * no se guardaba nada, y la llamada se había pagado igual.
  *
- * La selección del equipo parte igual a la recomendación, para que aprobar
- * sin cambiar nada siga siendo un camino válido.
+ * Así cada corrida cabe de sobra, lo propuesto se guarda apenas termina, y si
+ * una dimensión falla las anteriores quedan hechas.
  */
 export async function recomendarArquitecturaAccion(
   _previo: EstadoEtapa5,
@@ -96,33 +91,38 @@ export async function recomendarArquitecturaAccion(
     return { error: "Primero hay que aprobar las pantallas." };
   }
 
+  const previa = leerEtapa5(estado.etapa5);
+  const dimension = dimensionPendiente(previa);
+
+  if (!dimension) {
+    return { error: "Las cuatro dimensiones ya tienen opciones propuestas." };
+  }
+
+  // Si la base ya se decidió, las demás dimensiones tienen que trabajar con
+  // ella. Decírselo evita proponer algo que después la compatibilidad bloquea.
+  const base = recetaElegida(previa, "datos");
+
   let propuesta;
   try {
-    propuesta = await proponerArquitecturas(estado);
+    propuesta = await proponerArquitecturaDe(estado, dimension, base?.nombre ?? null);
   } catch (error) {
     const detalle = error instanceof ErrorIA ? error.message : "Error inesperado.";
     return { error: `No se pudo proponer la arquitectura. ${detalle}` };
   }
 
-  const opciones = ordenarRecomendadas(propuesta.opciones);
-  const recomendadas: Record<string, string | null> = {};
-  const justificaciones: Record<string, string> = {};
-
-  for (const dimension of DIMENSIONES) {
-    const elegida = opciones.find(
-      (opcion) => opcion.dimension === dimension.clave && opcion.recomendada,
-    );
-
-    recomendadas[dimension.clave] = elegida?.id ?? null;
-    if (elegida) justificaciones[dimension.clave] = elegida.porQueEstaYNoOtra;
-  }
+  const nuevas = ordenarRecomendadas(propuesta.opciones);
+  const elegida = nuevas.find((opcion) => opcion.recomendada);
 
   const etapa5 = leerEtapa5({
-    opciones,
-    recomendadas,
-    justificaciones,
+    ...previa,
+    opciones: [...previa.opciones, ...nuevas],
+    recomendadas: { ...previa.recomendadas, [dimension]: elegida?.id ?? null },
+    justificaciones: {
+      ...previa.justificaciones,
+      [dimension]: elegida?.porQueEstaYNoOtra ?? "",
+    },
     // Partir de lo recomendado: el equipo cambia lo que no le convenza.
-    seleccion: recomendadas,
+    seleccion: { ...previa.seleccion, [dimension]: elegida?.id ?? null },
     aprobado: false,
   });
 
@@ -130,13 +130,20 @@ export async function recomendarArquitecturaAccion(
   if (error) return { error };
 
   await registrarCambio(proyectoId, ACCIONES.arquitecturaRecomendada, {
-    recetas: opciones.length,
+    recetas: nuevas.length,
+    dimension,
   });
+
+  const listas = dimensionesListas(etapa5);
+  const titulo = DIMENSIONES.find((una) => una.clave === dimension)?.titulo ?? dimension;
 
   revalidatePath(`/proyectos/${proyectoId}`);
   return {
     error: null,
-    mensaje: `Se propusieron ${opciones.length} opciones de arquitectura.`,
+    mensaje:
+      listas < DIMENSIONES.length
+        ? `${titulo}: ${nuevas.length} opciones. Faltan ${DIMENSIONES.length - listas} dimensiones.`
+        : `${titulo}: ${nuevas.length} opciones. Ya están las cuatro.`,
   };
 }
 

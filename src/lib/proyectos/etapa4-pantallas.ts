@@ -40,6 +40,42 @@ function porEntidad(etapa3: Etapa3): Map<string, Endpoint[]> {
 
 export const PANTALLA_LOGIN = "Inicio de sesión";
 
+/**
+ * Los endpoints por los que se entra.
+ *
+ * La pantalla de inicio de sesión no declaraba ninguno, así que la etapa
+ * avisaba de que «POST /auth/login no lo usa ninguna pantalla» mientras la
+ * pantalla de inicio de sesión estaba ahí mismo en la lista. Las dos cosas
+ * eran ciertas y juntas no tenían sentido.
+ */
+function endpointsDeEntrada(etapa3: Etapa3): string[] {
+  return etapa3.endpoints
+    .filter((endpoint) => {
+      if (endpoint.requiereAutenticacion) return false;
+      const ruta = endpoint.ruta.toLowerCase();
+      return (
+        endpoint.metodo === "POST" &&
+        ["login", "sesion", "sesión", "session", "auth", "token", "registro", "signup"].some(
+          (palabra) => ruta.includes(palabra),
+        )
+      );
+    })
+    .map(clave);
+}
+
+/**
+ * Los roles que pueden llamar a un conjunto de endpoints.
+ *
+ * Una pantalla derivada la ve quien puede usar lo que esa pantalla consume.
+ * Antes quedaban todas sin rol y la etapa 4 las agrupaba bajo «Sin rol
+ * asignado», que con trece pantallas deja la pantalla sin informar nada.
+ * Ahora que los endpoints sí declaran sus roles, el dato ya está y solo
+ * había que heredarlo.
+ */
+function rolesDe(endpoints: Endpoint[]): string[] {
+  return [...new Set(endpoints.flatMap((endpoint) => endpoint.rolesPermitidos))];
+}
+
 export function pantallasDeLaApi(etapa3: Etapa3): Pantalla[] {
   const pantallas: Pantalla[] = [];
   const necesitaSesion = etapa3.endpoints.some((endpoint) => endpoint.requiereAutenticacion);
@@ -49,12 +85,14 @@ export function pantallasDeLaApi(etapa3: Etapa3): Pantalla[] {
       nombre: PANTALLA_LOGIN,
       proposito: "Permite identificarse antes de acceder al resto de la aplicación",
       esInicio: true,
+      // Sin rol a propósito: a esta pantalla se llega justamente antes de
+      // tener uno.
       rolesQueLaVen: [],
       elementos: [
         { nombre: "Formulario de acceso", tipo: "formulario", descripcion: "Correo y contraseña" },
         { nombre: "Entrar con proveedor externo", tipo: "accion", descripcion: "Single Sign-On" },
       ],
-      endpoints: [],
+      endpoints: endpointsDeEntrada(etapa3),
     });
   }
 
@@ -72,11 +110,11 @@ export function pantallasDeLaApi(etapa3: Etapa3): Pantalla[] {
         nombre: `Listado de ${entidad}`,
         proposito: `Ver y buscar ${entidad.toLowerCase()}`,
         esInicio: false,
-        rolesQueLaVen: [],
         elementos: [
           { nombre: "Tabla de resultados", tipo: "lista", descripcion: "Con paginación" },
           { nombre: "Crear", tipo: "accion", descripcion: `Abre el formulario de ${entidad}` },
         ],
+        rolesQueLaVen: rolesDe([listar]),
         endpoints: [clave(listar)],
       });
     }
@@ -86,13 +124,13 @@ export function pantallasDeLaApi(etapa3: Etapa3): Pantalla[] {
         nombre: `Detalle de ${entidad}`,
         proposito: `Ver toda la información de un ${entidad.toLowerCase()}`,
         esInicio: false,
-        rolesQueLaVen: [],
         elementos: [
           { nombre: "Datos del registro", tipo: "dato", descripcion: "" },
           ...(eliminar
             ? [{ nombre: "Eliminar", tipo: "accion" as const, descripcion: "Pide confirmación" }]
             : []),
         ],
+        rolesQueLaVen: rolesDe([obtener, ...(eliminar ? [eliminar] : [])]),
         endpoints: [clave(obtener), ...(eliminar ? [clave(eliminar)] : [])],
       });
     }
@@ -102,11 +140,11 @@ export function pantallasDeLaApi(etapa3: Etapa3): Pantalla[] {
         nombre: `Formulario de ${entidad}`,
         proposito: `Crear o editar un ${entidad.toLowerCase()}`,
         esInicio: false,
-        rolesQueLaVen: [],
         elementos: [
           { nombre: "Campos del registro", tipo: "formulario", descripcion: "Con validaciones" },
           { nombre: "Guardar", tipo: "accion", descripcion: "" },
         ],
+        rolesQueLaVen: rolesDe([crear, actualizar].filter(Boolean) as Endpoint[]),
         endpoints: [crear, actualizar].filter(Boolean).map((e) => clave(e as Endpoint)),
       });
     }

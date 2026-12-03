@@ -25,28 +25,35 @@ function Aviso({ estado }: { estado: EstadoEtapa5 }) {
 
 export function Recomendar({
   proyectoId,
-  yaExiste,
+  siguiente,
+  listas,
+  total,
 }: {
   proyectoId: string;
-  yaExiste: boolean;
+  /** El título de la dimensión que toca, o null si ya están las cuatro. */
+  siguiente: string | null;
+  listas: number;
+  total: number;
 }) {
   const [estado, accion, generando] = useActionState(recomendarArquitecturaAccion, INICIAL);
+
+  if (!siguiente) return null;
 
   return (
     <form action={accion} className="flex flex-col gap-2">
       <input type="hidden" name="proyectoId" value={proyectoId} />
       <button disabled={generando} className="boton boton-principal self-start">
-        {generando
-          ? "Pensando la arquitectura…"
-          : yaExiste
-            ? "Volver a proponer"
-            : "Proponer la arquitectura"}
+        {generando ? `Pensando ${siguiente.toLowerCase()}…` : `Proponer ${siguiente.toLowerCase()}`}
       </button>
-      {yaExiste && (
-        <p className="text-xs text-[var(--texto-tenue)]">
-          Volver a proponer reemplaza las opciones y lo que esté elegido.
-        </p>
-      )}
+
+      {/* Una dimensión por vez, y se dice. Pedir las cuatro juntas pasaba del
+          límite de tiempo del despliegue y se perdía la llamada entera. */}
+      <p className="text-xs text-[var(--texto-tenue)]">
+        {listas === 0
+          ? `La arquitectura se propone de a una dimensión, para que cada una se guarde apenas esté. Son ${total}.`
+          : `Van ${listas} de ${total}. Lo propuesto ya quedó guardado.`}
+      </p>
+
       <Aviso estado={estado} />
     </form>
   );

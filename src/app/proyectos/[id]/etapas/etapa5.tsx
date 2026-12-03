@@ -5,6 +5,8 @@ import {
   arquitecturaAprobable,
   avisosDeLaArquitectura,
   DIMENSIONES,
+  dimensionesListas,
+  dimensionPendiente,
   leerEtapa5,
   problemasDeLaArquitectura,
   puntajeDeArquitectura,
@@ -35,6 +37,12 @@ export function Etapa5({
   const hayArquitectura = Object.values(etapa5.seleccion).some(Boolean);
 
   const puntaje = puntajeDeArquitectura(etapa5);
+  const pendiente = dimensionPendiente(etapa5);
+  const listas = dimensionesListas(etapa5);
+  const siguiente =
+    pendiente === null
+      ? null
+      : (DIMENSIONES.find((una) => una.clave === pendiente)?.titulo ?? pendiente);
   const problemas = hayArquitectura ? problemasDeLaArquitectura(etapa5) : [];
   const avisos = hayArquitectura ? avisosDeLaArquitectura(etapa5) : [];
 
@@ -96,7 +104,12 @@ export function Etapa5({
 
           {!soloLectura && (etapa4.aprobado || hayArquitectura) && (
             <div className="flex flex-col gap-3">
-              <Recomendar proyectoId={proyectoId} yaExiste={hayArquitectura} />
+              <Recomendar
+                proyectoId={proyectoId}
+                siguiente={siguiente}
+                listas={listas}
+                total={DIMENSIONES.length}
+              />
               {hayArquitectura && !etapa5.aprobado && (
                 <AprobarArquitectura
                   proyectoId={proyectoId}
