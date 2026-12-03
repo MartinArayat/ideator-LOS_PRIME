@@ -435,7 +435,191 @@ const ETAPA4 = {
   aprobado: true,
 };
 
+/**
+ * Las opciones de arquitectura que el arquitecto propuso para la demo.
+ *
+ * Están escritas a mano porque el proyecto de demostración no llama al
+ * modelo: tiene que abrirse sin gastar nada y verse siempre igual. En un
+ * proyecto de verdad las escribe el agente, y por eso son distintas en cada
+ * uno.
+ */
+const OPCIONES_ARQUITECTURA = [
+  {
+    id: "datos-postgres",
+    dimension: "datos" as const,
+    nombre: "PostgreSQL administrado",
+    descripcion:
+      "Base relacional con migraciones versionadas, en una plataforma que la opera por ti.",
+    usarCuando:
+      "Hay reglas que no se pueden romper y conviene que las haga cumplir la propia base.",
+    evitarCuando: "El esquema todavía cambia a diario y nadie quiere escribir migraciones.",
+    familia: "relacional" as const,
+    ajuste: 94,
+    senales: [
+      "Una sala no se reserva dos veces en el mismo bloque",
+      "Un estudiante no ocupa dos salas a la misma hora",
+      "Tres entidades estables, el esquema no va a moverse mucho",
+    ],
+    recomendada: true,
+    porQueEstaYNoOtra:
+      "Las dos reglas que sostienen el producto son restricciones de unicidad sobre " +
+      "combinaciones de columnas, y una base relacional las hace cumplir ella misma. " +
+      "Con SQLite en archivo el respaldo sería copiar un archivo desde un servidor que " +
+      "nadie vigila, y dos reservas simultáneas desde el teléfono podrían colarse.",
+    tecnologias: [
+      { nombre: "PostgreSQL", responsabilidad: "Motor de base de datos" },
+      { nombre: "Migraciones", responsabilidad: "Cada cambio de esquema queda versionado" },
+      {
+        nombre: "Restricciones de unicidad",
+        responsabilidad: "La regla de sala y bloque la hace cumplir la base",
+      },
+    ],
+    archivos: [
+      "supabase/migrations/0001_salas_y_reservas.sql",
+      "supabase/migrations/0002_unicidad_sala_bloque.sql",
+    ],
+    calidad: [
+      "Que dos reservas de la misma sala y bloque no entren",
+      "Que el respaldo se pueda restaurar en una base vacía",
+    ],
+  },
+  {
+    id: "datos-sqlite",
+    dimension: "datos" as const,
+    nombre: "SQLite en archivo",
+    descripcion: "Una base relacional que vive en un archivo junto a la aplicación.",
+    usarCuando: "Un solo proceso escribe y el volumen es chico.",
+    evitarCuando: "Varias personas reservan a la vez desde el teléfono.",
+    familia: "relacional" as const,
+    ajuste: 48,
+    senales: [
+      "Los estudiantes reservan desde el teléfono al mismo tiempo",
+      "El respaldo quedaría en manos de quien atiende el mesón",
+    ],
+    tecnologias: [{ nombre: "SQLite", responsabilidad: "Motor en archivo" }],
+    archivos: ["datos/reservas.db"],
+    calidad: ["Que dos escrituras simultáneas no se pisen"],
+  },
+  {
+    id: "backend-next",
+    dimension: "backend" as const,
+    nombre: "Next.js con acciones de servidor",
+    descripcion: "La interfaz y la lógica en el mismo proyecto, sin una API aparte.",
+    usarCuando: "Hay una sola aplicación web y un equipo chico que la mantiene.",
+    evitarCuando: "Hay otros clientes que van a consumir la misma API.",
+    ajuste: 88,
+    senales: [
+      "Una sola aplicación web para dos roles",
+      "Equipo de tres personas",
+      "No hay ningún otro cliente que consuma la API",
+    ],
+    recomendada: true,
+    porQueEstaYNoOtra:
+      "Separar la API en un proyecto aparte obligaría a sostener dos despliegues y un " +
+      "contrato entre ellos sin que exista nadie más que lo consuma.",
+    tecnologias: [
+      { nombre: "Next.js", responsabilidad: "Rutas, renderizado y acciones de servidor" },
+      { nombre: "TypeScript", responsabilidad: "Tipos compartidos entre pantalla y servidor" },
+      { nombre: "Zod", responsabilidad: "Validación de todo lo que entra" },
+    ],
+    archivos: ["src/app/", "src/lib/reservas/", "src/lib/salas/"],
+    calidad: ["Las reglas de reserva, sin levantar la base"],
+  },
+  {
+    id: "backend-api-aparte",
+    dimension: "backend" as const,
+    nombre: "API REST en un proyecto aparte",
+    descripcion: "Un servicio independiente que la interfaz consume por HTTP.",
+    usarCuando: "Habrá más de un cliente, o equipos distintos para interfaz y servidor.",
+    evitarCuando: "Un equipo chico tendría que mantener dos despliegues.",
+    ajuste: 52,
+    senales: [
+      "No hay un segundo cliente previsto en el MVP",
+      "Tres personas para todo el proyecto",
+    ],
+    tecnologias: [{ nombre: "Express", responsabilidad: "Rutas y middleware" }],
+    archivos: ["api/", "web/"],
+    calidad: ["El contrato entre los dos proyectos"],
+  },
+  {
+    id: "frontend-next",
+    dimension: "frontend" as const,
+    nombre: "Next.js App Router",
+    descripcion: "Pantallas renderizadas en el servidor, con el mínimo de código en el cliente.",
+    usarCuando: "La primera pantalla tiene que abrir rápido y con poca señal.",
+    evitarCuando: "La aplicación es casi toda interacción sin recargas.",
+    ajuste: 90,
+    senales: [
+      "Los estudiantes reservan desde el teléfono caminando entre clases",
+      "La pantalla de salas libres es lo primero que se abre",
+    ],
+    recomendada: true,
+    porQueEstaYNoOtra:
+      "Con React y Vite la primera lista de salas necesitaría una ida y vuelta extra " +
+      "después de cargar la página, que es justo lo que no sobra caminando entre clases.",
+    tecnologias: [
+      { nombre: "React", responsabilidad: "Componentes" },
+      { nombre: "Tailwind", responsabilidad: "Estilos" },
+    ],
+    archivos: ["src/app/salas/", "src/app/mis-reservas/"],
+    calidad: ["Que reservar y cancelar funcionen de punta a punta"],
+  },
+  {
+    id: "frontend-react-vite",
+    dimension: "frontend" as const,
+    nombre: "React con Vite",
+    descripcion: "Una aplicación que se arma entera en el navegador.",
+    usarCuando: "La interfaz es muy interactiva y el servidor solo entrega datos.",
+    evitarCuando: "La primera pantalla tiene que verse rápido con mala señal.",
+    ajuste: 58,
+    senales: ["La primera carga pesa más", "No hay interacción compleja en el MVP"],
+    tecnologias: [{ nombre: "Vite", responsabilidad: "Empaquetado y servidor de desarrollo" }],
+    archivos: ["src/paginas/", "src/componentes/"],
+    calidad: ["Que la aplicación cargue sin sesión y redirija"],
+  },
+  {
+    id: "operacion-administrada",
+    dimension: "operacion" as const,
+    nombre: "Plataforma administrada",
+    descripcion: "Despliegue continuo desde el repositorio, sin servidores que vigilar.",
+    usarCuando: "No hay equipo de infraestructura.",
+    evitarCuando: "Los datos no pueden salir de la institución.",
+    ajuste: 86,
+    senales: [
+      "La biblioteca no tiene equipo de infraestructura",
+      "El encargado atiende el mesón, no servidores",
+    ],
+    recomendada: true,
+    porQueEstaYNoOtra:
+      "Con contenedores propios, una caída un lunes por la mañana dejaría el mesón sin " +
+      "saber qué salas están tomadas y sin nadie a quien llamar.",
+    tecnologias: [
+      { nombre: "Despliegue continuo", responsabilidad: "Cada cambio en la rama sale solo" },
+      { nombre: "Respaldos automáticos", responsabilidad: "Copia diaria de la base" },
+    ],
+    archivos: [".github/workflows/ci.yml"],
+    calidad: ["Que el despliegue falle si las pruebas fallan"],
+  },
+  {
+    id: "operacion-contenedores",
+    dimension: "operacion" as const,
+    nombre: "Contenedores en un servidor propio",
+    descripcion: "Docker Compose en una máquina de la universidad.",
+    usarCuando: "Los datos tienen que quedarse dentro de la institución.",
+    evitarCuando: "Nadie va a vigilar ese servidor.",
+    ajuste: 44,
+    senales: [
+      "No hay nadie que atienda una caída",
+      "Los datos de reservas no tienen exigencia de residencia",
+    ],
+    tecnologias: [{ nombre: "Docker Compose", responsabilidad: "Levanta la base y la app" }],
+    archivos: ["docker-compose.yml"],
+    calidad: ["Que el respaldo se pueda restaurar"],
+  },
+];
+
 const ETAPA5 = {
+  opciones: OPCIONES_ARQUITECTURA,
   recomendadas: {
     datos: "datos-postgres",
     backend: "backend-next",

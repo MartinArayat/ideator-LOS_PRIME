@@ -294,19 +294,37 @@ Por qué se marca el origen: una pantalla derivada se discute **cambiando la API
 
 El origen no se guarda: se recalcula comparando con lo que el generador produciría hoy, así que los proyectos antiguos también lo muestran.
 
-### El ajuste de la arquitectura mide el calce, no la calidad
+### El agente vive en la arquitectura, no en una revisión final
 
-Cada recomendación de la etapa 5 lleva un número de 0 a 100 y entre dos y cuatro señales concretas del producto que lo sustentan.
+casAIdea es un flujo de trabajo: en cinco de las seis etapas el recorrido está escrito en el código, y lo que devuelve el modelo se valida contra lo ya aprobado. Hay **un solo agente**, y está en la etapa 5.
 
-No es una nota de la tecnología: PostgreSQL no vale 95 por ser PostgreSQL. Mide cuántas señales de **este** producto empujan hacia esa receta y cuántas empujan en contra. Un ajuste bajo no es un fracaso, es información: dice que ninguna receta del catálogo calza bien con este caso y que conviene decidir a mano.
+Antes estaba al final, revisando la especificación terminada en busca de contradicciones. Se quitó por dos razones. La primera es que revisaba una recomendación de arquitectura que en realidad había salido de un catálogo de doce recetas escritas a mano: quien leía la pantalla creía que algo había pensado su caso, y no. La segunda es que una revisión final que nadie vuelve a leer produce menos que una decisión bien tomada.
+
+Proponer arquitecturas es donde un agente gana de verdad. Hay que leer la definición, volver al modelo de datos cuando una regla levanta sospecha, contrastar con las pantallas y recién entonces decidir. Ese recorrido no se puede escribir por adelantado porque depende de lo que se vaya encontrando: por eso el agente tiene herramientas para leer etapas y buscar términos, y decide él en qué orden usarlas.
+
+Las comprobaciones automáticas de la revisión final se quedaron. Esas cruzan nombres y referencias, no usan IA, y son las que bloquean la generación de documentos.
+
+### Las opciones de arquitectura son de cada proyecto, no del repositorio
+
+El agente **escribe** las alternativas, no las elige de una lista. Entre dos y tres por dimensión, con su cuándo conviene, cuándo no, tecnologías, archivos a crear, qué probar, su ajuste y las señales que lo sustentan. Se guardan con el proyecto.
+
+Antes había doce recetas fijas en el repositorio. Si un producto necesitaba algo que no estuviera ahí —trabajo sin conexión, tiempo real, un monolito modular—, lo que se recomendaba era la menos mala de doce con una justificación que sonaba hecha a medida.
+
+Lo que no se perdió al soltar el catálogo es la validación. Cada opción de datos declara si es relacional o documental, y las demás con cuáles trabajan. Elegir un backend de documentos sobre una base relacional **sigue bloqueando**: es un hecho comprobable y no dependía de que las opciones estuvieran escritas a mano.
+
+### El ajuste mide el calce, no la calidad
+
+Cada opción lleva un número de 0 a 100 y entre dos y cuatro señales concretas del producto que lo sustentan.
+
+No es una nota de la tecnología: PostgreSQL no vale 95 por ser PostgreSQL. Mide cuántas señales de **este** producto empujan hacia esa opción y cuántas empujan en contra. Un ajuste bajo no es un fracaso, es información: dice que ni la mejor alternativa que se encontró termina de calzar, y que conviene decidir a mano.
 
 Las señales van siempre al lado del número, porque un número solo no se puede discutir. «87» no dice nada hasta que se lee que lo sustentan la regla de unicidad, los tres roles con permisos distintos y lo que el equipo ya sabe hacer.
 
 Tres reglas sobre ese número:
 
-- **El código no se lo cree.** Lo acota a 0–100, lo redondea y descarta las señales vacías. Un valor inválido ya guardado se descarta solo, sin arrastrar la lectura de la etapa entera.
-- **El total solo promedia lo que sigue sobre la mesa.** Si el equipo cambia una receta, el modelo puntuó otra cosa, y esa dimensión queda «sin medir».
-- **No se mezcla con la compatibilidad entre recetas.** Que dos no se sostengan juntas es un hecho comprobable y bloquea. El ajuste es un juicio y no bloquea nada. Meterlos en el mismo número borraría la diferencia que organiza toda la aplicación.
+- **El código no se lo cree.** El esquema lo acota a 0–100, y un valor inválido se descarta solo, sin arrastrar la lectura de la etapa entera, que se llevaría también las opciones y lo elegido.
+- **Mide lo elegido, no lo recomendado.** Cada alternativa trae su propia nota, así que cambiar de opción no deja esa dimensión sin medir: el total sigue a lo que el equipo decidió.
+- **No se mezcla con la compatibilidad.** Que dos opciones no se sostengan juntas es un hecho comprobable y bloquea. El ajuste es un juicio y no bloquea nada. Meterlos en el mismo número borraría la diferencia que organiza toda la aplicación.
 
 ## Flujo de trabajo
 

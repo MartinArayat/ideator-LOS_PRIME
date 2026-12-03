@@ -2,13 +2,8 @@ import { notFound } from "next/navigation";
 import { obtenerMiRol, obtenerProyecto } from "@/lib/proyectos/consultas";
 import { leerEstado } from "@/lib/proyectos/estado";
 import { revisarProyecto } from "@/lib/proyectos/revision";
-import {
-  nombrarEtapas,
-  ordenarHallazgos,
-} from "@/lib/proyectos/revision-profunda";
 import { TituloPantalla } from "../cajas";
 import { DescargarDocumento, GenerarDocumentos } from "./documentos";
-import { LanzarRevisor } from "./revisor";
 
 /**
  * Las acciones de esta pantalla llaman al modelo, que tarda entre 10 y 25
@@ -49,10 +44,8 @@ export default async function RevisionPage({
   const nombreArchivo = `${base}-producto.md`;
   const nombreArquitectura = `${base}-arquitectura.md`;
 
-  const profunda = estado.revisionProfunda;
   const pendientes = revision.hallazgos.filter((hallazgo) => hallazgo.bloquea);
   const avisos = revision.hallazgos.filter((hallazgo) => !hallazgo.bloquea);
-  const hallazgos = ordenarHallazgos(profunda.hallazgos);
   const hayDocumentos = documentoProducto.length > 0;
 
   return (
@@ -127,7 +120,6 @@ export default async function RevisionPage({
           {puedeEditar && (
             <section className="flex flex-col gap-2">
               <h2 className="text-sm font-medium">Qué puedes hacer</h2>
-              <LanzarRevisor proyectoId={id} yaHubo={profunda.generadoEn !== null} />
               <GenerarDocumentos
                 proyectoId={id}
                 listo={revision.listoParaGenerar}
@@ -163,9 +155,9 @@ export default async function RevisionPage({
 
         <div className="vidrio flex flex-col gap-3 p-3 lg:min-h-0">
           <div className="flex shrink-0 items-baseline justify-between gap-3 px-1">
-            <h2 className="text-sm font-medium">Qué hay que mirar</h2>
+            <h2 className="text-sm font-medium">Qué conviene mirar</h2>
             <span className="text-xs text-[var(--texto-tenue)]">
-              {avisos.length + hallazgos.length} para revisar
+              {avisos.length} para revisar
             </span>
           </div>
 
@@ -174,8 +166,8 @@ export default async function RevisionPage({
               <section className="flex flex-col gap-2">
                 <h3 className="text-sm font-medium">Comprobaciones automáticas</h3>
                 <p className="text-xs text-[var(--texto-tenue)]">
-                  Salen de comparar nombres y cruzar referencias entre etapas. No
-                  impiden generar.
+                  Salen de comparar nombres y cruzar referencias entre etapas, sin
+                  pasar por ningún modelo. No impiden generar.
                 </p>
                 <ul className="flex flex-col gap-1 text-sm text-[var(--texto-suave)]">
                   {avisos.map((hallazgo, i) => (
@@ -187,62 +179,6 @@ export default async function RevisionPage({
                 </ul>
               </section>
             )}
-
-            {/* Lo que encontró el revisor. Va aparte porque sale de un juicio
-                y un juicio se discute, no se cumple. */}
-            <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-medium">Revisión profunda</h3>
-              <p className="text-xs text-[var(--texto-tenue)]">
-                Las comprobaciones de arriba encuentran lo que se puede medir. Esta
-                lee las seis etapas buscando lo otro: las contradicciones de
-                sentido. Nada de lo que diga bloquea.
-              </p>
-
-              {hallazgos.length > 0 ? (
-                <ul className="flex flex-col gap-2">
-                  {hallazgos.map((hallazgo, i) => (
-                    <li
-                      key={`${hallazgo.texto.slice(0, 40)}-${i}`}
-                      className="vidrio-interior flex flex-col gap-1 p-3"
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <span className="text-sm font-medium">
-                          {nombrarEtapas(hallazgo.etapas)}
-                        </span>
-                        <span
-                          className={`insignia shrink-0 ${
-                            hallazgo.gravedad === "alta" ? "insignia-alerta" : ""
-                          }`}
-                        >
-                          {hallazgo.gravedad}
-                        </span>
-                      </div>
-                      <p className="text-sm">{hallazgo.texto}</p>
-                      {hallazgo.sugerencia && (
-                        <p className="text-sm text-[var(--texto-tenue)]">
-                          {hallazgo.sugerencia}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : profunda.generadoEn ? (
-                <p className="caja-logro text-sm">
-                  El revisor no encontró contradicciones entre las etapas.
-                </p>
-              ) : (
-                <p className="text-sm text-[var(--texto-tenue)]">
-                  Todavía no se ha lanzado.
-                </p>
-              )}
-
-              {profunda.generadoEn && (
-                <p className="text-xs text-[var(--texto-tenue)]">
-                  Revisado el {new Date(profunda.generadoEn).toLocaleString("es-CL")}
-                  {profunda.modelo && ` por ${profunda.modelo}`}.
-                </p>
-              )}
-            </section>
 
             <section className="flex flex-col gap-2">
               <h3 className="text-sm font-medium">Documentos finales</h3>

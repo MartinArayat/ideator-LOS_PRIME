@@ -1,6 +1,5 @@
 import "server-only";
 import { z } from "zod";
-import { CATALOGO } from "@/lib/proyectos/catalogo-arquitectura";
 import type { EstadoProyecto } from "@/lib/proyectos/estado";
 import { DIMENSIONES, recetaElegida } from "@/lib/proyectos/etapa5";
 import { generarEstructurado } from "./proveedor";
@@ -191,7 +190,7 @@ export function endpointsEnTexto(estado: EstadoProyecto): string {
 /** La arquitectura elegida, que es la que decide qué marcos tienen sentido. */
 export function arquitecturaEnTexto(estado: EstadoProyecto): string {
   const lineas = DIMENSIONES.map((dimension) => {
-    const receta = recetaElegida(estado.etapa5, dimension.clave, CATALOGO);
+    const receta = recetaElegida(estado.etapa5, dimension.clave);
     if (!receta) return `- ${dimension.titulo}: sin elegir`;
 
     const tecnologias = receta.tecnologias.map((tecnologia) => tecnologia.nombre).join(", ");
@@ -199,7 +198,7 @@ export function arquitecturaEnTexto(estado: EstadoProyecto): string {
   });
 
   const calidad = DIMENSIONES.flatMap((dimension) => {
-    const receta = recetaElegida(estado.etapa5, dimension.clave, CATALOGO);
+    const receta = recetaElegida(estado.etapa5, dimension.clave);
     return receta?.calidad ?? [];
   });
 

@@ -7,8 +7,13 @@ import {
   recomendarArquitecturaAccion,
   type EstadoEtapa5,
 } from "@/lib/proyectos/etapa5-accion";
-import { CATALOGO, recetasDe } from "@/lib/proyectos/catalogo-arquitectura";
-import { DIMENSIONES, type Etapa5, type Receta } from "@/lib/proyectos/etapa5";
+import {
+  buscarOpcion,
+  DIMENSIONES,
+  opcionesDe,
+  type Etapa5,
+  type Receta,
+} from "@/lib/proyectos/etapa5";
 
 const INICIAL: EstadoEtapa5 = { error: null };
 
@@ -30,19 +35,16 @@ export function Recomendar({
   return (
     <form action={accion} className="flex flex-col gap-2">
       <input type="hidden" name="proyectoId" value={proyectoId} />
-      <button
-        disabled={generando}
-        className="boton boton-principal self-start"
-      >
+      <button disabled={generando} className="boton boton-principal self-start">
         {generando
-          ? "Recomendando…"
+          ? "Pensando la arquitectura…"
           : yaExiste
-            ? "Volver a recomendar"
-            : "Recomendar la arquitectura"}
+            ? "Volver a proponer"
+            : "Proponer la arquitectura"}
       </button>
       {yaExiste && (
         <p className="text-xs text-[var(--texto-tenue)]">
-          Volver a recomendar reemplaza las recetas elegidas.
+          Volver a proponer reemplaza las opciones y lo que esté elegido.
         </p>
       )}
       <Aviso estado={estado} />
@@ -176,6 +178,11 @@ function Ajuste({
  * La recomendada se marca, pero la elegida es la que manda. Lo que decide no
  * son las tecnologías sino el "cuándo conviene" y el "cuándo no", así que van
  * en la tarjeta y no escondidos detrás de un clic.
+ *
+ * Las opciones salen del proyecto y no de un catálogo del repositorio: las
+ * escribió el agente para este producto. Por eso cada dimensión puede tener
+ * dos o tres alternativas distintas en cada proyecto, y por eso la tarjeta de
+ * la recomendada explica por qué esa y no las otras.
  */
 export function Arquitectura({
   proyectoId,
@@ -186,32 +193,49 @@ export function Arquitectura({
   etapa5: Etapa5;
   soloLectura: boolean;
 }) {
+  if (etapa5.opciones.length === 0) {
+    return (
+      <p className="m-auto max-w-sm text-center text-sm text-[var(--texto-tenue)]">
+        Las opciones de arquitectura aparecen acá en cuanto el arquitecto las
+        proponga para este producto.
+      </p>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5">
       {DIMENSIONES.map((dimension) => {
+        const alternativas = opcionesDe(etapa5, dimension.clave);
+        if (alternativas.length === 0) return null;
+
         const elegidaId = etapa5.seleccion[dimension.clave];
         const recomendadaId = etapa5.recomendadas[dimension.clave];
-        const justificacion = etapa5.justificaciones[dimension.clave];
-        const elegida = CATALOGO.find((receta) => receta.id === elegidaId);
-        const ajuste = etapa5.ajustes[dimension.clave];
-        const senales = etapa5.senales[dimension.clave] ?? [];
+        const elegida = buscarOpcion(etapa5, elegidaId);
 
         return (
           <section key={dimension.clave} className="flex flex-col gap-2">
-            <h3 className="text-sm font-medium">{dimension.titulo}</h3>
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-sm font-medium">{dimension.titulo}</h3>
+              <span className="text-xs text-[var(--texto-tenue)]">
+                {alternativas.length}{" "}
+                {alternativas.length === 1 ? "opción propuesta" : "opciones propuestas"}
+              </span>
+            </div>
 
-            {elegida && justificacion && (
-              <p className="text-sm text-[var(--texto-suave)]">{justificacion}</p>
+            {/* Por qué la recomendada y no las otras. Es lo que un catálogo
+                fijo no podía dar: las alternativas eran siempre las mismas. */}
+            {elegida?.porQueEstaYNoOtra && (
+              <p className="text-sm text-[var(--texto-suave)]">
+                {elegida.porQueEstaYNoOtra}
+              </p>
             )}
 
-            <Ajuste
-              valor={ajuste}
-              senales={senales}
-              vigente={Boolean(recomendadaId) && elegidaId === recomendadaId}
-            />
+            {elegida && (
+              <Ajuste valor={elegida.ajuste} senales={elegida.senales} vigente />
+            )}
 
             <ul className="grid gap-2 sm:grid-cols-2">
-              {recetasDe(dimension.clave).map((receta) => {
+              {alternativas.map((receta) => {
                 const esElegida = receta.id === elegidaId;
 
                 return (
@@ -223,16 +247,15 @@ export function Arquitectura({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-sm font-medium">{receta.nombre}</span>
-                      <span className="flex shrink-0 gap-1">
+                      <span className="flex shrink-0 items-center gap-1">
+                        {receta.ajuste !== null && (
+                          <span className="insignia tabular-nums">{receta.ajuste}</span>
+                        )}
                         {receta.id === recomendadaId && (
-                          <span className="insignia">
-                            Recomendada
-                          </span>
+                          <span className="insignia">Recomendada</span>
                         )}
                         {esElegida && (
-                          <span className="insignia insignia-fuerte">
-                            Elegida
-                          </span>
+                          <span className="insignia insignia-fuerte">Elegida</span>
                         )}
                       </span>
                     </div>
@@ -251,6 +274,14 @@ export function Arquitectura({
                         <dd className="inline">{receta.evitarCuando}</dd>
                       </div>
                     </dl>
+
+                    {receta.senales.length > 0 && !esElegida && (
+                      <ul className="flex flex-col gap-0.5 text-xs text-[var(--texto-tenue)]">
+                        {receta.senales.map((senal) => (
+                          <li key={senal}>· {senal}</li>
+                        ))}
+                      </ul>
+                    )}
 
                     <Tecnologias receta={receta} />
 

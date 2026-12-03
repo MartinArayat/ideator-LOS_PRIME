@@ -4,11 +4,18 @@ import { z } from "zod";
  * Etapa 5: arquitectura.
  *
  * La arquitectura no se elige de un menú de arquitecturas: se compone. El
- * equipo escoge una receta por dimensión (dónde viven los datos, qué corre en
+ * equipo escoge una opción por dimensión (dónde viven los datos, qué corre en
  * el servidor, qué ve el usuario y cómo se opera) y la arquitectura es el
  * resultado de las cuatro juntas.
  *
- * Lo que distingue a una receta de una lista de tecnologías es lo que trae
+ * Las opciones las genera el agente para ESTE producto y se guardan con el
+ * proyecto. Antes salían de un catálogo de doce recetas escritas a mano: si
+ * el producto necesitaba algo que no estuviera ahí —trabajar sin conexión,
+ * tiempo real, un monolito modular—, lo que se recomendaba era la menos mala
+ * de doce, con una justificación que sonaba a medida y no lo era. Y quien
+ * leía la pantalla no tenía cómo saberlo.
+ *
+ * Lo que distingue a una opción de una lista de tecnologías es lo que trae
  * alrededor: cuándo conviene, cuándo no, qué archivos hay que crear y qué
  * habría que probar. Eso es lo que necesita quien vaya a implementar.
  */
@@ -50,6 +57,24 @@ export const esquemaReceta = z.object({
   familia: esquemaFamiliaDatos.nullable().default(null),
   /** Solo fuera de datos: con qué familias de datos funciona. Vacío es cualquiera. */
   familiasDeDatos: z.array(esquemaFamiliaDatos).default([]),
+  /**
+   * Qué tan bien calza con ESTE producto, de 0 a 100.
+   *
+   * Vive en la opción y no en un mapa por dimensión, que es donde estaba
+   * cuando las opciones eran fijas. Así cada alternativa lleva su nota, y
+   * elegir una distinta de la recomendada ya no deja esa dimensión sin medir:
+   * la elegida también tiene la suya.
+   *
+   * Fuera de rango se descarta solo, sin arrastrar la lectura de la etapa
+   * entera, que se llevaría por delante las opciones y lo elegido.
+   */
+  ajuste: z.number().min(0).max(100).nullable().default(null).catch(null),
+  /** Lo del producto que sustenta ese número. Sin esto, el número no se discute. */
+  senales: z.array(z.string()).default([]),
+  /** Si es la que el agente recomienda en su dimensión. */
+  recomendada: z.boolean().default(false),
+  /** Por qué esta y no las otras de su dimensión. Solo en la recomendada. */
+  porQueEstaYNoOtra: z.string().default(""),
 });
 
 export const esquemaSeleccion = z.object({
@@ -59,43 +84,18 @@ export const esquemaSeleccion = z.object({
   operacion: z.string().nullable().default(null),
 });
 
-/**
- * Qué tan bien calza una receta con ESTE producto, de 0 a 100.
- *
- * Una por dimensión, con las señales concretas que la sustentan. El número
- * solo no se puede defender: «87» no dice nada si al lado no está la regla
- * de unicidad, el rol o la restricción que lo justifica.
- *
- * Es el ajuste de la **recomendación**, no de lo que el equipo terminó
- * eligiendo: el modelo puntúa lo que propone, y si el equipo elige otra cosa
- * esa dimensión queda sin medir en vez de inventarle una nota.
- *
- * Un valor fuera de rango se descarta solo, sin arrastrar al resto. Sin el
- * «catch», un 140 guardado por error haría fallar la lectura de la etapa
- * entera y el proyecto perdería también las recetas elegidas.
- */
-const ajuste = z.number().min(0).max(100).nullable().default(null).catch(null);
-
-export const esquemaAjustes = z.object({
-  datos: ajuste,
-  backend: ajuste,
-  frontend: ajuste,
-  operacion: ajuste,
-});
-
-export const esquemaSenales = z.object({
-  datos: z.array(z.string()).default([]),
-  backend: z.array(z.string()).default([]),
-  frontend: z.array(z.string()).default([]),
-  operacion: z.array(z.string()).default([]),
-});
 
 export const esquemaEtapa5 = z.object({
-  /** Qué tan bien calza cada recomendación, de 0 a 100. */
-  ajustes: esquemaAjustes.prefault({}),
-  /** Qué del producto sustenta cada ajuste. Sin esto el número no se discute. */
-  senales: esquemaSenales.prefault({}),
-  /** Lo que la aplicación sugiere, derivado de las etapas anteriores. */
+  /**
+   * Las alternativas que el agente generó para este producto.
+   *
+   * Viven con el proyecto y no en un archivo del repositorio: son de este
+   * producto y de ningún otro. Guardarlas es lo que permite que la pantalla
+   * y el documento muestren por qué se descartó cada una, y que volver a
+   * abrir el proyecto en un mes siga explicando la decisión.
+   */
+  opciones: z.array(esquemaReceta).default([]),
+  /** Lo que el agente recomienda. */
   recomendadas: esquemaSeleccion.prefault({}),
   /** Por qué recomienda cada una, en palabras del producto y no genéricas. */
   justificaciones: z.record(z.string(), z.string()).default({}),
@@ -107,8 +107,6 @@ export const esquemaEtapa5 = z.object({
 export type Tecnologia = z.infer<typeof esquemaTecnologia>;
 export type Receta = z.infer<typeof esquemaReceta>;
 export type Seleccion = z.infer<typeof esquemaSeleccion>;
-export type Ajustes = z.infer<typeof esquemaAjustes>;
-export type Senales = z.infer<typeof esquemaSenales>;
 export type Etapa5 = z.infer<typeof esquemaEtapa5>;
 
 export function etapa5Vacia(): Etapa5 {
@@ -120,112 +118,143 @@ export function leerEtapa5(valor: unknown): Etapa5 {
   return resultado.success ? resultado.data : etapa5Vacia();
 }
 
-/** La receta elegida en una dimensión, si existe en el catálogo. */
-export function recetaElegida(
-  etapa5: Etapa5,
-  dimension: ClaveDimension,
-  catalogo: Receta[],
-): Receta | null {
-  const id = etapa5.seleccion[dimension];
+/** Las alternativas de una dimensión, de mejor a peor ajuste. */
+export function opcionesDe(etapa5: Etapa5, dimension: ClaveDimension): Receta[] {
+  return etapa5.opciones
+    .filter((opcion) => opcion.dimension === dimension)
+    .sort((una, otra) => (otra.ajuste ?? -1) - (una.ajuste ?? -1));
+}
+
+export function buscarOpcion(etapa5: Etapa5, id: string | null): Receta | null {
   if (!id) return null;
-  return catalogo.find((receta) => receta.id === id) ?? null;
+  return etapa5.opciones.find((opcion) => opcion.id === id) ?? null;
+}
+
+/** La opción elegida en una dimensión. */
+export function recetaElegida(etapa5: Etapa5, dimension: ClaveDimension): Receta | null {
+  const opcion = buscarOpcion(etapa5, etapa5.seleccion[dimension]);
+  return opcion && opcion.dimension === dimension ? opcion : null;
 }
 
 /**
  * Problemas de la arquitectura compuesta.
  *
- * El que importa es el último: cuatro recetas razonables por separado pueden
+ * El que importa es el último: cuatro opciones razonables por separado pueden
  * no funcionar juntas. Un backend que habla con documentos sobre una base
  * relacional no se sostiene, y es el tipo de error que nadie nota hasta que
  * alguien intenta construirlo.
+ *
+ * Esto sigue bloqueando aunque las opciones ya no salgan de un catálogo fijo.
+ * Que dos no se sostengan juntas es comprobable: cada opción declara con qué
+ * familia de datos trabaja, y el código compara. No depende de que alguien
+ * haya escrito las opciones a mano.
  */
-export function problemasDeLaArquitectura(etapa5: Etapa5, catalogo: Receta[]): string[] {
+export function problemasDeLaArquitectura(etapa5: Etapa5): string[] {
   const problemas: string[] = [];
 
   for (const dimension of DIMENSIONES) {
     const id = etapa5.seleccion[dimension.clave];
 
     if (!id) {
-      problemas.push(`Falta elegir una receta para ${dimension.titulo}.`);
+      problemas.push(`Falta elegir una opción para ${dimension.titulo}.`);
       continue;
     }
 
-    const receta = catalogo.find((otra) => otra.id === id);
-    if (!receta) {
-      problemas.push(`La receta elegida para ${dimension.titulo} no existe en el catálogo.`);
+    const opcion = buscarOpcion(etapa5, id);
+    if (!opcion) {
+      problemas.push(
+        `La opción elegida para ${dimension.titulo} ya no está entre las propuestas.`,
+      );
       continue;
     }
 
-    if (receta.dimension !== dimension.clave) {
-      problemas.push(`«${receta.nombre}» no es una receta de ${dimension.titulo}.`);
+    if (opcion.dimension !== dimension.clave) {
+      problemas.push(`«${opcion.nombre}» no es una opción de ${dimension.titulo}.`);
     }
   }
 
-  problemas.push(...incompatibilidades(etapa5, catalogo));
+  problemas.push(...incompatibilidades(etapa5));
 
   return problemas;
 }
 
-/** Recetas que por separado están bien y juntas no se sostienen. */
-function incompatibilidades(etapa5: Etapa5, catalogo: Receta[]): string[] {
-  const datos = recetaElegida(etapa5, "datos", catalogo);
+/** Opciones que por separado están bien y juntas no se sostienen. */
+function incompatibilidades(etapa5: Etapa5): string[] {
+  const datos = recetaElegida(etapa5, "datos");
   if (!datos?.familia) return [];
 
   return DIMENSIONES.filter((dimension) => dimension.clave !== "datos")
-    .map((dimension) => recetaElegida(etapa5, dimension.clave, catalogo))
-    .filter((receta): receta is Receta => receta !== null)
+    .map((dimension) => recetaElegida(etapa5, dimension.clave))
+    .filter((opcion): opcion is Receta => opcion !== null)
     .filter(
-      (receta) =>
-        receta.familiasDeDatos.length > 0 && !receta.familiasDeDatos.includes(datos.familia!),
+      (opcion) =>
+        opcion.familiasDeDatos.length > 0 && !opcion.familiasDeDatos.includes(datos.familia!),
     )
     .map(
-      (receta) =>
-        `«${receta.nombre}» espera una base ${receta.familiasDeDatos.join(" o ")} y ` +
+      (opcion) =>
+        `«${opcion.nombre}» espera una base ${opcion.familiasDeDatos.join(" o ")} y ` +
         `«${datos.nombre}» es ${datos.familia}. Las dos juntas no se sostienen.`,
     );
 }
 
-export function arquitecturaAprobable(etapa5: Etapa5, catalogo: Receta[]): boolean {
-  return problemasDeLaArquitectura(etapa5, catalogo).length === 0;
+export function arquitecturaAprobable(etapa5: Etapa5): boolean {
+  return problemasDeLaArquitectura(etapa5).length === 0;
 }
 
 /** Avisos: no impiden aprobar. */
-export function avisosDeLaArquitectura(etapa5: Etapa5, catalogo: Receta[]): string[] {
-  return DIMENSIONES.filter((dimension) => {
+export function avisosDeLaArquitectura(etapa5: Etapa5): string[] {
+  const avisos: string[] = [];
+
+  for (const dimension of DIMENSIONES) {
     const recomendada = etapa5.recomendadas[dimension.clave];
     const elegida = etapa5.seleccion[dimension.clave];
-    return recomendada && elegida && recomendada !== elegida;
-  }).map((dimension) => {
-    const recomendada = catalogo.find(
-      (receta) => receta.id === etapa5.recomendadas[dimension.clave],
-    );
-    return (
-      `En ${dimension.titulo} se recomendó «${recomendada?.nombre ?? "otra receta"}» ` +
-      `y el equipo eligió otra. Conviene dejar escrito por qué, porque el documento ` +
-      `final va a explicar la elegida.`
-    );
-  });
+
+    if (recomendada && elegida && recomendada !== elegida) {
+      const propuesta = buscarOpcion(etapa5, recomendada);
+      avisos.push(
+        `En ${dimension.titulo} se recomendó «${propuesta?.nombre ?? "otra opción"}» ` +
+          `y el equipo eligió otra. Conviene dejar escrito por qué, porque el documento ` +
+          `final va a explicar la elegida.`,
+      );
+    }
+
+    // Una sola alternativa no es una elección. Pasa cuando el agente se queda
+    // corto, y conviene decirlo: el equipo aprobaría creyendo que comparó.
+    if (opcionesDe(etapa5, dimension.clave).length === 1) {
+      avisos.push(
+        `En ${dimension.titulo} se propuso una sola opción, así que no hubo nada que ` +
+          `comparar. Vale la pena volver a proponer si la decisión importa.`,
+      );
+    }
+  }
+
+  return avisos;
 }
 
 /**
- * El ajuste de la recomendación completa.
+ * El ajuste de la arquitectura elegida.
  *
- * Es el promedio de las cuatro dimensiones, y mide una cosa concreta: qué tan
- * bien el catálogo cubre a ESTE producto. Un total bajo no dice que la
- * arquitectura esté mal, dice que ninguna de las recetas disponibles calza
- * del todo, que es información útil y distinta.
+ * Promedia las cuatro dimensiones y mide una cosa concreta: qué tan bien las
+ * opciones propuestas calzan con ESTE producto. Un total bajo no dice que la
+ * arquitectura esté mal, dice que ni siquiera la mejor alternativa que se
+ * encontró termina de calzar, y que conviene mirarlo a mano.
  *
- * No se mezcla con la compatibilidad entre recetas. Que dos recetas no se
- * sostengan juntas es un hecho comprobable y bloquea; el ajuste es un juicio
- * y no bloquea nada. Meterlos en el mismo número borraría esa diferencia, que
- * es la que organiza toda la aplicación.
+ * Mide lo **elegido** y no lo recomendado. Cuando las opciones salían de un
+ * catálogo fijo solo se puntuaba la recomendación, así que cambiar de receta
+ * dejaba esa dimensión sin nota. Ahora cada alternativa trae la suya y el
+ * número sigue a lo que el equipo decidió.
+ *
+ * No se mezcla con la compatibilidad entre opciones. Que dos no se sostengan
+ * juntas es un hecho comprobable y bloquea; el ajuste es un juicio y no
+ * bloquea nada. Meterlos en el mismo número borraría esa diferencia, que es
+ * la que organiza toda la aplicación.
  */
 export type Puntaje = {
-  /** Promedio de las dimensiones medidas, o null si no hay ninguna. */
+  /** Promedio de las dimensiones con nota, o null si no hay ninguna. */
   total: number | null;
   /** Cuántas de las cuatro dimensiones tienen ajuste. */
   medidas: number;
-  /** Dimensiones donde el equipo eligió algo distinto de lo recomendado. */
+  /** Dimensiones sin elegir, o cuya opción elegida no trae nota. */
   sinMedir: ClaveDimension[];
 };
 
@@ -234,18 +263,14 @@ export function puntajeDeArquitectura(etapa5: Etapa5): Puntaje {
   const valores: number[] = [];
 
   for (const dimension of DIMENSIONES) {
-    const ajuste = etapa5.ajustes[dimension.clave];
-    const recomendada = etapa5.recomendadas[dimension.clave];
-    const elegida = etapa5.seleccion[dimension.clave];
+    const elegida = recetaElegida(etapa5, dimension.clave);
 
-    // El modelo puntuó lo que recomendó. Si el equipo eligió otra receta, ese
-    // número ya no habla de lo que hay sobre la mesa.
-    if (ajuste === null || !recomendada || elegida !== recomendada) {
+    if (!elegida || elegida.ajuste === null) {
       sinMedir.push(dimension.clave);
       continue;
     }
 
-    valores.push(ajuste);
+    valores.push(elegida.ajuste);
   }
 
   return {

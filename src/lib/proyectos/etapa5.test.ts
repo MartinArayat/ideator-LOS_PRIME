@@ -1,142 +1,170 @@
 import { describe, expect, it } from "vitest";
-import { CATALOGO, recetasDe } from "./catalogo-arquitectura";
 import {
   arquitecturaAprobable,
   avisosDeLaArquitectura,
+  buscarOpcion,
   DIMENSIONES,
   leerEtapa5,
+  opcionesDe,
   problemasDeLaArquitectura,
   recetaElegida,
 } from "./etapa5";
 
-const completa = {
-  seleccion: {
-    datos: "datos-postgres",
-    backend: "backend-django",
-    frontend: "frontend-next",
-    operacion: "operacion-compose",
-  },
-};
+/**
+ * Las opciones las genera el agente para cada producto, así que las pruebas
+ * se las inventan. Antes venían de un catálogo del repositorio y había que
+ * probar el catálogo; ahora lo que hay que probar es qué hace el código con
+ * lo que le entreguen, que es lo que de verdad puede variar.
+ */
+function opcion(
+  dimension: "datos" | "backend" | "frontend" | "operacion",
+  id: string,
+  nombre: string,
+  extra: Record<string, unknown> = {},
+) {
+  return { id, dimension, nombre, usarCuando: "a", evitarCuando: "b", ...extra };
+}
 
-describe("el catálogo", () => {
-  it("tiene recetas en las cuatro dimensiones", () => {
-    for (const dimension of DIMENSIONES) {
-      expect(recetasDe(dimension.clave).length).toBeGreaterThan(0);
-    }
+const OPCIONES = [
+  opcion("datos", "d1", "PostgreSQL", { familia: "relacional", ajuste: 90, recomendada: true }),
+  opcion("datos", "d2", "MongoDB", { familia: "documental", ajuste: 40 }),
+  opcion("backend", "b1", "Next.js", { ajuste: 85, recomendada: true }),
+  opcion("backend", "b2", "Express sobre documentos", {
+    familiasDeDatos: ["documental"],
+    ajuste: 55,
+  }),
+  opcion("frontend", "f1", "Next.js App Router", { ajuste: 80, recomendada: true }),
+  opcion("operacion", "o1", "Plataforma administrada", { ajuste: 75, recomendada: true }),
+];
+
+function etapa5(seleccion: Record<string, string | null>, extra: Record<string, unknown> = {}) {
+  return leerEtapa5({
+    opciones: OPCIONES,
+    recomendadas: { datos: "d1", backend: "b1", frontend: "f1", operacion: "o1" },
+    seleccion,
+    ...extra,
+  });
+}
+
+const COHERENTE = { datos: "d1", backend: "b1", frontend: "f1", operacion: "o1" };
+
+describe("las opciones propuestas", () => {
+  it("se agrupan por dimensión", () => {
+    expect(opcionesDe(etapa5(COHERENTE), "datos").map((una) => una.id)).toEqual(["d1", "d2"]);
+    expect(opcionesDe(etapa5(COHERENTE), "frontend").map((una) => una.id)).toEqual(["f1"]);
   });
 
-  it("cada receta dice cuándo conviene y cuándo no", () => {
-    // Una lista de tecnologías sin esto no ayuda a decidir.
-    for (const receta of CATALOGO) {
-      expect(receta.usarCuando.length, receta.nombre).toBeGreaterThan(0);
-      expect(receta.evitarCuando.length, receta.nombre).toBeGreaterThan(0);
-      expect(receta.tecnologias.length, receta.nombre).toBeGreaterThan(0);
-      expect(receta.archivos.length, receta.nombre).toBeGreaterThan(0);
-      expect(receta.calidad.length, receta.nombre).toBeGreaterThan(0);
-    }
+  it("vienen de mejor a peor ajuste, no en el orden en que las propuso", () => {
+    // Arrange: la de ajuste 40 se registró antes que la de 90.
+    const desordenadas = leerEtapa5({
+      opciones: [
+        opcion("datos", "baja", "Una", { ajuste: 40 }),
+        opcion("datos", "alta", "Otra", { ajuste: 90 }),
+      ],
+    });
+
+    // Act + Assert
+    expect(opcionesDe(desordenadas, "datos").map((una) => una.id)).toEqual(["alta", "baja"]);
   });
 
-  it("no hay dos recetas con el mismo identificador", () => {
-    const ids = CATALOGO.map((receta) => receta.id);
+  it("una sin ajuste queda al final, no primera", () => {
+    const mezcladas = leerEtapa5({
+      opciones: [
+        opcion("datos", "sin", "Sin nota"),
+        opcion("datos", "con", "Con nota", { ajuste: 10 }),
+      ],
+    });
 
-    expect(new Set(ids).size).toBe(ids.length);
+    expect(opcionesDe(mezcladas, "datos").map((una) => una.id)).toEqual(["con", "sin"]);
   });
 
-  it("solo las recetas de datos declaran familia", () => {
-    for (const receta of CATALOGO) {
-      if (receta.dimension === "datos") {
-        expect(receta.familia, receta.nombre).not.toBeNull();
-      } else {
-        expect(receta.familia, receta.nombre).toBeNull();
-      }
-    }
+  it("buscar una que no existe devuelve nada, no revienta", () => {
+    expect(buscarOpcion(etapa5(COHERENTE), "inventada")).toBeNull();
+    expect(buscarOpcion(etapa5(COHERENTE), null)).toBeNull();
   });
 });
 
-describe("problemasDeLaArquitectura", () => {
+describe("la opción elegida", () => {
+  it("se encuentra por su identificador", () => {
+    expect(recetaElegida(etapa5(COHERENTE), "datos")?.nombre).toBe("PostgreSQL");
+  });
+
+  it("no se devuelve si pertenece a otra dimensión", () => {
+    // Arrange: alguien dejó una opción de datos en la casilla del backend.
+    const cruzada = etapa5({ ...COHERENTE, backend: "d1" });
+
+    // Assert
+    expect(recetaElegida(cruzada, "backend")).toBeNull();
+  });
+});
+
+describe("problemas de la arquitectura", () => {
   it("una arquitectura completa y coherente se puede aprobar", () => {
-    const etapa5 = leerEtapa5(completa);
-
-    expect(problemasDeLaArquitectura(etapa5, CATALOGO)).toEqual([]);
-    expect(arquitecturaAprobable(etapa5, CATALOGO)).toBe(true);
+    expect(problemasDeLaArquitectura(etapa5(COHERENTE))).toEqual([]);
+    expect(arquitecturaAprobable(etapa5(COHERENTE))).toBe(true);
   });
 
-  it("reclama las dimensiones sin elegir", () => {
-    const etapa5 = leerEtapa5({ seleccion: { datos: "datos-postgres" } });
+  it("reclama cada dimensión sin elegir", () => {
+    const vacia = etapa5({ datos: null, backend: null, frontend: null, operacion: null });
 
-    expect(problemasDeLaArquitectura(etapa5, CATALOGO)).toContainEqual(
-      expect.stringContaining("Backend"),
-    );
+    expect(problemasDeLaArquitectura(vacia)).toHaveLength(DIMENSIONES.length);
   });
 
-  it("reclama una receta que no está en el catálogo", () => {
-    const etapa5 = leerEtapa5({ ...completa, seleccion: { ...completa.seleccion, datos: "datos-oracle" } });
+  it("reclama una opción que ya no está entre las propuestas", () => {
+    // Pasa si se vuelve a proponer y la elegida de antes desapareció.
+    const huerfana = etapa5({ ...COHERENTE, datos: "d9" });
 
-    expect(problemasDeLaArquitectura(etapa5, CATALOGO)).toContainEqual(
-      expect.stringContaining("no existe en el catálogo"),
-    );
+    expect(problemasDeLaArquitectura(huerfana)[0]).toContain("ya no está entre las propuestas");
   });
 
-  it("detecta dos recetas que por separado están bien y juntas no", () => {
-    // Express con Mongoose sobre PostgreSQL: nadie lo nota hasta construirlo.
-    const etapa5 = leerEtapa5({
-      seleccion: { ...completa.seleccion, backend: "backend-express-mongo" },
-    });
+  it("bloquea un backend de documentos sobre una base relacional", () => {
+    // Arrange: las dos son razonables por separado.
+    const incompatible = etapa5({ ...COHERENTE, backend: "b2" });
 
-    expect(problemasDeLaArquitectura(etapa5, CATALOGO)).toContainEqual(
-      expect.stringContaining("no se sostienen"),
-    );
+    // Act
+    const problemas = problemasDeLaArquitectura(incompatible);
+
+    // Assert: es el error que nadie nota hasta que intenta construirlo.
+    expect(problemas).toHaveLength(1);
+    expect(problemas[0]).toContain("no se sostienen");
+    expect(arquitecturaAprobable(incompatible)).toBe(false);
   });
 
-  it("deja pasar el backend que sí calza con la base elegida", () => {
-    const etapa5 = leerEtapa5({
-      seleccion: {
-        ...completa.seleccion,
-        datos: "datos-mongodb",
-        backend: "backend-express-mongo",
-      },
-    });
+  it("no bloquea ese mismo backend sobre la base que sí espera", () => {
+    const coherente = etapa5({ ...COHERENTE, datos: "d2", backend: "b2" });
 
-    expect(problemasDeLaArquitectura(etapa5, CATALOGO)).toEqual([]);
+    expect(problemasDeLaArquitectura(coherente)).toEqual([]);
   });
 
-  it("un backend sin exigencias funciona con cualquier base", () => {
-    const etapa5 = leerEtapa5({
-      seleccion: { ...completa.seleccion, datos: "datos-mongodb", backend: "backend-next" },
-    });
+  it("una opción que funciona con cualquier familia no choca con ninguna", () => {
+    const conMongo = etapa5({ ...COHERENTE, datos: "d2" });
 
-    expect(problemasDeLaArquitectura(etapa5, CATALOGO)).toEqual([]);
+    // b1 no declara familias, así que sirve con las dos.
+    expect(problemasDeLaArquitectura(conMongo)).toEqual([]);
   });
 });
 
-describe("avisosDeLaArquitectura", () => {
-  it("avisa cuando el equipo eligió distinto de lo recomendado, sin bloquear", () => {
-    const etapa5 = leerEtapa5({
-      ...completa,
-      recomendadas: { ...completa.seleccion, datos: "datos-sqlite" },
+describe("avisos", () => {
+  it("dice cuándo el equipo se apartó de la recomendación", () => {
+    const apartada = etapa5({ ...COHERENTE, datos: "d2" });
+
+    expect(avisosDeLaArquitectura(apartada)[0]).toContain("PostgreSQL");
+  });
+
+  it("avisa cuando una dimensión trae una sola opción: no hubo qué comparar", () => {
+    const avisos = avisosDeLaArquitectura(etapa5(COHERENTE));
+
+    // frontend y operación tienen una sola alternativa en este fixture.
+    expect(avisos.filter((aviso) => aviso.includes("una sola opción"))).toHaveLength(2);
+  });
+
+  it("no avisa de nada cuando se sigue la recomendación y hubo alternativas", () => {
+    const soloDatos = leerEtapa5({
+      opciones: OPCIONES.filter((una) => una.dimension === "datos"),
+      recomendadas: { datos: "d1" },
+      seleccion: { datos: "d1" },
     });
 
-    expect(avisosDeLaArquitectura(etapa5, CATALOGO)).toHaveLength(1);
-    expect(arquitecturaAprobable(etapa5, CATALOGO)).toBe(true);
-  });
-
-  it("no avisa cuando el equipo siguió la recomendación", () => {
-    const etapa5 = leerEtapa5({ ...completa, recomendadas: completa.seleccion });
-
-    expect(avisosDeLaArquitectura(etapa5, CATALOGO)).toEqual([]);
-  });
-});
-
-describe("recetaElegida", () => {
-  it("devuelve la receta de esa dimensión", () => {
-    const etapa5 = leerEtapa5(completa);
-
-    expect(recetaElegida(etapa5, "operacion", CATALOGO)?.nombre).toBe(
-      "Contenedores con Docker Compose",
-    );
-  });
-
-  it("devuelve null cuando todavía no se elige", () => {
-    expect(recetaElegida(leerEtapa5({}), "datos", CATALOGO)).toBeNull();
+    expect(avisosDeLaArquitectura(soloDatos)).toEqual([]);
   });
 });

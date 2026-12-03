@@ -5,7 +5,6 @@ import { leerEtapa3, problemasDeLaApi } from "./etapa3";
 import { leerEtapa4, problemasDelFrontend } from "./etapa4";
 import { DIMENSIONES, leerEtapa5, problemasDeLaArquitectura } from "./etapa5";
 import { leerEtapa6, problemasDeLasPruebas } from "./etapa6";
-import { CATALOGO } from "./catalogo-arquitectura";
 import { buscarContradicciones } from "./contradicciones";
 
 /**
@@ -71,7 +70,7 @@ export function revisarProyecto(estado: EstadoProyecto): Revision {
     [
       "Etapa 5",
       Object.values(etapa5.seleccion).some(Boolean),
-      problemasDeLaArquitectura(etapa5, CATALOGO),
+      problemasDeLaArquitectura(etapa5),
       etapa5.aprobado,
     ],
     [
