@@ -105,7 +105,6 @@ export function aplicarCascada(estado: EstadoProyecto): EstadoProyecto {
     etapa5: { ...estado.etapa5, aprobado: false },
     etapa6: { ...estado.etapa6, aprobado: false },
     // Leyó una especificación que ya no es esta.
-    revisionProfunda: { hallazgos: [], generadoEn: null, modelo: "" },
     documentos: { producto: "", arquitectura: "", generadoEn: null },
   };
 }

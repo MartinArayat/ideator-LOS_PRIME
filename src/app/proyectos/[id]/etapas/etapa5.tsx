@@ -1,4 +1,3 @@
-import { CATALOGO } from "@/lib/proyectos/catalogo-arquitectura";
 import type { EstadoProyecto } from "@/lib/proyectos/estado";
 import type { Modo } from "@/lib/proyectos/modo";
 import { leerEtapa4 } from "@/lib/proyectos/etapa4";
@@ -36,8 +35,8 @@ export function Etapa5({
   const hayArquitectura = Object.values(etapa5.seleccion).some(Boolean);
 
   const puntaje = puntajeDeArquitectura(etapa5);
-  const problemas = hayArquitectura ? problemasDeLaArquitectura(etapa5, CATALOGO) : [];
-  const avisos = hayArquitectura ? avisosDeLaArquitectura(etapa5, CATALOGO) : [];
+  const problemas = hayArquitectura ? problemasDeLaArquitectura(etapa5) : [];
+  const avisos = hayArquitectura ? avisosDeLaArquitectura(etapa5) : [];
 
   return (
     <>
@@ -59,15 +58,15 @@ export function Etapa5({
           {hayArquitectura && puntaje.total !== null && (
             <section className="vidrio flex flex-col gap-2 p-4">
               <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-sm font-medium">Ajuste de la recomendación</h3>
+                <h3 className="text-sm font-medium">Ajuste de la arquitectura</h3>
                 <span className="text-lg tabular-nums">{puntaje.total}/100</span>
               </div>
 
               <p className="text-xs text-[var(--texto-tenue)]">
-                Promedio de {puntaje.medidas} de {DIMENSIONES.length} dimensiones.
-                Mide qué tan bien el catálogo cubre a este producto, no si la
-                tecnología es buena: un ajuste bajo dice que ninguna receta
-                disponible calza del todo y que conviene revisar a mano.
+                Promedio de {puntaje.medidas} de {DIMENSIONES.length} dimensiones,
+                sobre lo que el equipo eligió. Mide cuánto calza con este
+                producto, no si la tecnología es buena: un ajuste bajo dice que
+                ni la mejor alternativa que se encontró termina de calzar.
               </p>
 
               {puntaje.sinMedir.length > 0 && (
@@ -79,13 +78,13 @@ export function Etapa5({
                         DIMENSIONES.find((una) => una.clave === clave)?.titulo ?? clave,
                     )
                     .join(", ")}
-                  . El equipo eligió algo distinto de lo recomendado, así que ahí
-                  el número no habla de lo que hay sobre la mesa.
+                  . O no se ha elegido nada ahí, o la opción elegida vino sin
+                  nota.
                 </p>
               )}
 
               <p className="text-xs text-[var(--texto-tenue)]">
-                No se mezcla con la compatibilidad entre recetas: que dos no se
+                No se mezcla con la compatibilidad entre opciones: que dos no se
                 sostengan juntas es un hecho y bloquea; esto es un juicio y no
                 bloquea nada.
               </p>
@@ -101,7 +100,7 @@ export function Etapa5({
               {hayArquitectura && !etapa5.aprobado && (
                 <AprobarArquitectura
                   proyectoId={proyectoId}
-                  puedeAprobar={arquitecturaAprobable(etapa5, CATALOGO)}
+                  puedeAprobar={arquitecturaAprobable(etapa5)}
                 />
               )}
             </div>

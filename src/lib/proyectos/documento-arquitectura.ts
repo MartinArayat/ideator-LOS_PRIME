@@ -2,13 +2,14 @@ import type { EstadoProyecto } from "./estado";
 import { leerEtapa2 } from "./etapa2";
 import { leerEtapa3 } from "./etapa3";
 import { rolConocido } from "./roles";
-import { CATALOGO } from "./catalogo-arquitectura";
 import {
   avisosDeLaArquitectura,
   DIMENSIONES,
   leerEtapa5,
   puntajeDeArquitectura,
   recetaElegida,
+  buscarOpcion,
+  opcionesDe,
 } from "./etapa5";
 
 /**
@@ -33,7 +34,7 @@ function seccionResumen(estado: EstadoProyecto): string {
   const etapa5 = leerEtapa5(estado.etapa5);
 
   const filas = DIMENSIONES.map((dimension) => {
-    const receta = recetaElegida(etapa5, dimension.clave, CATALOGO);
+    const receta = recetaElegida(etapa5, dimension.clave);
     if (!receta) return `| ${dimension.titulo} | _sin elegir_ | |`;
     return `| ${dimension.titulo} | **${receta.nombre}** | ${receta.descripcion} |`;
   });
@@ -49,7 +50,7 @@ function seccionPorQue(estado: EstadoProyecto): string {
   const etapa5 = leerEtapa5(estado.etapa5);
 
   const bloques = DIMENSIONES.map((dimension) => {
-    const receta = recetaElegida(etapa5, dimension.clave, CATALOGO);
+    const receta = recetaElegida(etapa5, dimension.clave);
     const justificacion = etapa5.justificaciones[dimension.clave];
     const recomendada = etapa5.recomendadas[dimension.clave];
 
@@ -60,7 +61,7 @@ function seccionPorQue(estado: EstadoProyecto): string {
     // Si el equipo se apartó de la recomendación, el documento lo dice: quien
     // lea esto después tiene que saber que fue una decisión y no un descuido.
     if (recomendada && recomendada !== receta.id) {
-      const sugerida = CATALOGO.find((otra) => otra.id === recomendada);
+      const sugerida = buscarOpcion(etapa5, recomendada);
       partes.push(
         `_El equipo eligió esta receta en lugar de la recomendada` +
           `${sugerida ? ` («${sugerida.nombre}»)` : ""}._`,
@@ -70,20 +71,46 @@ function seccionPorQue(estado: EstadoProyecto): string {
 
     partes.push(justificacion?.trim() || "_Sin justificación registrada._");
 
-    // El ajuste con sus señales. Va solo cuando la receta elegida es la que se
-    // puntuó: si el equipo cambió, ese número habla de otra cosa y ponerlo
-    // debajo de una receta distinta lo convierte en un dato falso.
-    const ajuste = etapa5.ajustes[dimension.clave];
-    const senales = etapa5.senales[dimension.clave] ?? [];
-
-    if (ajuste !== null && recomendada === receta.id) {
+    // El ajuste va con la opción elegida, sea la recomendada o no: cada
+    // alternativa trae su propia nota, así que el número siempre habla de lo
+    // que está sobre la mesa.
+    if (receta.ajuste !== null) {
       partes.push(
         "",
-        `**Ajuste con este producto:** ${ajuste}/100.`,
-        ...(senales.length > 0
-          ? ["", "Señales que lo sustentan:", "", ...senales.map((senal) => `- ${senal}`)]
+        `**Ajuste con este producto:** ${receta.ajuste}/100.`,
+        ...(receta.senales.length > 0
+          ? [
+              "",
+              "Señales que lo sustentan:",
+              "",
+              ...receta.senales.map((senal) => `- ${senal}`),
+            ]
           : []),
       );
+    }
+
+    // Y por qué no las otras. Es la parte que un catálogo fijo no podía dar:
+    // las alternativas eran siempre las mismas tres y nadie las comparaba.
+    const otras = opcionesDe(etapa5, dimension.clave).filter(
+      (opcion) => opcion.id !== receta.id,
+    );
+
+    if (otras.length > 0) {
+      partes.push(
+        "",
+        "**Alternativas que se consideraron:**",
+        "",
+        ...otras.map(
+          (opcion) =>
+            `- **${opcion.nombre}**${
+              opcion.ajuste !== null ? ` (${opcion.ajuste}/100)` : ""
+            }: ${opcion.evitarCuando || opcion.descripcion || "sin detalle"}`,
+        ),
+      );
+    }
+
+    if (receta.porQueEstaYNoOtra.trim()) {
+      partes.push("", receta.porQueEstaYNoOtra.trim());
     }
 
     return partes.join("\n");
@@ -111,7 +138,7 @@ function seccionPorQue(estado: EstadoProyecto): string {
 function seccionDimension(estado: EstadoProyecto, clave: string, titulo: string): string {
   const etapa5 = leerEtapa5(estado.etapa5);
   const receta = DIMENSIONES.some((dimension) => dimension.clave === clave)
-    ? recetaElegida(etapa5, clave as (typeof DIMENSIONES)[number]["clave"], CATALOGO)
+    ? recetaElegida(etapa5, clave as (typeof DIMENSIONES)[number]["clave"])
     : null;
 
   if (!receta) return `## ${titulo}\n\n_Sin receta elegida._`;
@@ -199,7 +226,7 @@ function seccionAcceso(estado: EstadoProyecto): string {
   const etapa3 = leerEtapa3(estado.etapa3);
   const roles = estado.etapa1.tiposDeUsuario;
   const etapa5 = leerEtapa5(estado.etapa5);
-  const backend = recetaElegida(etapa5, "backend", CATALOGO);
+  const backend = recetaElegida(etapa5, "backend");
 
   const conSesion = etapa3.endpoints.filter((endpoint) => endpoint.requiereAutenticacion);
   const publicos = etapa3.endpoints.filter((endpoint) => !endpoint.requiereAutenticacion);
@@ -287,10 +314,10 @@ function seccionAcceso(estado: EstadoProyecto): string {
 
 function seccionPendientes(estado: EstadoProyecto): string {
   const etapa5 = leerEtapa5(estado.etapa5);
-  const avisos = avisosDeLaArquitectura(etapa5, CATALOGO);
+  const avisos = avisosDeLaArquitectura(etapa5);
 
   const sinElegir = DIMENSIONES.filter(
-    (dimension) => !recetaElegida(etapa5, dimension.clave, CATALOGO),
+    (dimension) => !recetaElegida(etapa5, dimension.clave),
   ).map((dimension) => `Falta elegir la receta de ${dimension.titulo}.`);
 
   const todos = [...sinElegir, ...avisos];
