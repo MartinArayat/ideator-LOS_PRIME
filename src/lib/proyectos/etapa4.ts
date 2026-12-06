@@ -17,6 +17,38 @@ export const esquemaElemento = z.object({
   descripcion: z.string().default(""),
 });
 
+/**
+ * Las cinco situaciones que toda pantalla de datos tiene que resolver.
+ *
+ * Una pantalla no es solo lo que se ve cuando todo sale bien. Lo que hace
+ * mientras carga, cuando no hay nada, cuando falla, cuando el rol no alcanza
+ * y cuando la sesión venció es parte de su definición, y es donde las
+ * implementaciones se separan de la especificación.
+ */
+export const SITUACIONES = [
+  { clave: "carga", titulo: "Mientras carga" },
+  { clave: "vacio", titulo: "Sin datos" },
+  { clave: "error", titulo: "Si falla" },
+  { clave: "sinPermiso", titulo: "Sin permiso" },
+  { clave: "sesionVencida", titulo: "Sesión vencida" },
+] as const;
+
+export const esquemaSituacion = z.enum([
+  "carga",
+  "vacio",
+  "error",
+  "sinPermiso",
+  "sesionVencida",
+]);
+
+export const esquemaEstado = z.object({
+  situacion: esquemaSituacion,
+  queMuestra: z.string().default(""),
+});
+
+export type Situacion = z.infer<typeof esquemaSituacion>;
+export type EstadoDePantalla = z.infer<typeof esquemaEstado>;
+
 export const esquemaPantalla = z.object({
   nombre: z.string().min(1),
   proposito: z.string().default(""),
@@ -25,6 +57,8 @@ export const esquemaPantalla = z.object({
   elementos: z.array(esquemaElemento).default([]),
   /** Endpoints que la pantalla consume, en formato "MÉTODO /ruta". */
   endpoints: z.array(z.string()).default([]),
+  /** Qué muestra en cada una de las cinco situaciones. */
+  estados: z.array(esquemaEstado).default([]),
 });
 
 export const esquemaNavegacion = z.object({

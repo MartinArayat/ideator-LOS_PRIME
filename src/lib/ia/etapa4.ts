@@ -21,6 +21,16 @@ Las pantallas básicas de cada entidad (listado, detalle y formulario) YA ESTÁN
 - Pantallas que no aparecen en el recorrido principal ni en el alcance del MVP.
 - Funcionalidades que quedaron fuera del MVP a propósito.
 
+## Los estados de cada pantalla
+
+Por cada pantalla que propongas, di qué muestra en las cinco situaciones: "carga", "vacio", "error", "sinPermiso" y "sesionVencida".
+
+Una pantalla no es solo lo que se ve cuando todo sale bien. Lo que hace mientras carga, cuando no hay nada que mostrar, cuando falla, cuando el rol no alcanza y cuando la sesión venció es parte de su definición, y es donde dos implementaciones de la misma pantalla terminan distintas.
+
+Sé concreto y de este producto. "Muestra un error" no dice nada; "avisa que el bloque ya fue tomado por otro ayudante y ofrece elegir otro" sí.
+
+Si una situación no aplica a esa pantalla, dilo en vez de omitirla: "no aplica, el formulario vacío es su estado normal".
+
 ## Navegación
 
 Indica también cómo se pasa de una pantalla a otra, usando exactamente los nombres de las pantallas. Debe poder seguirse el recorrido principal de principio a fin.

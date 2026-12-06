@@ -2,7 +2,8 @@ import type { EstadoProyecto } from "@/lib/proyectos/estado";
 import type { Modo } from "@/lib/proyectos/modo";
 import { leerEtapa2 } from "@/lib/proyectos/etapa2";
 import { avisosDeLaApi, leerEtapa3, problemasDeLaApi } from "@/lib/proyectos/etapa3";
-import { AprobarApi, GenerarApi } from "../api-acciones";
+import { endpointsSinRol } from "@/lib/proyectos/roles-endpoints";
+import { AprobarApi, AsignarPermisos, GenerarApi } from "../api-acciones";
 import { Bloqueada, ParaRevisar, Problemas, TituloEtapa } from "../cajas";
 import { Endpoints } from "../endpoints";
 
@@ -36,6 +37,7 @@ export function Etapa3({
       )
     : [];
   const avisos = hayApi ? avisosDeLaApi(etapa3, roles) : [];
+  const sinPermisos = endpointsSinRol(etapa3.endpoints).length;
 
   return (
     <>
@@ -60,6 +62,9 @@ export function Etapa3({
           {!soloLectura && (etapa2.aprobado || hayApi) && (
             <div className="flex flex-col gap-3">
               <GenerarApi proyectoId={proyectoId} yaExiste={hayApi} />
+              {hayApi && (
+                <AsignarPermisos proyectoId={proyectoId} sinPermisos={sinPermisos} />
+              )}
               {hayApi && !etapa3.aprobado && (
                 <AprobarApi
                   proyectoId={proyectoId}

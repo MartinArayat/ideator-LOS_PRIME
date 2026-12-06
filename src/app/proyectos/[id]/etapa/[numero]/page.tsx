@@ -11,18 +11,18 @@ import { Etapa5 } from "../../etapas/etapa5";
 import { Etapa6 } from "../../etapas/etapa6";
 
 /**
- * Una etapa por pantalla.
+ * Las llamadas al modelo de esta pantalla pueden tardar.
  *
- * Todas comparten el marco y el menú del layout, así que acá solo vive el
- * contenido de la etapa que se está mirando.
+ * El límite por defecto de una función en el despliegue es de un minuto, y
+ * con un caso grande —veinte entidades, sesenta endpoints— una etapa no cabe:
+ * la página se cae, no se guarda nada y la llamada se pagó igual. Ya pasó una
+ * vez con la arquitectura.
+ *
+ * Cinco minutos es techo, no objetivo: si una etapa de verdad tarda tanto, el
+ * arreglo es partirla, no esperar más. Pero con una entrega grabada en una
+ * sola toma, caerse es peor que demorar.
  */
-/**
- * Las acciones de esta pantalla llaman al modelo, que tarda entre 10 y 25
- * segundos. El limite por defecto de una funcion en el despliegue es mucho
- * menor, asi que sin esto la peticion se corta antes de que el modelo
- * responda y el error no dice por que.
- */
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export default async function EtapaPage({
   params,

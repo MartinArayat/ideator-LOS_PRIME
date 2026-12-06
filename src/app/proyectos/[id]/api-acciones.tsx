@@ -1,7 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
-import { aprobarApi, generarApi, type EstadoEtapa3 } from "@/lib/proyectos/etapa3-accion";
+import {
+  aprobarApi,
+  asignarPermisosAccion,
+  generarApi,
+  type EstadoEtapa3,
+} from "@/lib/proyectos/etapa3-accion";
 
 const INICIAL: EstadoEtapa3 = { error: null };
 
@@ -27,6 +32,40 @@ export function GenerarApi({ proyectoId, yaExiste }: { proyectoId: string; yaExi
             ? "Volver a generar la API"
             : "Especificar la API"}
       </button>
+      <Aviso estado={estado} />
+    </form>
+  );
+}
+
+/**
+ * Los permisos del CRUD, en su propio botón.
+ *
+ * Es una segunda llamada al modelo y va en su propia petición: encadenada
+ * detrás de la generación, con un caso grande se comía lo que quedara del
+ * tiempo y arrastraba a la primera, que ya se había pagado.
+ */
+export function AsignarPermisos({
+  proyectoId,
+  sinPermisos,
+}: {
+  proyectoId: string;
+  /** Cuántos endpoints piden sesión y no dicen qué rol puede usarlos. */
+  sinPermisos: number;
+}) {
+  const [estado, accion, asignando] = useActionState(asignarPermisosAccion, INICIAL);
+
+  if (sinPermisos === 0) return null;
+
+  return (
+    <form action={accion} className="flex flex-col gap-2">
+      <input type="hidden" name="proyectoId" value={proyectoId} />
+      <button disabled={asignando} className="boton boton-secundario self-start">
+        {asignando ? "Asignando permisos…" : `Asignar los permisos (${sinPermisos})`}
+      </button>
+      <p className="text-xs text-[var(--texto-tenue)]">
+        El CRUD lo deriva el código del modelo de datos, y de ahí no se deduce
+        quién puede borrar qué: eso es una regla de negocio.
+      </p>
       <Aviso estado={estado} />
     </form>
   );
