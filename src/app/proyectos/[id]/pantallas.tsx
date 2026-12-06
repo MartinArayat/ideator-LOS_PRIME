@@ -1,5 +1,5 @@
 import type { Etapa3 } from "@/lib/proyectos/etapa3";
-import type { Elemento, Etapa4, Pantalla } from "@/lib/proyectos/etapa4";
+import { SITUACIONES, type Elemento, type Etapa4, type Pantalla } from "@/lib/proyectos/etapa4";
 import type { Modo } from "@/lib/proyectos/modo";
 import {
   clasificarPantallas,
@@ -147,8 +147,31 @@ function Maqueta({
           ))}
         </div>
 
+        {pantalla.estados.length > 0 && (
+          <details className="group mt-auto">
+            <summary className="cursor-pointer list-none pt-2 text-[11px] text-[var(--texto-tenue)] transition hover:text-[var(--texto)]">
+              <span aria-hidden className="inline-block transition-transform group-open:rotate-90">
+                ▸
+              </span>{" "}
+              Qué muestra si algo falla ({pantalla.estados.length})
+            </summary>
+            <dl className="mt-1.5 flex flex-col gap-1 text-[11px]">
+              {pantalla.estados.map((estado) => (
+                <div key={estado.situacion}>
+                  <dt className="inline font-medium text-[var(--texto-tenue)]">
+                    {SITUACIONES.find((una) => una.clave === estado.situacion)?.titulo ??
+                      estado.situacion}
+                    :{" "}
+                  </dt>
+                  <dd className="inline text-[var(--texto-suave)]">{estado.queMuestra}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        )}
+
         {modo === "tecnico" && pantalla.endpoints.length > 0 && (
-          <p className="tecnico mt-auto pt-2 text-[11px]">
+          <p className="tecnico pt-2 text-[11px]">
             {pantalla.endpoints.join(" · ")}
           </p>
         )}

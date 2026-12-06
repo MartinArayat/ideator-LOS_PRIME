@@ -109,3 +109,62 @@ describe("la pantalla de inicio de sesión", () => {
     expect(buscar(PANTALLA_LOGIN, abierta)).toBeUndefined();
   });
 });
+
+describe("los estados de cada pantalla", () => {
+  test("una pantalla derivada trae las cinco situaciones", () => {
+    // El enunciado las exige: carga, vacío, error, sin permiso y sesión
+    // vencida. Para el CRUD las escribe el código, porque la respuesta no
+    // depende del producto.
+    const listado = buscar("Listado de Turno");
+
+    expect(listado?.estados.map((estado) => estado.situacion)).toEqual([
+      "carga",
+      "vacio",
+      "error",
+      "sinPermiso",
+      "sesionVencida",
+    ]);
+  });
+
+  test("ninguna queda con el texto en blanco", () => {
+    for (const pantalla of pantallasDeLaApi(CRUD)) {
+      for (const estado of pantalla.estados) {
+        expect(estado.queMuestra.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test("el listado distingue «no hay nada» de «el filtro no encontró nada»", () => {
+    // Son dos cosas distintas y confundirlas manda a limpiar un filtro que
+    // no existe, o a creer que falta cargar datos que nunca hubo.
+    const vacio = buscar("Listado de Turno")?.estados.find(
+      (estado) => estado.situacion === "vacio",
+    );
+
+    expect(vacio?.queMuestra).toContain("filtro");
+  });
+
+  test("el inicio de sesión no promete lo que no aplica", () => {
+    const login = buscar(PANTALLA_LOGIN);
+    const sinPermiso = login?.estados.find((e) => e.situacion === "sinPermiso");
+
+    // Se llega a esta pantalla justamente antes de tener un rol.
+    expect(sinPermiso?.queMuestra).toContain("No aplica");
+  });
+
+  test("el error nunca pierde lo que la persona escribió", () => {
+    const formulario = buscar("Formulario de Turno")?.estados.find(
+      (estado) => estado.situacion === "error",
+    );
+
+    expect(formulario?.queMuestra).toContain("No se pierde");
+  });
+
+  test("sin permiso no se revela si el registro existe", () => {
+    const detalle = buscar("Detalle de Turno")?.estados.find(
+      (estado) => estado.situacion === "sinPermiso",
+    );
+
+    expect(detalle?.queMuestra).toContain("sin revelar");
+  });
+});

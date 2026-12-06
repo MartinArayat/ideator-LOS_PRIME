@@ -1,5 +1,10 @@
 import type { Endpoint, Etapa3 } from "./etapa3";
-import { buscarPantalla, type Navegacion, type Pantalla } from "./etapa4";
+import {
+  buscarPantalla,
+  type EstadoDePantalla,
+  type Navegacion,
+  type Pantalla,
+} from "./etapa4";
 
 /**
  * Deriva las pantallas básicas desde la API ya especificada.
@@ -76,6 +81,89 @@ function rolesDe(endpoints: Endpoint[]): string[] {
   return [...new Set(endpoints.flatMap((endpoint) => endpoint.rolesPermitidos))];
 }
 
+/**
+ * Los cinco estados de una pantalla derivada.
+ *
+ * Los escribe el código y no el modelo, porque para una pantalla derivada del
+ * CRUD la respuesta es siempre la misma: lo que hace un listado mientras
+ * carga no depende del producto. Al modelo se le piden solo los de las
+ * pantallas que él propone, que son las que sí dependen del recorrido.
+ *
+ * Que estén es un requisito, no un adorno: una pantalla sin estados definidos
+ * es la mitad de una especificación, y es justo donde dos implementaciones de
+ * la misma pantalla terminan distintas.
+ */
+function estadosDe(
+  que: "login" | "listado" | "detalle" | "formulario",
+  entidad = "",
+): EstadoDePantalla[] {
+  const cosa = entidad ? entidad.toLowerCase() : "el registro";
+
+  const comunes: EstadoDePantalla[] = [
+    {
+      situacion: "error",
+      queMuestra:
+        "Un mensaje con qué falló y un botón de reintentar. No se pierde lo que " +
+        "la persona haya escrito.",
+    },
+    {
+      situacion: "sinPermiso",
+      queMuestra:
+        "Un aviso de que esta pantalla no corresponde a su rol, sin revelar el " +
+        "contenido ni si el registro existe.",
+    },
+    {
+      situacion: "sesionVencida",
+      queMuestra:
+        "Se pide iniciar sesión de nuevo y se vuelve a esta pantalla al entrar.",
+    },
+  ];
+
+  if (que === "login") {
+    return [
+      { situacion: "carga", queMuestra: "El botón queda deshabilitado mientras se comprueban las credenciales." },
+      { situacion: "vacio", queMuestra: "No aplica: la pantalla es un formulario." },
+      {
+        situacion: "error",
+        queMuestra:
+          "Credenciales incorrectas, sin distinguir si el error fue el correo o la contraseña.",
+      },
+      { situacion: "sinPermiso", queMuestra: "No aplica: se llega aquí antes de tener un rol." },
+      { situacion: "sesionVencida", queMuestra: "No aplica: aquí es donde se renueva la sesión." },
+    ];
+  }
+
+  if (que === "listado") {
+    return [
+      { situacion: "carga", queMuestra: "Filas de carga con la forma de la tabla, no una pantalla en blanco." },
+      {
+        situacion: "vacio",
+        queMuestra:
+          `Se distingue «todavía no hay ${cosa}» de «ningún resultado para este filtro», ` +
+          "y en el segundo caso se ofrece limpiarlo.",
+      },
+      ...comunes,
+    ];
+  }
+
+  if (que === "detalle") {
+    return [
+      { situacion: "carga", queMuestra: "La estructura del detalle con los campos en gris." },
+      {
+        situacion: "vacio",
+        queMuestra: `Si ${cosa} no existe o fue archivado, se dice y se vuelve al listado.`,
+      },
+      ...comunes,
+    ];
+  }
+
+  return [
+    { situacion: "carga", queMuestra: "Los campos quedan deshabilitados mientras se guarda." },
+    { situacion: "vacio", queMuestra: "No aplica: un formulario vacío es su estado normal." },
+    ...comunes,
+  ];
+}
+
 export function pantallasDeLaApi(etapa3: Etapa3): Pantalla[] {
   const pantallas: Pantalla[] = [];
   const necesitaSesion = etapa3.endpoints.some((endpoint) => endpoint.requiereAutenticacion);
@@ -93,6 +181,7 @@ export function pantallasDeLaApi(etapa3: Etapa3): Pantalla[] {
         { nombre: "Entrar con proveedor externo", tipo: "accion", descripcion: "Single Sign-On" },
       ],
       endpoints: endpointsDeEntrada(etapa3),
+      estados: estadosDe("login"),
     });
   }
 
@@ -116,6 +205,7 @@ export function pantallasDeLaApi(etapa3: Etapa3): Pantalla[] {
         ],
         rolesQueLaVen: rolesDe([listar]),
         endpoints: [clave(listar)],
+        estados: estadosDe("listado", entidad),
       });
     }
 
@@ -132,6 +222,7 @@ export function pantallasDeLaApi(etapa3: Etapa3): Pantalla[] {
         ],
         rolesQueLaVen: rolesDe([obtener, ...(eliminar ? [eliminar] : [])]),
         endpoints: [clave(obtener), ...(eliminar ? [clave(eliminar)] : [])],
+        estados: estadosDe("detalle", entidad),
       });
     }
 
@@ -146,6 +237,7 @@ export function pantallasDeLaApi(etapa3: Etapa3): Pantalla[] {
         ],
         rolesQueLaVen: rolesDe([crear, actualizar].filter(Boolean) as Endpoint[]),
         endpoints: [crear, actualizar].filter(Boolean).map((e) => clave(e as Endpoint)),
+        estados: estadosDe("formulario", entidad),
       });
     }
   }

@@ -1,7 +1,7 @@
 import type { EstadoProyecto } from "./estado";
 import { leerEtapa2, type Etapa2 } from "./etapa2";
 import { leerEtapa3, SIGNIFICADO_CODIGO, type Etapa3 } from "./etapa3";
-import { leerEtapa4, type Etapa4 } from "./etapa4";
+import { leerEtapa4, SITUACIONES, type Etapa4 } from "./etapa4";
 import { leerEtapa6, TIPOS_DE_PRUEBA, type Etapa6 } from "./etapa6";
 import { coberturaDePruebas, META } from "./cobertura-pruebas";
 import { decisiones, marcar } from "./certeza";
@@ -160,6 +160,24 @@ function seccionPantallas(etapa4: Etapa4): string {
       if (pantalla.endpoints.length > 0) {
         partes.push(`**Consume:** ${pantalla.endpoints.map((e) => `\`${e}\``).join(", ")}`);
       }
+
+      // Los cinco estados van en el documento, no solo en la pantalla: quien
+      // implemente esto desde el Markdown necesita saber qué hace cada vista
+      // mientras carga, sin datos, al fallar, sin permiso y sin sesión.
+      if (pantalla.estados.length > 0) {
+        partes.push(
+          "| Situación | Qué muestra |\n| --- | --- |\n" +
+            pantalla.estados
+              .map((estado) => {
+                const titulo =
+                  SITUACIONES.find((una) => una.clave === estado.situacion)?.titulo ??
+                  estado.situacion;
+                return `| ${titulo} | ${estado.queMuestra || "—"} |`;
+              })
+              .join("\n"),
+        );
+      }
+
       return partes.join("\n\n");
     })
     .join("\n\n");
