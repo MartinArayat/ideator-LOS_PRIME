@@ -91,7 +91,10 @@ export async function proponerPruebasAccion(
     conjuntos: etapa6.datos.length,
   });
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  // Con "layout": el contador de «N de 6 etapas listas» y el riel viven en
+  // el marco, no en la página. Sin esto, aprobar una etapa no movía el
+  // contador hasta cambiar de pantalla.
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: "Plan de pruebas propuesto." };
 }
 
@@ -125,7 +128,7 @@ export async function elegirMarco(
   const { error } = await guardar(proyectoId, version, estado, etapa6);
   if (error) return { error };
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: `${marco} elegido. Revisa el comando.` };
 }
 
@@ -152,7 +155,7 @@ export async function guardarComando(
   const { error } = await guardar(proyectoId, version, estado, etapa6);
   if (error) return { error };
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: "Guardado." };
 }
 
@@ -183,6 +186,6 @@ export async function aprobarPruebas(
 
   await registrarCambio(proyectoId, ACCIONES.pruebasAprobadas, {});
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: "Plan de pruebas aprobado." };
 }

@@ -1,3 +1,11 @@
+/** Cómo se lee en el historial el nombre de cada dimensión. */
+const NOMBRE_DIMENSION: Record<string, string> = {
+  datos: "la base de datos",
+  backend: "el backend",
+  frontend: "el frontend",
+  operacion: "la operación",
+};
+
 /**
  * Describe cada entrada del historial usando el detalle guardado, para que se
  * vea qué cambió exactamente y no solo que "algo" pasó.
@@ -64,10 +72,14 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
     case "pantallas_aprobadas":
       return "aprobó las pantallas y la navegación";
     case "arquitectura_recomendada": {
+      // La arquitectura se propone de a una dimensión, así que son cuatro
+      // entradas. Sin decir cuál, las cuatro quedaban con el mismo texto.
       const n = detalle.recetas;
-      return typeof n === "number"
-        ? `recomendó la arquitectura con ${n} recetas`
-        : "recomendó la arquitectura";
+      const dimension = texto("dimension");
+      const cuantas = typeof n === "number" ? `${n} opciones` : "opciones";
+
+      if (!dimension) return `propuso ${cuantas} de arquitectura`;
+      return `propuso ${cuantas} para ${NOMBRE_DIMENSION[dimension] ?? dimension}`;
     }
     case "arquitectura_aprobada":
       return "aprobó la arquitectura";

@@ -137,7 +137,7 @@ export async function recomendarArquitecturaAccion(
   const listas = dimensionesListas(etapa5);
   const titulo = DIMENSIONES.find((una) => una.clave === dimension)?.titulo ?? dimension;
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return {
     error: null,
     mensaje:
@@ -187,7 +187,7 @@ export async function elegirReceta(
   const { error } = await guardar(proyectoId, version, estado, etapa5);
   if (error) return { error };
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: `${elegida.nombre} elegida.` };
 }
 
@@ -215,6 +215,6 @@ export async function aprobarArquitectura(
 
   await registrarCambio(proyectoId, ACCIONES.arquitecturaAprobada, {});
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: "Arquitectura aprobada." };
 }

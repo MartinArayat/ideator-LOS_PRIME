@@ -69,7 +69,11 @@ function seccionPorQue(estado: EstadoProyecto): string {
       );
     }
 
-    partes.push(justificacion?.trim() || "_Sin justificación registrada._");
+    // La justificación guardada y el «por qué esta y no otra» de la opción
+    // son el mismo texto: la acción copia uno en el otro al guardar. Se
+    // escribe una sola vez, y más abajo solo si no salió acá.
+    const porQue = justificacion?.trim() || receta.porQueEstaYNoOtra.trim();
+    partes.push(porQue || "_Sin justificación registrada._");
 
     // El ajuste va con la opción elegida, sea la recomendada o no: cada
     // alternativa trae su propia nota, así que el número siempre habla de lo
@@ -109,8 +113,10 @@ function seccionPorQue(estado: EstadoProyecto): string {
       );
     }
 
-    if (receta.porQueEstaYNoOtra.trim()) {
-      partes.push("", receta.porQueEstaYNoOtra.trim());
+    // Solo si la justificación de arriba no era ya este mismo texto.
+    const extra = receta.porQueEstaYNoOtra.trim();
+    if (extra && extra !== porQue) {
+      partes.push("", extra);
     }
 
     return partes.join("\n");

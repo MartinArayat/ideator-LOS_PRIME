@@ -71,7 +71,7 @@ export async function proponerModelo(
     entidades: etapa2.entidades.length,
   });
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: `Se propusieron ${etapa2.entidades.length} entidades.` };
 }
 
@@ -106,7 +106,7 @@ export async function guardarModelo(
     entidades: etapa2.entidades.length,
   });
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: "Modelo actualizado." };
 }
 
@@ -138,6 +138,6 @@ export async function aprobarModelo(
     entidades: etapa2.entidades.length,
   });
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: "Modelo aprobado." };
 }

@@ -148,6 +148,17 @@ describe("construirDocumentoArquitectura", () => {
     expect(documento).toContain("MongoDB documental");
   });
 
+  it("no repite la justificación dos veces en la misma dimensión", () => {
+    // La justificación guardada y el «por qué esta y no otra» de la opción
+    // son el mismo texto, y salían los dos: antes y después de las
+    // alternativas, en cada una de las cuatro dimensiones.
+    const veces = documento.split(
+      "MongoDB dejaría esa regla solo en el código.",
+    ).length - 1;
+
+    expect(veces).toBe(1);
+  });
+
   it("lleva el ajuste de la elegida con las señales que lo sustentan", () => {
     expect(documento).toContain("92/100");
     expect(documento).toContain("La regla del vecino con la misma dirección y tipo");

@@ -129,7 +129,7 @@ export async function generarApi(
     endpoints: etapa3.endpoints.length,
   });
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return {
     error: null,
     mensaje: `Se especificaron ${etapa3.endpoints.length} endpoints.${aviso}`,
@@ -166,6 +166,6 @@ export async function aprobarApi(
     endpoints: etapa3.endpoints.length,
   });
 
-  revalidatePath(`/proyectos/${proyectoId}`);
+  revalidatePath(`/proyectos/${proyectoId}`, "layout");
   return { error: null, mensaje: "Especificación aprobada." };
 }
