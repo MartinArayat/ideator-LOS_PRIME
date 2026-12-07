@@ -134,7 +134,12 @@ function cliente(): Anthropic {
  * el JSON queda roto, que se ve igual que si el modelo hubiera contestado mal.
  */
 async function llamarClaude(peticion: PeticionIA<unknown>): Promise<unknown> {
-  const respuesta = await cliente().messages.parse({
+  // Se pide en streaming y se espera el mensaje completo. No es por mostrar la
+  // respuesta en vivo: el SDK se niega a hacer la llamada sin streaming cuando
+  // el techo de salida pasa de unos 21.000 tokens, porque una respuesta de ese
+  // tamano puede tardar mas de lo que aguanta una conexion normal. El objeto
+  // que llega es el mismo que devolvia messages.parse.
+  const flujo = cliente().messages.stream({
     model: modeloDeClaude(),
     // El techo de salida es un tope, no un consumo: subirlo no cuesta nada y
     // evita que el modelo cierre su respuesta antes de terminar. Con 16.000 y
@@ -152,6 +157,8 @@ async function llamarClaude(peticion: PeticionIA<unknown>): Promise<unknown> {
       content: mensaje.contenido,
     })),
   });
+
+  const respuesta = await flujo.finalMessage();
 
   if (respuesta.stop_reason === "refusal") {
     throw new ErrorIA(
