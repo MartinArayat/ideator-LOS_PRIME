@@ -2,6 +2,7 @@ import type { EstadoProyecto } from "@/lib/proyectos/estado";
 import type { Modo } from "@/lib/proyectos/modo";
 import { leerEtapa2 } from "@/lib/proyectos/etapa2";
 import { leerEtapa3 } from "@/lib/proyectos/etapa3";
+import { leerEtapa4 } from "@/lib/proyectos/etapa4";
 import { leerEtapa5 } from "@/lib/proyectos/etapa5";
 import {
   avisosDeLasPruebas,
@@ -74,7 +75,7 @@ export function Etapa6({
 
           {/* Antes de los problemas: lo primero que se pregunta de un plan
               de pruebas es cuánto cubre, no qué le falta por nombre. */}
-          {hayPlan && <Cobertura etapa6={etapa6} etapa2={etapa2} etapa3={etapa3} />}
+          {hayPlan && <Cobertura etapa6={etapa6} etapa2={etapa2} etapa3={etapa3} etapa4={leerEtapa4(estado.etapa4)} />}
 
           <Problemas titulo="Problemas del plan de pruebas" items={problemas} />
           <ParaRevisar

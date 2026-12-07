@@ -5,6 +5,7 @@ import {
 } from "@/lib/proyectos/cobertura-pruebas";
 import type { Etapa2 } from "@/lib/proyectos/etapa2";
 import type { Etapa3 } from "@/lib/proyectos/etapa3";
+import type { Etapa4 } from "@/lib/proyectos/etapa4";
 import type { Etapa6 } from "@/lib/proyectos/etapa6";
 
 /**
@@ -78,12 +79,14 @@ export function Cobertura({
   etapa6,
   etapa2,
   etapa3,
+  etapa4,
 }: {
   etapa6: Etapa6;
   etapa2: Etapa2;
   etapa3: Etapa3;
+  etapa4?: Etapa4;
 }) {
-  const cobertura = coberturaDePruebas(etapa6, etapa2, etapa3);
+  const cobertura = coberturaDePruebas(etapa6, etapa2, etapa3, etapa4);
   if (!cobertura.hayPlan) return null;
 
   const total = cobertura.reparto.reduce((suma, uno) => suma + uno.cuantos, 0);
