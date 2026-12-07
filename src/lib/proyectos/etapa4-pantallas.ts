@@ -282,9 +282,71 @@ export function navegacionBasica(pantallas: Pantalla[]): Navegacion[] {
 }
 
 /** Une lo derivado con lo que propone la IA, sin repetir pantallas ni pasos. */
-export function combinarPantallas(base: Pantalla[], extras: Pantalla[]): Pantalla[] {
-  const vistas = new Set(base.map((pantalla) => pantalla.nombre));
-  return [...base, ...extras.filter((pantalla) => !vistas.has(pantalla.nombre))];
+/**
+ * Las entidades que el producto ya atiende con una pantalla suya.
+ *
+ * Se mira por los endpoints que declara cada pantalla del recorrido, no por
+ * el nombre: la pantalla que carga un examen usa «POST
+ * /perfiles/{perfilId}/archivos», que no se parece a «POST /archivos» pero
+ * opera sobre la misma entidad.
+ */
+export function entidadesYaAtendidas(pantallas: Pantalla[], etapa3: Etapa3): Set<string> {
+  const entidadPorClave = new Map(
+    etapa3.endpoints
+      .filter((endpoint) => endpoint.entidad)
+      .map((endpoint) => [clave(endpoint), endpoint.entidad as string]),
+  );
+
+  return new Set(
+    pantallas
+      .flatMap((pantalla) => pantalla.endpoints)
+      .map((ruta) => entidadPorClave.get(ruta))
+      .filter((entidad): entidad is string => entidad !== undefined),
+  );
+}
+
+/**
+ * Junta lo derivado con lo que propuso el modelo.
+ *
+ * Una pantalla derivada se retira cuando el producto ya tiene una suya para
+ * esa entidad. No es por ahorrar pantallas: es que las dos juntas se
+ * contradicen. En la corrida del caso de salud, el médico que recibe un
+ * resumen tenía su pantalla de solo lectura, que dice textualmente que no
+ * navega al resto de la aplicación, y además un «Detalle de Archivo» con
+ * botón de eliminar. Un «Formulario de Sesion» para el adulto mayor y un
+ * «Eliminar» en el detalle de una toma, que existe justamente para no
+ * borrarse, venían del mismo sitio.
+ *
+ * Si la llamada al modelo falla no se retira nada, y la interfaz derivada
+ * queda completa como antes.
+ */
+export function combinarPantallas(
+  base: Pantalla[],
+  extras: Pantalla[],
+  etapa3?: Etapa3,
+): Pantalla[] {
+  const atendidas = etapa3 ? entidadesYaAtendidas(extras, etapa3) : new Set<string>();
+
+  const entidadPorClave = new Map(
+    (etapa3?.endpoints ?? [])
+      .filter((endpoint) => endpoint.entidad)
+      .map((endpoint) => [clave(endpoint), endpoint.entidad as string]),
+  );
+
+  const sobrevive = (pantalla: Pantalla) => {
+    if (pantalla.esInicio) return true;
+    const suyas = pantalla.endpoints
+      .map((ruta) => entidadPorClave.get(ruta))
+      .filter((entidad): entidad is string => entidad !== undefined);
+
+    if (suyas.length === 0) return true;
+    return !suyas.every((entidad) => atendidas.has(entidad));
+  };
+
+  const derivadas = base.filter(sobrevive);
+  const vistas = new Set(derivadas.map((pantalla) => pantalla.nombre));
+
+  return [...derivadas, ...extras.filter((pantalla) => !vistas.has(pantalla.nombre))];
 }
 
 export function combinarNavegacion(base: Navegacion[], extras: Navegacion[]): Navegacion[] {
