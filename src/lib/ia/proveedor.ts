@@ -136,7 +136,12 @@ function cliente(): Anthropic {
 async function llamarClaude(peticion: PeticionIA<unknown>): Promise<unknown> {
   const respuesta = await cliente().messages.parse({
     model: modeloDeClaude(),
-    max_tokens: Number(variable("ANTHROPIC_MAX_TOKENS", "16000")),
+    // El techo de salida es un tope, no un consumo: subirlo no cuesta nada y
+    // evita que el modelo cierre su respuesta antes de terminar. Con 16.000 y
+    // un modelo de datos de veinte entidades, el razonamiento y las entidades
+    // juntos no cabían: salían las primeras, las relaciones quedaban vacías y
+    // nadie se enteraba, porque el JSON igual cerraba bien.
+    max_tokens: Number(variable("ANTHROPIC_MAX_TOKENS", "32000")),
     output_config: {
       effort: variable("ANTHROPIC_EFFORT", "medium") as "low" | "medium" | "high",
       format: zodOutputFormat(peticion.esquema),
@@ -155,17 +160,18 @@ async function llamarClaude(peticion: PeticionIA<unknown>): Promise<unknown> {
     );
   }
 
-  if (respuesta.parsed_output !== null && respuesta.parsed_output !== undefined) {
-    return respuesta.parsed_output;
-  }
-
-  // Si la respuesta se corta a la mitad, no hay objeto que devolver y el texto
-  // queda sin cerrar. Decirlo así ahorra buscar el error en el sitio errado.
+  // Se comprueba antes de mirar el objeto, no después. Una respuesta cortada
+  // puede traer un JSON que cierra bien y aun así le falte la mitad del
+  // contenido; darla por buena guarda media etapa sin decir nada.
   if (respuesta.stop_reason === "max_tokens") {
     throw new ErrorIA(
       "La respuesta del modelo se cortó por llegar al techo de salida. " +
-        "Sube ANTHROPIC_MAX_TOKENS.",
+        "Sube ANTHROPIC_MAX_TOKENS y vuelve a intentarlo.",
     );
+  }
+
+  if (respuesta.parsed_output !== null && respuesta.parsed_output !== undefined) {
+    return respuesta.parsed_output;
   }
 
   // Red de seguridad: la forma venía garantizada y aun así no hubo objeto.
