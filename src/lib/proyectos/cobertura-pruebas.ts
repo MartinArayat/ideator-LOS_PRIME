@@ -1,8 +1,8 @@
 import type { Etapa2 } from "./etapa2";
 import type { Etapa3 } from "./etapa3";
 import type { Etapa4 } from "./etapa4";
+import { endpointsQueElProductoUsa } from "./etapa4-pantallas";
 import {
-  etiquetaEndpoint,
   normalizarEtiqueta,
   TIPOS_DE_PRUEBA,
   type Etapa6,
@@ -145,34 +145,6 @@ function reglasProbadas(etapa6: Etapa6, etapa2: Etapa2): Set<string> {
 /** Cómo se nombra una regla de unicidad en una lista. */
 export function nombreRegla(entidad: string, atributos: string[]): string {
   return `${entidad}: ${atributos.join(" + ")}`;
-}
-
-/**
- * Los endpoints contra los que tiene sentido medir.
- *
- * El CRUD lo deriva el codigo del modelo de datos, asi que la API termina con
- * muchas operaciones que ninguna pantalla llama. En el caso de salud eran 111
- * de 148, y medir contra ellas daba 7% a un plan que si cubria lo que el
- * producto hace. Se mide contra lo que alguna pantalla usa, y se dice.
- *
- * Si la etapa 4 todavia no tiene pantallas no hay con que filtrar, y se mide
- * contra todos: es preferible un denominador grande a uno inventado.
- */
-function endpointsQueElProductoUsa(etapa3: Etapa3, etapa4?: Etapa4): string[] {
-  const todos = etapa3.endpoints.map((endpoint) =>
-    etiquetaEndpoint(endpoint.metodo, endpoint.ruta),
-  );
-
-  if (!etapa4 || etapa4.pantallas.length === 0) return todos;
-
-  const usados = new Set(
-    etapa4.pantallas
-      .flatMap((pantalla) => pantalla.endpoints)
-      .map(normalizarEtiqueta),
-  );
-
-  const delProducto = todos.filter((etiqueta) => usados.has(normalizarEtiqueta(etiqueta)));
-  return delProducto.length > 0 ? delProducto : todos;
 }
 
 export function coberturaDePruebas(

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { Entidad, Etapa2 } from "./etapa2";
 import type { Etapa3 } from "./etapa3";
+import type { Etapa4 } from "./etapa4";
+import { endpointsQueElProductoUsa } from "./etapa4-pantallas";
 import { normalizarNombre } from "./texto";
 
 /**
@@ -338,6 +340,7 @@ export function avisosDeLasPruebas(
   etapa6: Etapa6,
   etapa2: Etapa2,
   etapa3: Etapa3,
+  etapa4?: Etapa4,
 ): string[] {
   const avisos: string[] = [];
 
@@ -347,14 +350,17 @@ export function avisosDeLasPruebas(
       .filter((etiqueta): etiqueta is string => etiqueta !== null),
   );
 
-  const sinProbar = etapa3.endpoints
-    .map((endpoint) => etiquetaEndpoint(endpoint.metodo, endpoint.ruta))
-    .filter((etiqueta) => !probados.has(normalizarEtiqueta(etiqueta)));
+  // El mismo denominador que la cobertura. Antes el aviso contaba los 148
+  // endpoints y la medida 37, y la pantalla mostraba los dos numeros juntos.
+  const medidos = endpointsQueElProductoUsa(etapa3, etapa4);
+  const sinProbar = medidos.filter(
+    (etiqueta) => !probados.has(normalizarEtiqueta(etiqueta)),
+  );
 
   if (sinProbar.length > 0) {
     const muestra = sinProbar.slice(0, 5).join(", ");
     avisos.push(
-      `${sinProbar.length} de ${etapa3.endpoints.length} endpoints no tienen ningún caso: ` +
+      `${sinProbar.length} de ${medidos.length} endpoints no tienen ningún caso: ` +
         `${muestra}${sinProbar.length > 5 ? "…" : ""}.`,
     );
   }
