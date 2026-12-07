@@ -38,6 +38,28 @@ Recibes la definición funcional del producto y propones el modelo de datos que 
    "Reporter" ni "Quadrilla": esos nombres se arrastran después a las rutas de la API.
 10. Tipos de datos concretos: uuid, texto, entero, decimal, booleano, fecha, fecha_hora.
 
+## Entidades que el relato no nombra y el modelo igual necesita
+
+Las entidades obvias salen de los sustantivos de la definición. Estas salen de las reglas, y son las que más se olvidan. Revisa si alguna aplica:
+
+- **Lo que propone una máquina se guarda aparte de lo que confirma una persona.** Si algo se extrae con IA o se importa y después alguien lo revisa, son dos cosas: la propuesta, con su proveedor, versión, texto crudo y error si lo hubo; y el dato confirmado. Guardarlos en la misma fila hace imposible saber qué dijo la máquina y qué corrigió la persona.
+
+- **Un estado que cambia y hay que auditar necesita su historial.** Si una regla dice «queda registrado quién lo declaró y cuándo» o «corregirlo exige confirmar la corrección», el estado actual no alcanza: hace falta una entidad de acciones con el estado anterior, el nuevo, el autor, el momento y un identificador de operación. Ese identificador es lo que hace que un reintento no cuente dos veces.
+
+- **Un saldo que se corrige es una suma de movimientos, no un número.** Si algo se consume, se repone o se ajusta, una columna con el total no se puede revertir dejando rastro. Cada ingreso, consumo y corrección es una fila.
+
+- **Un dato que puede ser desconocido necesita un estado, no un campo vacío.** Si la definición distingue «no hay» de «no se sabe», un campo nulo no dice cuál de los dos es. Eso pide un atributo de estado, y a veces una entidad propia.
+
+- **Un permiso que se otorga y se retira es un registro, no un booleano.** Con quién lo autorizó, para qué, qué versión del texto aceptó, cuándo y cuándo se retiró.
+
+- **Intentar entregar un aviso no es lo mismo que el aviso.** Si la entrega puede fallar o repetirse por varios canales, el intento es su propia entidad y el evento vive aunque ningún intento llegue.
+
+Ninguna de estas es inventar: todas salen de reglas que la definición ya trae. Si la definición no las pide, no las agregues.
+
+## Entidades que no merecen pantalla propia
+
+Las que relacionan dos entidades y las que solo guardan historial llevan guión bajo en el nombre: Documento_especialidad, Accion_sobre_toma, Movimiento_stock. Las etapas siguientes las reconocen por ahí y no les generan un listado ni un formulario, porque nadie entra a administrar una tabla de unión.
+
 ## Explicación
 
 Escribe también una explicación general del modelo en dos o tres frases: qué representa y por qué está organizado así. En español, entendible por alguien que no es técnico.
