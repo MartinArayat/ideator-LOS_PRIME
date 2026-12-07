@@ -226,6 +226,24 @@ describe("combinarPantallas", () => {
     expect(combinarPantallas(base, [])).toHaveLength(base.length);
   });
 
+  test("retira el CRUD de la entidad que atiende la pantalla de entrada", () => {
+    const conSesiones = api([
+      { metodo: "POST", ruta: "/auth/login", entidad: "Sesion", requiereAutenticacion: false },
+      { metodo: "GET", ruta: "/sesiones", entidad: "Sesion", requiereAutenticacion: true,
+        rolesPermitidos: ["Cuidador administrador"] },
+      { metodo: "GET", ruta: "/sesiones/{id}", entidad: "Sesion", requiereAutenticacion: true,
+        rolesPermitidos: ["Cuidador administrador"] },
+    ]);
+
+    const base = pantallasDeLaApi(conSesiones);
+    expect(base.some((pantalla) => pantalla.nombre === "Listado de Sesion")).toBe(true);
+
+    const juntas = combinarPantallas(base, [], conSesiones);
+
+    expect(juntas.some((pantalla) => pantalla.nombre.includes("de Sesion"))).toBe(false);
+    expect(juntas.some((pantalla) => pantalla.nombre === PANTALLA_LOGIN)).toBe(true);
+  });
+
   test("nunca retira la pantalla de entrada", () => {
     const base = pantallasDeLaApi(DOBLE);
     const juntas = combinarPantallas(base, [CARGAR], DOBLE);

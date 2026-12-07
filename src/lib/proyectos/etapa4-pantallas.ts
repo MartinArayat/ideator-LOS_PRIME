@@ -317,15 +317,21 @@ export function entidadesYaAtendidas(pantallas: Pantalla[], etapa3: Etapa3): Set
  * «Eliminar» en el detalle de una toma, que existe justamente para no
  * borrarse, venían del mismo sitio.
  *
- * Si la llamada al modelo falla no se retira nada, y la interfaz derivada
- * queda completa como antes.
+ * Si la llamada al modelo falla solo se retira lo que atiende la pantalla de
+ * entrada, y el resto de la interfaz derivada queda completa como antes.
  */
 export function combinarPantallas(
   base: Pantalla[],
   extras: Pantalla[],
   etapa3?: Etapa3,
 ): Pantalla[] {
-  const atendidas = etapa3 ? entidadesYaAtendidas(extras, etapa3) : new Set<string>();
+  // La pantalla de entrada cuenta como pantalla del producto para sus
+  // entidades. El inicio de sesion usa POST /auth/login, asi que Sesion ya
+  // esta atendida y su listado, detalle y formulario derivados sobran: nadie
+  // administra sesiones a mano en una tabla paginada.
+  const atendidas = etapa3
+    ? entidadesYaAtendidas([...extras, ...base.filter((pantalla) => pantalla.esInicio)], etapa3)
+    : new Set<string>();
 
   const entidadPorClave = new Map(
     (etapa3?.endpoints ?? [])
