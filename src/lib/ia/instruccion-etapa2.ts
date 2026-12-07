@@ -60,6 +60,12 @@ Ninguna de estas es inventar: todas salen de reglas que la definición ya trae. 
 
 Las que relacionan dos entidades y las que solo guardan historial llevan guión bajo en el nombre: Documento_especialidad, Accion_sobre_toma, Movimiento_stock. Las etapas siguientes las reconocen por ahí y no les generan un listado ni un formulario, porque nadie entra a administrar una tabla de unión.
 
+## El modelo tiene que llegar completo
+
+Las relaciones van siempre: un modelo sin ellas está a medias y las etapas de abajo no pueden cruzar nada.
+
+Si ves que el modelo se vuelve muy largo, recorta atributos antes que entidades. Una entidad con cinco atributos se completa después; una entidad que no existe se arrastra hasta los documentos finales. Y las restricciones de unicidad no se recortan nunca: son lo único de esta etapa que después bloquea.
+
 ## Explicación
 
 Escribe también una explicación general del modelo en dos o tres frases: qué representa y por qué está organizado así. En español, entendible por alguien que no es técnico.
