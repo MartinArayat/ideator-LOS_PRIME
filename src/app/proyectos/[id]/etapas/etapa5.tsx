@@ -42,7 +42,7 @@ export function Etapa5({
   const siguiente =
     pendiente === null
       ? null
-      : (DIMENSIONES.find((una) => una.clave === pendiente)?.titulo ?? pendiente);
+      : (DIMENSIONES.find((una) => una.clave === pendiente)?.enFrase ?? pendiente);
   const problemas = hayArquitectura ? problemasDeLaArquitectura(etapa5) : [];
   const avisos = hayArquitectura ? avisosDeLaArquitectura(etapa5) : [];
 

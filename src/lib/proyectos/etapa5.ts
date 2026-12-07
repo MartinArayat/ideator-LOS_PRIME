@@ -20,11 +20,19 @@ import { z } from "zod";
  * habría que probar. Eso es lo que necesita quien vaya a implementar.
  */
 
+/**
+ * Las cuatro dimensiones de la arquitectura.
+ *
+ * «enFrase» existe porque el botón decía «Proponer base de datos»: poner el
+ * título en minúsculas detrás de un verbo deja la frase sin artículo, y en
+ * las otras tres quedaba peor todavía («Proponer backend», «Proponer
+ * operación»). El título se sigue usando tal cual donde encabeza algo.
+ */
 export const DIMENSIONES = [
-  { clave: "datos", titulo: "Base de datos" },
-  { clave: "backend", titulo: "Backend" },
-  { clave: "frontend", titulo: "Frontend" },
-  { clave: "operacion", titulo: "Operación" },
+  { clave: "datos", titulo: "Base de datos", enFrase: "la base de datos" },
+  { clave: "backend", titulo: "Backend", enFrase: "el backend" },
+  { clave: "frontend", titulo: "Frontend", enFrase: "el frontend" },
+  { clave: "operacion", titulo: "Operación", enFrase: "la operación" },
 ] as const;
 
 export type ClaveDimension = (typeof DIMENSIONES)[number]["clave"];
