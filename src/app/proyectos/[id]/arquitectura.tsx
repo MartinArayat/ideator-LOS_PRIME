@@ -43,7 +43,7 @@ export function Recomendar({
     <form action={accion} className="flex flex-col gap-2">
       <input type="hidden" name="proyectoId" value={proyectoId} />
       <button disabled={generando} className="boton boton-principal self-start">
-        {generando ? `Pensando ${siguiente.toLowerCase()}…` : `Proponer ${siguiente.toLowerCase()}`}
+        {generando ? `Pensando ${siguiente}…` : `Proponer ${siguiente}`}
       </button>
 
       {/* Una dimensión por vez, y se dice. Pedir las cuatro juntas pasaba del
