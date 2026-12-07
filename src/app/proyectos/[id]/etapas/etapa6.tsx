@@ -46,7 +46,7 @@ export function Etapa6({
   const hayPlan = hayPlanDePruebas(etapa6);
 
   const problemas = hayPlan ? problemasDeLasPruebas(etapa6, etapa2, etapa3) : [];
-  const avisos = hayPlan ? avisosDeLasPruebas(etapa6, etapa2, etapa3) : [];
+  const avisos = hayPlan ? avisosDeLasPruebas(etapa6, etapa2, etapa3, leerEtapa4(estado.etapa4)) : [];
 
   return (
     <>
