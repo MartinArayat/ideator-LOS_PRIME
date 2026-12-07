@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { leerEtapa3 } from "./etapa3";
-import { pantallasDeLaApi, PANTALLA_LOGIN } from "./etapa4-pantallas";
+import {
+  combinarPantallas,
+  pantallasDeLaApi,
+  PANTALLA_LOGIN,
+} from "./etapa4-pantallas";
+import type { Pantalla } from "./etapa4";
 
 function api(crudos: Record<string, unknown>[]) {
   return leerEtapa3({ endpoints: crudos });
@@ -166,5 +171,66 @@ describe("los estados de cada pantalla", () => {
     );
 
     expect(detalle?.queMuestra).toContain("sin revelar");
+  });
+});
+
+/**
+ * Lo derivado se retira cuando el producto ya tiene pantalla para la entidad.
+ *
+ * Las dos juntas se contradicen: en el caso de salud el medico que recibe un
+ * resumen tenia su pantalla de solo lectura y ademas un detalle de Archivo
+ * con boton de eliminar.
+ */
+describe("combinarPantallas", () => {
+  const DOBLE = api([
+    { metodo: "GET", ruta: "/archivos", entidad: "Archivo", requiereAutenticacion: true,
+      rolesPermitidos: ["Cuidador administrador"] },
+    { metodo: "GET", ruta: "/archivos/{id}", entidad: "Archivo", requiereAutenticacion: true,
+      rolesPermitidos: ["Cuidador administrador"] },
+    { metodo: "POST", ruta: "/perfiles/{perfilId}/archivos", entidad: "Archivo",
+      requiereAutenticacion: true, rolesPermitidos: ["Cuidador administrador"] },
+    { metodo: "GET", ruta: "/especialidades", entidad: "Especialidad",
+      requiereAutenticacion: true, rolesPermitidos: ["Cuidador administrador"] },
+  ]);
+
+  const CARGAR: Pantalla = {
+    nombre: "Cargar examen o receta",
+    proposito: "Sube el documento al espacio privado",
+    esInicio: false,
+    rolesQueLaVen: ["Cuidador administrador"],
+    elementos: [],
+    endpoints: ["POST /perfiles/{perfilId}/archivos"],
+    estados: [],
+  };
+
+  test("retira el CRUD derivado de una entidad que ya tiene pantalla propia", () => {
+    const base = pantallasDeLaApi(DOBLE);
+    expect(base.some((pantalla) => pantalla.nombre === "Detalle de Archivo")).toBe(true);
+
+    const juntas = combinarPantallas(base, [CARGAR], DOBLE);
+
+    expect(juntas.some((pantalla) => pantalla.nombre.includes("de Archivo"))).toBe(false);
+    expect(juntas.some((pantalla) => pantalla.nombre === "Cargar examen o receta")).toBe(true);
+  });
+
+  test("conserva las entidades que ninguna pantalla del producto atiende", () => {
+    const juntas = combinarPantallas(pantallasDeLaApi(DOBLE), [CARGAR], DOBLE);
+
+    expect(juntas.some((pantalla) => pantalla.nombre === "Listado de Especialidad")).toBe(true);
+  });
+
+  test("no retira nada cuando la llamada al modelo no aporto pantallas", () => {
+    const base = pantallasDeLaApi(DOBLE);
+
+    expect(combinarPantallas(base, [], DOBLE)).toHaveLength(base.length);
+    expect(combinarPantallas(base, [])).toHaveLength(base.length);
+  });
+
+  test("nunca retira la pantalla de entrada", () => {
+    const base = pantallasDeLaApi(DOBLE);
+    const juntas = combinarPantallas(base, [CARGAR], DOBLE);
+
+    expect(juntas.some((pantalla) => pantalla.esInicio)).toBe(true);
+    expect(juntas.some((pantalla) => pantalla.nombre === PANTALLA_LOGIN)).toBe(true);
   });
 });

@@ -68,7 +68,7 @@ export async function generarPantallas(
     aviso = ` No se pudieron agregar las pantallas del recorrido: ${detalle}`;
   }
 
-  const pantallas = combinarPantallas(base, extras.pantallas);
+  const pantallas = combinarPantallas(base, extras.pantallas, etapa3);
   const etapa4: Etapa4 = {
     pantallas,
     navegacion: ajustarNombres(
