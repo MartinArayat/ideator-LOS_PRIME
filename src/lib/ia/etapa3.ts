@@ -33,6 +33,11 @@ Las operaciones básicas de cada entidad (listar, crear, obtener, actualizar y e
   público no lleva ninguna.
 - "rolesPermitidos" no puede quedar vacío en un endpoint que pide sesión: si cualquiera con
   cuenta puede llamarlo, dilo con todos los roles, no con una lista vacía.
+- Los nombres de rol van EXACTAMENTE como los declara la definición del producto. No los
+  acortes, no los traduzcas y no los pongas en plural: si la definición dice «Cuidador
+  administrador», no escribas «administrador». La aplicación cruza esos nombres con los de
+  la definición, y dos formas de nombrar al mismo rol parten la API en dos políticas de
+  acceso que en realidad son una.
 - Usa 404 en toda ruta que reciba un identificador.
 - Usa 409 cuando la operación choca con el estado actual, por ejemplo cancelar algo ya cancelado.
 - Usa 422 cuando los datos son correctos en forma pero rompen una regla de negocio, por ejemplo agendar con menos de 2 horas de anticipación.

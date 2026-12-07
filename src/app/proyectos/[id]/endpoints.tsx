@@ -1,5 +1,6 @@
 import type { Endpoint, Etapa3 } from "@/lib/proyectos/etapa3";
 import type { Modo } from "@/lib/proyectos/modo";
+import { mismoRol } from "@/lib/proyectos/roles";
 
 /**
  * La API, escrita para que se entienda sin saber qué es un endpoint.
@@ -165,17 +166,31 @@ function Leyenda({ codigos }: { codigos: number[] }) {
  * Un endpoint que dos roles comparten aparece en los dos grupos, a propósito:
  * la pregunta que esta pantalla responde es «qué puede hacer un estudiante», y
  * una respuesta incompleta por no repetir una fila no sirve.
+ *
+ * Los nombres se llevan al que declaró la etapa 1 antes de agrupar. Las dos
+ * mitades de la API los escriben distinto: los endpoints del CRUD quedan con
+ * el nombre del proyecto porque «aplicarRoles» los traduce, y los de negocio
+ * con el que escribió el modelo, que suele ser más corto. El proyecto ya los
+ * considera el mismo rol, así que agrupar por el texto literal partía a
+ * «Cuidador colaborador» y «colaborador» en dos grupos y la pantalla mostraba
+ * siete roles donde el producto tiene cuatro.
  */
-function porRol(endpoints: Endpoint[]): Map<string, Endpoint[]> {
+export function porRol(
+  endpoints: Endpoint[],
+  rolesDelProyecto: string[] = [],
+): Map<string, Endpoint[]> {
   const grupos = new Map<string, Endpoint[]>();
+
+  const comoLoLlamaElProyecto = (rol: string) =>
+    rolesDelProyecto.find((propio) => mismoRol(propio, rol)) ?? rol;
 
   for (const endpoint of endpoints) {
     const roles =
       endpoint.rolesPermitidos.length > 0
-        ? endpoint.rolesPermitidos
+        ? endpoint.rolesPermitidos.map(comoLoLlamaElProyecto)
         : [endpoint.requiereAutenticacion ? "Cualquiera con sesión" : "Sin iniciar sesión"];
 
-    for (const rol of roles) {
+    for (const rol of new Set(roles)) {
       grupos.set(rol, [...(grupos.get(rol) ?? []), endpoint]);
     }
   }
@@ -183,10 +198,18 @@ function porRol(endpoints: Endpoint[]): Map<string, Endpoint[]> {
   return grupos;
 }
 
-export function Endpoints({ etapa3, modo }: { etapa3: Etapa3; modo: Modo }) {
+export function Endpoints({
+  etapa3,
+  modo,
+  roles = [],
+}: {
+  etapa3: Etapa3;
+  modo: Modo;
+  roles?: string[];
+}) {
   if (etapa3.endpoints.length === 0) return null;
 
-  const grupos = porRol(etapa3.endpoints);
+  const grupos = porRol(etapa3.endpoints, roles);
   const compartidos = [...grupos.values()].reduce((suma, lista) => suma + lista.length, 0);
 
   const codigos = [

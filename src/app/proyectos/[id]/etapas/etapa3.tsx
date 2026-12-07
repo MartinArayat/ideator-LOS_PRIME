@@ -86,7 +86,7 @@ export function Etapa3({
               </div>
 
               <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-                <Endpoints etapa3={etapa3} modo={modo} />
+                <Endpoints etapa3={etapa3} modo={modo} roles={roles} />
               </div>
             </>
           ) : (
