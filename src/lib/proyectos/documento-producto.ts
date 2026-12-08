@@ -253,8 +253,16 @@ function seccionDecisiones(estado: EstadoProyecto): string {
  * quien recibe el documento primero quiere saber cómo correrlas, y recién
  * después qué cubren.
  */
-function tablaDeCobertura(etapa6: Etapa6, etapa2: Etapa2, etapa3: Etapa3): string {
-  const cobertura = coberturaDePruebas(etapa6, etapa2, etapa3);
+function tablaDeCobertura(
+  etapa6: Etapa6,
+  etapa2: Etapa2,
+  etapa3: Etapa3,
+  etapa4: Etapa4,
+): string {
+  // Con la etapa 4, igual que en la pantalla. Sin ella la medida contaba los
+  // 129 endpoints y no los 37 que alguna pantalla llama, y el documento salia
+  // con un 8% que no era el de la aplicacion.
+  const cobertura = coberturaDePruebas(etapa6, etapa2, etapa3, etapa4);
 
   const filas = cobertura.medidas
     .map((medida) => {
@@ -295,7 +303,12 @@ function tablaDeCobertura(etapa6: Etapa6, etapa2: Etapa2, etapa3: Etapa3): strin
  * plan pregunta cuánto cubre antes que cualquier otra cosa, y el documento
  * viaja solo.
  */
-function seccionPruebas(etapa6: Etapa6, etapa2: Etapa2, etapa3: Etapa3): string {
+function seccionPruebas(
+  etapa6: Etapa6,
+  etapa2: Etapa2,
+  etapa3: Etapa3,
+  etapa4: Etapa4,
+): string {
   if (etapa6.casos.length === 0) {
     return "_La etapa de pruebas no se completó._";
   }
@@ -346,7 +359,7 @@ function seccionPruebas(etapa6: Etapa6, etapa2: Etapa2, etapa3: Etapa3): string 
         ].join("\n")
       : null;
 
-  return [como, tablaDeCobertura(etapa6, etapa2, etapa3), ...porTipo, alternativas]
+  return [como, tablaDeCobertura(etapa6, etapa2, etapa3, etapa4), ...porTipo, alternativas]
     .filter(Boolean)
     .join("\n\n");
 }
@@ -511,7 +524,7 @@ ${seccionCriterios(estado)}
 
 ## 14. Plan de pruebas ${marcar("propuesto")}
 
-${seccionPruebas(etapa6, etapa2, etapa3)}
+${seccionPruebas(etapa6, etapa2, etapa3, etapa4)}
 
 ## 15. Datos de prueba ${marcar("propuesto")}
 
